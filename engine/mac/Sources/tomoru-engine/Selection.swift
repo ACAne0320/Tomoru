@@ -70,7 +70,9 @@ final class SelectionWatcher {
         case .leftMouseDown:
             down = at
             dismiss(at)
-            DispatchQueue.main.async { [self] in before = readSelection(at: at) }
+            if event.clickCount == 1 {
+                DispatchQueue.main.async { [self] in before = readSelection(at: at) }
+            }
         case .rightMouseDown, .otherMouseDown, .scrollWheel:
             dismiss(at)
         case .leftMouseUp:

@@ -23,6 +23,10 @@ static struct {
 	LPARAM at;
 } watch;
 
+static int followsClick(POINT p, DWORD time) {
+	return abs(p.x - watch.lastUp.x) <= GetSystemMetrics(SM_CXDOUBLECLK) && abs(p.y - watch.lastUp.y) <= GetSystemMetrics(SM_CYDOUBLECLK) && time - watch.lastUpTime <= GetDoubleClickTime();
+}
+
 static LRESULT CALLBACK onMouse(int code, WPARAM wp, LPARAM lp) {
 	if (code == HC_ACTION) {
 		MSLLHOOKSTRUCT *m = (MSLLHOOKSTRUCT *)lp;
@@ -30,7 +34,7 @@ static LRESULT CALLBACK onMouse(int code, WPARAM wp, LPARAM lp) {
 		switch (wp) {
 		case WM_LBUTTONDOWN:
 			watch.down = m->pt;
-			PostThreadMessageW(watch.thread, WM_SELECTION_PRESSED, 1, at);
+			PostThreadMessageW(watch.thread, WM_SELECTION_PRESSED, followsClick(m->pt, m->time) ? 0 : 1, at);
 			break;
 		case WM_RBUTTONDOWN:
 		case WM_MBUTTONDOWN:
@@ -40,8 +44,7 @@ static LRESULT CALLBACK onMouse(int code, WPARAM wp, LPARAM lp) {
 			break;
 		case WM_LBUTTONUP: {
 			int dragged = abs(m->pt.x - watch.down.x) >= MIN_DRAG || abs(m->pt.y - watch.down.y) >= MIN_DRAG;
-			int close = abs(m->pt.x - watch.lastUp.x) <= GetSystemMetrics(SM_CXDOUBLECLK) && abs(m->pt.y - watch.lastUp.y) <= GetSystemMetrics(SM_CYDOUBLECLK);
-			watch.clicks = !dragged && close && m->time - watch.lastUpTime <= GetDoubleClickTime() ? watch.clicks + 1 : 1;
+			watch.clicks = !dragged && followsClick(m->pt, m->time) ? watch.clicks + 1 : 1;
 			watch.lastUp = m->pt;
 			watch.lastUpTime = m->time;
 			if (dragged || watch.clicks >= 2) PostThreadMessageW(watch.thread, WM_SELECTION_RELEASED, 0, at);

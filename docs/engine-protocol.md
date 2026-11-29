@@ -222,7 +222,7 @@ whether to start again.
   in pixels like `area`: `{"type":"selection","text":"チャプター7のボス戦","x":1280,"y":720}`. It reads again once when
   the first read finds nothing (an app that has just become active often answers late), and sends
   nothing when there is no text, the field is a password field, the app exposes nothing, or the
-  text is what was selected when the button went down (a window dragged by its title bar). It
+  text is what was selected before the first press of the click (a window dragged by its title bar). It
   never copies or touches the clipboard. Any button going down, and the wheel, send
   `{"type":"dismiss","x":-1920,"y":40}`. Without the permission it fails with `no-permission`.
 
