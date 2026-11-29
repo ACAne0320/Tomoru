@@ -133,6 +133,28 @@
       "type": "pointer",
       "x": -1280,
       "y": 900
+    },
+    {
+      "type": "result",
+      "final": true,
+      "start": 1.2,
+      "end": 2.4,
+      "speaker": 2,
+      "tokens": [
+        {
+          "text": "Mine",
+          "start": 1.2,
+          "end": 2.4
+        }
+      ]
+    },
+    {
+      "type": "speaker",
+      "t": 9.1,
+      "speaker": 2
+    },
+    {
+      "type": "ready"
     }
   ],
   "streams": [
@@ -185,6 +207,10 @@
     {
       "type": "decode",
       "id": "7",
+      "pcm": "AAD//wEA/38="
+    },
+    {
+      "type": "diarize",
       "pcm": "AAD//wEA/38="
     }
   ],

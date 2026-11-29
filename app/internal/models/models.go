@@ -142,7 +142,19 @@ var All = []Model{
 		}},
 }
 
+var Diarizer = Model{
+	ID: "nemotron-diarization", Family: "Nemotron", Label: "3 Diarization", Dir: "nemotron-diarization", Size: 107012128,
+	Repo: "nvidia/Nemotron-3-Diarization", Rev: "main",
+	ModelScope: "nv-community/Nemotron-3-Diarization", MSRev: "master",
+	Files: []File{
+		{"Nemotron-3-Diarization.q8_0.gguf", 107012128, "08456d9e22cd9a323c0364d98375f3746d6e68507ebb705cd46438c534c7a3a1"},
+	},
+}
+
 func ByID(id string) (Model, bool) {
+	if id == Diarizer.ID {
+		return Diarizer, true
+	}
 	for _, m := range All {
 		if m.ID == id {
 			return m, true

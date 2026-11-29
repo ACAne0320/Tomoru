@@ -4,6 +4,7 @@ import (
 	"log"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -170,14 +171,14 @@ func (s *Settings) record(c *ui.Context, r history.Record) {
 		kit.Off(c, kit.Button(c, kit.Plain, kit.Small, assets.Download, locales.ExportRecord()), len(lines) == 0).Menu(func(m *ui.Menu) {
 			text := func() string {
 				date := i18n.FormatDate(i18n.Locale(), r.Head.Start, i18n.DateOptions{Date: i18n.MediumStyle})
-				return history.Text(s.recordScene(r)+" · "+date+" "+hours+from+" · "+recordLangs(r), r.Head, lines)
+				return history.Text(s.recordScene(r)+" · "+date+" "+hours+from+" · "+recordLangs(r), r.Head, lines, speakersOf(lines))
 			}
 			name := fileName(s.recordScene(r) + " " + r.Head.Start.Format("2006-01-02 15-04"))
 			if m.Item(locales.ExportText()).Chosen() {
 				s.export(name, mygo.FileFilter{Name: locales.ExportTextType(), Extensions: []string{"txt"}}, text())
 			}
 			if m.Item(locales.ExportSubtitles()).Chosen() {
-				s.export(name, mygo.FileFilter{Name: locales.ExportSubtitlesType(), Extensions: []string{"srt"}}, history.SRT(r.Head, lines))
+				s.export(name, mygo.FileFilter{Name: locales.ExportSubtitlesType(), Extensions: []string{"srt"}}, history.SRT(r.Head, lines, speakersOf(lines)))
 			}
 			m.Separator()
 			if m.Item(locales.CopyAll()).Chosen() {
@@ -380,4 +381,21 @@ func (s *Settings) recordScene(r history.Record) string {
 		return r.Head.Name + " (" + locales.DeletedScene() + ")"
 	}
 	return locales.DeletedScene()
+}
+
+func speakerName(n int) string { return locales.SpeakerLine(strconv.Itoa(n)) }
+
+func speakersOf(lines []history.Entry) func(int) string {
+	first := 0
+	for _, e := range lines {
+		if e.Speaker == 0 {
+			continue
+		}
+		if first == 0 {
+			first = e.Speaker
+		} else if e.Speaker != first {
+			return speakerName
+		}
+	}
+	return nil
 }

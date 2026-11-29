@@ -12,7 +12,7 @@
 | `app/main.go` | 桌面组装入口；解析应用资源路径，创建根 context，注入平台能力 |
 | `app/internal/core/` | 应用命令、各功能状态所有者及协调入口 |
 | `app/internal/live/` | 一次实时会话；识别事件、断句、翻译队列及句子生命周期 |
-| `app/internal/asr/` | 识别：会话运行的接口、可选的识别引擎（`Specs`）及其适配器：`asr/batch` 运行整段解码器（`asr/sensevoice`、`asr/llama`、`asr/openai`），`asr/qwencloud` 和 `asr/openai` 的 `Realtime` 流式连接云端，`asr/apple` 告诉引擎里的 Apple 识别何时定稿；见[识别适配层](recognition_zh.md) |
+| `app/internal/asr/` | 识别：会话运行的接口、可选的识别引擎（`Specs`）及其适配器：`asr/batch` 运行整段解码器（`asr/sensevoice`、`asr/llama`、`asr/openai`），`asr/qwencloud` 和 `asr/openai` 的 `Realtime` 流式连接云端，`asr/apple` 告诉引擎里的 Apple 识别何时定稿，`asr/diarize` 分辨说话人并在换人的地方切开语音（[ADR 013](adr/014-speaker-diarization_zh.md)）；见[识别适配层](recognition_zh.md) |
 | `app/internal/provider/` | 桌面与 benchmark 共用的翻译器构造 |
 | `app/internal/engine/`、`resource/` | 子进程协议与显式资源根查找，不依赖桌面框架 |
 | `app/internal/segment/`、`translate/` | 断句规则、翻译接口和各翻译实现 |

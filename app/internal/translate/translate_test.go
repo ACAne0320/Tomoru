@@ -499,3 +499,22 @@ func TestWrittenText(t *testing.T) {
 		t.Fatalf("written text: %q %v", out, err)
 	}
 }
+
+func TestDialoguePrompt(t *testing.T) {
+	r := Request{Src: "en", Tgt: "zh", Text: "that is mine", Speaker: 2, Prev: 1}
+	if p := indexPrompt(r); !strings.Contains(p, "第 2 位") {
+		t.Errorf("index prompt: %s", p)
+	}
+	if p := hymtPrompt(r); !strings.Contains(p, "第 2 位") {
+		t.Errorf("hy-mt prompt: %s", p)
+	}
+	if p := chatSystem(r); !strings.Contains(p, "speaker 2") {
+		t.Errorf("chat prompt: %s", p)
+	}
+	plain := Request{Src: "en", Tgt: "zh", Text: "that is mine"}
+	for _, p := range []string{indexPrompt(plain), hymtPrompt(plain), chatSystem(plain)} {
+		if strings.Contains(p, "说话人") || strings.Contains(p, "speaker 2") {
+			t.Errorf("a single voice is called a dialogue: %s", p)
+		}
+	}
+}

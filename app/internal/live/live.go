@@ -19,6 +19,7 @@ import (
 
 type Line struct {
 	ID             int
+	Speaker        int
 	Src            string
 	BeforeGlossary string
 	Lang           string
@@ -131,6 +132,7 @@ type Session struct {
 
 	voiceAt float64
 	voiceOn bool
+	lastSpk int
 
 	clockT              float64
 	clockAt             time.Time
@@ -213,8 +215,9 @@ func (s *Session) waitEndLocked(seq int) {
 
 type queued struct {
 	Line
-	seq int
-	at  time.Time
+	seq  int
+	at   time.Time
+	prev int
 }
 
 func (s *Session) wall(t float64) time.Time {
@@ -416,7 +419,7 @@ func (s *Session) handle(ev engine.Event) {
 			var toks []segment.Token
 			for _, t := range ev.Tokens {
 				if t.Start != nil && t.End != nil {
-					toks = append(toks, segment.Token{Text: t.Text, Start: *t.Start, End: *t.End})
+					toks = append(toks, segment.Token{Text: t.Text, Start: *t.Start, End: *t.End, Speaker: ev.Speaker})
 				}
 			}
 			if n := len(toks); n > 0 {
@@ -426,7 +429,7 @@ func (s *Session) handle(ev engine.Event) {
 			}
 			acts = s.seg.Final(toks)
 		} else {
-			acts = s.seg.Volatile(ev.Text(), ev.Start, ev.End)
+			acts = s.seg.Volatile(ev.Text(), ev.Start, ev.End, ev.Speaker)
 		}
 	default:
 		return
@@ -445,7 +448,8 @@ func (s *Session) handle(ev engine.Event) {
 		if a.Commit.Final {
 			l = s.spoken(s.heardFinal)
 		}
-		q := queued{Line: Line{Src: a.Commit.Text, Lang: l}, seq: a.Commit.Seq, at: now}
+		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: a.Commit.Speaker}, seq: a.Commit.Seq, at: now, prev: s.lastSpk}
+		s.lastSpk = a.Commit.Speaker
 		if src, _ := s.terms(q.Src); src != q.Src {
 			q.Src, q.BeforeGlossary = src, q.Src
 		}
@@ -595,7 +599,7 @@ func (s *Session) maybeDraftLocked(st *State) {
 	gen := s.draft.start(n, time.Now(), cancel)
 	s.spawnLocked(func() {
 		defer cancel()
-		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about()}, nil)
+		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Speaker: s.lastSpk}, nil)
 		s.update(func(st *State) {
 			if !s.draft.finish(gen) {
 				return
@@ -620,7 +624,7 @@ func (s *Session) translateLoop() {
 			}
 			s.update(func(st *State) { st.Stats.Latency.Queue.Add(time.Since(l.at)) })
 			_, terms := s.terms(l.Src)
-			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about()}
+			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Speaker: l.Speaker, Prev: l.prev}
 			shown := false
 			first := func(st *State) {
 				if shown {

@@ -101,11 +101,11 @@ func TestFinal(t *testing.T) {
 func TestVolatile(t *testing.T) {
 	t.Run("a sentence end commits at once, and revisions before it repeat nothing", func(t *testing.T) {
 		s := zhVol()
-		got := commits(s.Volatile("大家好。欢迎来到", 0, 2))
+		got := commits(s.Volatile("大家好。欢迎来到", 0, 2, 0))
 		if !slices.Equal(texts(got), []string{"大家好。"}) || got[0].Final {
 			t.Fatalf("%+v", got)
 		}
-		got = commits(s.Volatile("大家好！欢迎来到今天的直播。我们", 0, 3))
+		got = commits(s.Volatile("大家好！欢迎来到今天的直播。我们", 0, 3, 0))
 		if !slices.Equal(texts(got), []string{"欢迎来到今天的直播。"}) {
 			t.Errorf("%q", texts(got))
 		}
@@ -115,15 +115,15 @@ func TestVolatile(t *testing.T) {
 	})
 	t.Run("committed text rewritten (角色色 → 角色) still aligns", func(t *testing.T) {
 		s := zhVol()
-		s.Volatile("先看看角色色创建界面吧。", 0, 2)
-		got := commits(s.Volatile("先看看角色创建界面吧。好的。", 0, 3))
+		s.Volatile("先看看角色色创建界面吧。", 0, 2, 0)
+		got := commits(s.Volatile("先看看角色创建界面吧。好的。", 0, 3, 0))
 		if !slices.Equal(texts(got), []string{"好的。"}) {
 			t.Errorf("%q", texts(got))
 		}
 	})
 	t.Run("the final result of committed volatile text adds only what is new", func(t *testing.T) {
 		s := zhVol()
-		s.Volatile("大家好。欢迎来到今天的直播。我", 0, 3)
+		s.Volatile("大家好。欢迎来到今天的直播。我", 0, 3, 0)
 		got := commits(s.Final(chars("大家好，欢迎来到今天的直播。我们", 0)))
 		if len(got) > 0 {
 			t.Errorf("committed again: %q", texts(got))
@@ -137,16 +137,16 @@ func TestVolatile(t *testing.T) {
 	})
 	t.Run("a final result with no words still ends the hypothesis committed from", func(t *testing.T) {
 		s := New(Config{CommitVolatileSentences: true, FinalsEndUtterances: true})
-		s.Volatile(" Any questions so far?", 9.41, 11.51)
-		s.Final([]Token{{"?..?", 9.41, 11.39}})
-		got := commits(s.Volatile(" Okay, then let's move on to the next item.", 12.83, 16.85))
+		s.Volatile(" Any questions so far?", 9.41, 11.51, 0)
+		s.Final([]Token{{Text: "?..?", Start: 9.41, End: 11.39}})
+		got := commits(s.Volatile(" Okay, then let's move on to the next item.", 12.83, 16.85, 0))
 		if !slices.Equal(texts(got), []string{"Okay, then let's move on to the next item."}) {
 			t.Errorf("%q", texts(got))
 		}
 	})
 	t.Run("volatile sentence ends wait for the final result where they don't hold", func(t *testing.T) {
 		s := zh(0)
-		if got := commits(s.Volatile("大家好。欢迎来到", 0, 2)); len(got) > 0 || s.Pending() != "大家好。欢迎来到" {
+		if got := commits(s.Volatile("大家好。欢迎来到", 0, 2, 0)); len(got) > 0 || s.Pending() != "大家好。欢迎来到" {
 			t.Fatalf("committed %q, pending %q", texts(got), s.Pending())
 		}
 		if got := commits(s.Final(chars("大家好。欢迎来到", 0))); !slices.Equal(texts(got), []string{"大家好。"}) || !got[0].Final {
@@ -155,7 +155,7 @@ func TestVolatile(t *testing.T) {
 	})
 	t.Run("a hypothesis alone never commits by waiting: its final result does", func(t *testing.T) {
 		s := zh(0)
-		s.Volatile("先看看角色创建界面吧", 10, 12)
+		s.Volatile("先看看角色创建界面吧", 10, 12, 0)
 		if acts := s.Tick(20); len(acts) > 0 {
 			t.Errorf("committed the hypothesis: %+v", acts)
 		}
@@ -274,5 +274,51 @@ func TestLength(t *testing.T) {
 	got = commits(New(Config{FinalsEndUtterances: true}).Final(toks))
 	if !slices.Equal(texts(got), []string{"She was still struggling, often losing sleep in the middle of the night,", "feeling unfocused, unmotivated during the day."}) || got[0].Reason != "length" {
 		t.Errorf("%q", texts(got))
+	}
+}
+
+func spokens(s string, t float64, spk int) []Token {
+	toks := chars(s, t)
+	for i := range toks {
+		toks[i].Speaker = spk
+	}
+	return toks
+}
+
+func TestSpeakerTurn(t *testing.T) {
+	s := New(Config{})
+	var got []Segment
+	got = append(got, commits(s.Final(spokens("你好。", 0, 1)))...)
+	got = append(got, commits(s.Final(spokens("我先说", 1, 1)))...)
+	got = append(got, commits(s.Final(spokens("不对。", 3, 2)))...)
+	if want := []string{"你好。", "我先说", "不对。"}; !slices.Equal(texts(got), want) {
+		t.Fatalf("%q", texts(got))
+	}
+	if got[1].Reason != SpeakerTurn || got[1].Speaker != 1 || !got[1].Final {
+		t.Errorf("%+v", got[1])
+	}
+	if got[2].Reason != Sentence || got[2].Speaker != 2 {
+		t.Errorf("%+v", got[2])
+	}
+}
+
+func TestSpeakerKeepsSentence(t *testing.T) {
+	s := New(Config{})
+	s.Final(spokens("同一人。", 0, 1))
+	got := commits(s.Final(spokens("接着说。", 1, 1)))
+	if len(got) != 1 || got[0].Reason != Sentence || got[0].Speaker != 1 {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestSpeakerTurnKeepsVolatileOnce(t *testing.T) {
+	s := zhVol()
+	s.Final(spokens("我先说", 1, 1))
+	grey := commits(s.Volatile("两句。", 1.5, 1.6, 0))
+	if len(grey) != 1 || grey[0].Final || grey[0].Text != "我先说两句。" {
+		t.Fatalf("the grey line %+v", grey)
+	}
+	if seg := s.flush(SpeakerTurn); seg != nil {
+		t.Fatalf("the grey line was committed again as %q", seg.Text)
 	}
 }

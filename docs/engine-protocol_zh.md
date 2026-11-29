@@ -76,6 +76,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 - **文本**是各 token 的 `text` 连起来，包括其中的空格和标点。
 - **token 的时间**：临时结果里识别器还没给词计时时，可以没有 `start` 和 `end`。
 - **`conf`** 是识别器给出的 0 到 1 的置信度（如果它给的话）。macOS 上只有定稿结果有。
+- **`speaker`** 是这一段是谁说的，从 1 起算；只有 app 能分辨说话人（设置里打开了显示说话人）时才有。一段里不会混两个人：app 在换人的地方就把语音切开了（`app/internal/asr/diarize`）。
 - **`lang`** 是听出的语言，用 app 的语言代码（`ja`、`zh`），识别器说了才有：app 自己的识别器（tomoru-asr 的 SenseVoice、Qwen3-ASR）逐句给出，「自动检测」的会话靠它知道每行是哪种语言。采集引擎不带它。
 
 ### `clock`
@@ -159,6 +160,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 
 ```
 tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]   解码一段段语音
+tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>] [--chunk <n>] [--right <n>]   分辨说话人
 ```
 
 `<dir>` 是一个下载好的模型（SenseVoice：`model.int8.onnx` 和 `tokens.txt`）。app 把语音切成段，每段在变长时和结束时请求解码（`app/internal/asr/batch`，[识别适配层](recognition_zh.md)）；tomoru-asr 只负责解码。
@@ -173,6 +175,14 @@ tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]   �
 
   ```json
   {"type":"decoded","id":"7","tokens":[{"text":"Hello","start":0},{"text":".","start":0.48}],"lang":"en"}
+  ```
+
+- `diarize` 在运行时加载 NeMo-Speech.cpp 的运行库（purego，所以没有 Vulkan 的机器上别的命令照样能起），流式跑一个 Sortformer 模型：`diarize` 命令携带与 `decode` 相同的 16 kHz 单声道 PCM，每次换人发一条 `speaker`，带换人的时刻。加载成功后发一条 `ready`；第一次加载要几秒。
+
+  ```json
+  {"type":"diarize","pcm":"AAD//wEA/38="}
+  {"type":"speaker","t":9.1,"speaker":2}
+  {"type":"ready"}
   ```
 
 - 它的 `error` code 是 `model-failed` 和 `internal`（无效的 JSON、格式错误的 PCM 或读输入出错），出错即退出。

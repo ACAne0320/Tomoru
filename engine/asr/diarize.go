@@ -1,0 +1,158 @@
+package main
+
+import (
+	"encoding/base64"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+	"unsafe"
+
+	"github.com/ebitengine/purego"
+)
+
+type diarCfg struct {
+	Size      uintptr
+	ModelPath *byte
+	GPU       int32
+	pad       int32
+	Preset    *byte
+	Chunk     int32
+	Right     int32
+	Left      int32
+	FIFO      int32
+	SpkCache  int32
+	Update    int32
+}
+
+type diarSegment struct {
+	Start, End float64
+	Speaker    int32
+	pad        int32
+}
+
+type diarizer struct {
+	model, stream unsafe.Pointer
+	push          func(unsafe.Pointer, *float32, uintptr, int32) int32
+	segments      func(unsafe.Pointer, unsafe.Pointer, *diarSegment, uintptr, *uintptr) int32
+	speaker, sent int
+}
+
+func libName() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "nemo_speech_asr_c.dll"
+	case "darwin":
+		return "libnemo_speech_asr_c.dylib"
+	}
+	return "libnemo_speech_asr_c.so"
+}
+
+func openDiarizer(lib, model string, gpu, chunk, right int32) (*diarizer, error) {
+	path := filepath.Join(lib, libName())
+	if _, err := os.Stat(path); err != nil {
+		return nil, err
+	}
+	handle, err := purego.Dlopen(path, purego.RTLD_NOW|purego.RTLD_GLOBAL)
+	if err != nil {
+		return nil, err
+	}
+	var (
+		create      func(*diarCfg, *unsafe.Pointer) int32
+		destroy     func(unsafe.Pointer)
+		open        func(unsafe.Pointer, *unsafe.Pointer) int32
+		push        func(unsafe.Pointer, *float32, uintptr, int32) int32
+		segments    func(unsafe.Pointer, unsafe.Pointer, *diarSegment, uintptr, *uintptr) int32
+		closeStream func(unsafe.Pointer)
+	)
+	purego.RegisterLibFunc(&create, handle, "nemo_speech_diar_create")
+	purego.RegisterLibFunc(&destroy, handle, "nemo_speech_diar_destroy")
+	purego.RegisterLibFunc(&open, handle, "nemo_speech_diar_stream_open")
+	purego.RegisterLibFunc(&push, handle, "nemo_speech_diar_stream_push_f32")
+	purego.RegisterLibFunc(&segments, handle, "nemo_speech_diar_segments")
+	purego.RegisterLibFunc(&closeStream, handle, "nemo_speech_diar_stream_close")
+
+	cfg := diarCfg{Size: unsafe.Sizeof(diarCfg{}), ModelPath: cstring(model), GPU: gpu, Preset: cstring("v3-streaming"), Chunk: chunk, Right: right}
+	var m unsafe.Pointer
+	if st := create(&cfg, &m); st != 0 {
+		return nil, fmt.Errorf("diarize: create failed with %d", st)
+	}
+	var warm unsafe.Pointer
+	if st := open(m, &warm); st == 0 {
+		silence := make([]float32, rate)
+		push(warm, &silence[0], uintptr(len(silence)), rate)
+		closeStream(warm)
+	}
+	var s unsafe.Pointer
+	if st := open(m, &s); st != 0 {
+		destroy(m)
+		return nil, fmt.Errorf("diarize: stream open failed with %d", st)
+	}
+	return &diarizer{model: m, stream: s, push: push, segments: segments}, nil
+}
+
+func (d *diarizer) feed(samples []float32) {
+	if len(samples) == 0 {
+		return
+	}
+	if st := d.push(d.stream, &samples[0], uintptr(len(samples)), rate); st != 0 {
+		log.Printf("diarize: push failed with %d", st)
+		return
+	}
+	var count uintptr
+	d.segments(d.stream, nil, nil, 0, &count)
+	if int(count) <= d.sent {
+		return
+	}
+	segs := make([]diarSegment, count)
+	d.segments(d.stream, nil, &segs[0], count, &count)
+	for _, s := range segs[d.sent:] {
+		if int(s.Speaker) == d.speaker {
+			continue
+		}
+		d.speaker = int(s.Speaker)
+		send(Event{Type: "speaker", T: s.Start, Speaker: d.speaker})
+	}
+	d.sent = int(count)
+}
+
+func cstring(s string) *byte {
+	b := append([]byte(s), 0)
+	return &b[0]
+}
+
+func diarizeServe(args []string) error {
+	fs := flag.NewFlagSet("diarize", flag.ExitOnError)
+	lib := fs.String("lib", "", "the directory the NeMo-Speech.cpp libraries were unpacked into")
+	model := fs.String("model", "", "the Sortformer GGUF file")
+	gpu := fs.Int("gpu", -1, "GPU device index, -1 for the CPU")
+	chunk := fs.Int("chunk", 9, "chunk length in 80 ms encoder frames")
+	right := fs.Int("right", 4, "right context in 80 ms encoder frames")
+	fs.Parse(args)
+	d, err := openDiarizer(*lib, *model, int32(*gpu), int32(*chunk), int32(*right))
+	if err != nil {
+		fail("runtime-failed", "%v", err)
+	}
+	log.Printf("diarizing with %s, gpu %d, chunk %d, right %d", *model, *gpu, *chunk, *right)
+	send(Event{Type: "ready"})
+	return readCommands(os.Stdin, func(c Command) error {
+		if c.Type != "diarize" {
+			return nil
+		}
+		b, err := base64.StdEncoding.DecodeString(c.PCM)
+		if err != nil {
+			return fmt.Errorf("diarize: %w", err)
+		}
+		if len(b)%2 != 0 {
+			return fmt.Errorf("diarize: incomplete PCM sample")
+		}
+		samples := make([]float32, len(b)/2)
+		for i := range samples {
+			samples[i] = float32(int16(uint16(b[2*i])|uint16(b[2*i+1])<<8)) / 32768
+		}
+		d.feed(samples)
+		return nil
+	})
+}

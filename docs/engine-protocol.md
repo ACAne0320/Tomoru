@@ -113,6 +113,9 @@ A recognition result: the hypothesis for the audio from `start` to `end`.
   not timed the words yet.
 - **`conf`** is the recognizer's confidence from 0 to 1, where it gives one. On macOS that is
   final results only.
+- **`speaker`** is which voice said the stretch, from 1, where the app tells voices apart: it is
+  absent unless the user turned speaker names on, and a stretch never mixes two voices, because
+  the app cuts speech where the voice changes (`app/internal/asr/diarize`).
 - **`lang`** is the language heard, of the app's codes (`ja`, `zh`), where the recognizer tells it:
   the app's own recognizers (tomoru-asr's SenseVoice, Qwen3-ASR) do, sentence by sentence, which
   is how a session of Auto-detect knows what each line is in. The capture engines leave it out.
@@ -288,6 +291,7 @@ An engine whose recognizer can't do this ignores it.
 
 ```
 tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]   decode stretches of speech
+tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>] [--chunk <n>] [--right <n>]   tell voices apart
 ```
 
 `<dir>` is a downloaded model (SenseVoice: `model.int8.onnx` and `tokens.txt`). The app cuts speech
@@ -308,6 +312,17 @@ into stretches and asks for each to be decoded as it grows and once more when it
 
   ```json
   {"type":"decoded","id":"7","tokens":[{"text":"Hello","start":0},{"text":".","start":0.48}],"lang":"en"}
+  ```
+
+- `diarize` loads NeMo-Speech.cpp's runtime at run time (purego, so a machine without Vulkan
+  still starts the other commands) and streams a Sortformer model: `diarize` commands carry 16 kHz
+  mono PCM like `decode`, and each speaker change is one `speaker` event with the time it began.
+  `ready` follows a successful load, which takes seconds on the first run.
+
+  ```json
+  {"type":"diarize","pcm":"AAD//wEA/38="}
+  {"type":"speaker","t":9.1,"speaker":2}
+  {"type":"ready"}
   ```
 
 - Its `error` codes are `model-failed` and `internal` (invalid JSON, malformed PCM or an input read

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -41,6 +42,8 @@ var Schemes = []Scheme{
 
 type Entry struct {
 	Key      EntryKey
+	Speaker  int
+	Many     bool
 	Src, Tgt string
 	Lang     string
 	Pending  bool
@@ -78,7 +81,7 @@ func Visible(st live.State, since int, p prefs.Prefs) []Entry {
 		if l.ID < since {
 			continue
 		}
-		e := Entry{Key: LineKey(l.ID), Src: l.Src, Tgt: l.Tgt, Lang: spoken(l.Lang, p), Swaps: l.Draft != ""}
+		e := Entry{Key: LineKey(l.ID), Speaker: l.Speaker, Src: l.Src, Tgt: l.Tgt, Lang: spoken(l.Lang, p), Swaps: l.Draft != ""}
 		switch {
 		case p.Display == prefs.DisplaySrc:
 			e.Tgt, e.Swaps = "", false
@@ -241,6 +244,10 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 			top = b.Y
 		}
 		boxed := b.H > 0 && b.Y < bareBelow || bareBelow == NoBlock
+		label := ""
+		if p.Speakers && e.Speaker > 0 && e.Many && !e.Pending {
+			label = "● " + strconv.Itoa(e.Speaker) + " "
+		}
 		sentence.Children(func() {
 			lines := ui.Column(c).AlignSelf(align).AlignItems(align).Gap(2 * k)
 			if band {
@@ -255,7 +262,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 					if e.Src == "" || p.Display == prefs.DisplayTgt {
 						return
 					}
-					text, n, dim := e.Src, 2, float32(1)
+					text, n, dim := label+e.Src, 2, float32(1)
 					if p.Display == prefs.DisplaySrc && age == 0 {
 						n = 3
 					}
@@ -277,7 +284,11 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 					if e.TgtKind == TgtNote {
 						tgtLang = appLang
 					}
-					t := line(c, p, e.Tgt, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, !e.Pending && !e.Grows, width-28*k)
+					text := e.Tgt
+					if label != "" && (e.Src == "" || p.Display == prefs.DisplayTgt) {
+						text = label + text
+					}
+					t := line(c, p, text, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, !e.Pending && !e.Grows, width-28*k)
 					if e.Swaps {
 						t.ContentTransition(swap)
 					}

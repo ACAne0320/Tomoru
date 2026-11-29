@@ -12,6 +12,8 @@ type Event struct {
 	Protocol                                 int
 	Tokens                                   []Token
 	Lang                                     string
+	T                                        float64
+	Speaker                                  int
 }
 
 type Token struct {
@@ -41,6 +43,16 @@ func (e Event) MarshalJSON() ([]byte, error) {
 			Tokens []Token `json:"tokens"`
 			Lang   string  `json:"lang,omitempty"`
 		}{e.Type, e.ID, tokens, e.Lang})
+	case "ready":
+		return json.Marshal(struct {
+			Type string `json:"type"`
+		}{e.Type})
+	case "speaker":
+		return json.Marshal(struct {
+			Type    string  `json:"type"`
+			T       float64 `json:"t"`
+			Speaker int     `json:"speaker"`
+		}{e.Type, e.T, e.Speaker})
 	case "error":
 		return json.Marshal(struct {
 			Type    string `json:"type"`

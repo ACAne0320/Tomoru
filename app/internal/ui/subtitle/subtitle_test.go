@@ -264,3 +264,11 @@ func TestBalance(t *testing.T) {
 		}
 	}
 }
+
+func TestSpeakerOnLine(t *testing.T) {
+	st := live.State{Lines: []live.Line{{ID: 3, Speaker: 2, Src: "that is mine", Tgt: "那是我的", Outcome: live.Translated}}}
+	got := Visible(st, 0, prefs.Prefs{Shown: 2, Display: prefs.DisplayBoth})
+	if len(got) != 1 || got[0].Speaker != 2 || got[0].Src != "that is mine" {
+		t.Fatalf("%+v", got)
+	}
+}

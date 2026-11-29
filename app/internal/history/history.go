@@ -29,6 +29,7 @@ type Entry struct {
 	KeptAt         time.Time `json:"at"`
 	Start          time.Time `json:"start,omitzero"`
 	End            time.Time `json:"end,omitzero"`
+	Speaker        int       `json:"spk,omitempty"`
 	Src            string    `json:"src"`
 	BeforeGlossary string    `json:"heard,omitempty"`
 	HeardLang      string    `json:"lang,omitempty"`

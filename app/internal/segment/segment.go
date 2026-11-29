@@ -11,6 +11,7 @@ import (
 type Token struct {
 	Text       string
 	Start, End float64
+	Speaker    int
 }
 
 type Segment struct {
@@ -19,14 +20,16 @@ type Segment struct {
 	Start, End float64
 	Reason     Reason
 	Seq        int
+	Speaker    int
 }
 
 type Reason string
 
 const (
-	Sentence Reason = "sentence"
-	Pause    Reason = "pause"
-	Length   Reason = "length"
+	Sentence    Reason = "sentence"
+	Pause       Reason = "pause"
+	Length      Reason = "length"
+	SpeakerTurn Reason = "speaker"
 )
 
 type Ended struct {
@@ -61,6 +64,9 @@ type Segmenter struct {
 	voiceKnown bool
 	voiceOn    bool
 	offAt      float64
+
+	spk    int
+	volSpk int
 }
 
 type volSeg struct{ seq, end int }
@@ -82,6 +88,7 @@ func New(cfg Config) *Segmenter {
 }
 
 func (s *Segmenter) Final(incoming []Token) []Action {
+	var acts []Action
 	var toks []Token
 	for _, t := range incoming {
 		if t.Start >= s.committedUntil-0.005 && t.Text != "" {
@@ -90,6 +97,14 @@ func (s *Segmenter) Final(incoming []Token) []Action {
 	}
 	if s.volCommitted != "" && len(toks) > 0 {
 		toks = s.reconcile(toks)
+	}
+	if spk := speakerOf(toks); spk > 0 && s.spk > 0 && spk != s.spk {
+		if seg := s.flush(SpeakerTurn); seg != nil {
+			acts = append(acts, Action{Commit: seg})
+		}
+		s.spk = spk
+	} else if spk > 0 && s.spk == 0 {
+		s.spk = spk
 	}
 	s.stable = append(s.stable, toks...)
 	s.vol = ""
@@ -103,7 +118,35 @@ func (s *Segmenter) Final(incoming []Token) []Action {
 		}
 	}
 	s.clock = max(s.clock, s.volEnd)
-	return s.evaluate()
+	return append(acts, s.evaluate()...)
+}
+
+func speakerOf(toks []Token) int {
+	for _, t := range toks {
+		if t.Speaker > 0 {
+			return t.Speaker
+		}
+	}
+	return 0
+}
+
+func (s *Segmenter) flush(reason Reason) *Segment {
+	text := clean(s.stableText())
+	st := s.stable
+	s.stable, s.vol, s.volCommitted, s.volSegs = nil, "", "", nil
+	if !hasSpeech(text) {
+		return nil
+	}
+	seg := &Segment{Text: text, Final: true, Reason: reason, Speaker: s.spk}
+	if len(st) > 0 {
+		seg.Start, seg.End = st[0].Start, st[len(st)-1].End
+		s.committedUntil = max(s.committedUntil, seg.End)
+	} else {
+		seg.Start, seg.End = s.clock, s.clock
+	}
+	s.seq++
+	seg.Seq = s.seq
+	return seg
 }
 
 func (s *Segmenter) reconcile(toks []Token) []Token {
@@ -160,10 +203,13 @@ func (s *Segmenter) timeVolSegs(toks []Token, finalText string) {
 	s.volSegs = keep
 }
 
-func (s *Segmenter) Volatile(text string, start, end float64) []Action {
+func (s *Segmenter) Volatile(text string, start, end float64, speaker int) []Action {
 	s.clock = max(s.clock, end)
 	s.vol = text
 	s.volEnd = end
+	if speaker > 0 {
+		s.volSpk = speaker
+	}
 	if hasSpeech(text) {
 		s.lastSpeechEnd = max(s.lastSpeechEnd, end)
 	}
@@ -304,7 +350,7 @@ func Width(text string) int {
 }
 
 func (s *Segmenter) commit(full []rune, stableLen, cut int, reason Reason) *Segment {
-	seg := &Segment{Reason: reason}
+	seg := &Segment{Reason: reason, Speaker: s.spk}
 	if cut <= stableLen {
 		k := tokenCount(s.stable, cut)
 		if k == 0 {
@@ -324,6 +370,9 @@ func (s *Segmenter) commit(full []rune, stableLen, cut int, reason Reason) *Segm
 	seg.Text = clean(string(full[:cut]))
 	if !hasSpeech(seg.Text) {
 		return nil
+	}
+	if cut > stableLen && s.volSpk > 0 {
+		seg.Speaker = s.volSpk
 	}
 	s.seq++
 	seg.Seq = s.seq

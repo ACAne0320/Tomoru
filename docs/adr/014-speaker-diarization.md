@@ -1,0 +1,75 @@
+# ADR 014: Speaker names, and cutting speech where the voice changes
+
+[中文](014-speaker-diarization_zh.md)
+
+Date: 2026-12-02. Status: proposed.
+
+## Context
+
+Subtitles name nobody. In an interview or a podcast two voices take turns inside one stretch of
+speech, and the app cuts stretches by voice activity alone (`app/internal/asr/batch`), then by
+punctuation and length (`app/internal/segment`). Both voices therefore sit in one stretch, become
+one sentence, and are translated as one: the translation answers the other side, or merges both.
+
+The first version of this change told voices apart with CAM++ embeddings compared against running
+centroids. On three real podcasts it found the turn within a second of where it happened 3 times
+in 19 for English, 1 in 28 for Chinese and 0 in 16 for Japanese: two ranges of cosine similarity
+overlap, so no threshold separates the voices, and the streaming centroids drift. NVIDIA's
+Nemotron 3 Diarization (streaming Sortformer, 8 speakers, openmdw-1.1) found 13 of 19, 25 of 28
+and 12 of 16 on the same audio.
+
+## Decision
+
+1. **The diarization model is Nemotron 3 Diarization**, one `q8_0` GGUF (107 MB) from
+   `nvidia/Nemotron-3-Diarization`, mirrored on ModelScope as
+   `nv-community/Nemotron-3-Diarization`. It streams and yields segments itself, so nothing is
+   clustered in the app.
+2. **It runs inside `tomoru-asr`**, a new `diarize` subcommand: `diarize` commands carry 16 kHz
+   mono PCM, every speaker change is one `speaker` event with the time it began, and `ready`
+   follows a successful load. The app keeps owning the audio and the cuts, as it does for
+   recognition.
+3. **The runtime is loaded at run time, not linked.** NeMo-Speech.cpp ships per-backend archives
+   (Metal, CUDA, Vulkan, CPU), and a build linked against one fails to start where its GPU library
+   is missing — taking recognition down with it. `purego` opens
+   `nemo_speech_asr_c.{dylib,so,dll}`, so a broken or missing runtime costs diarization only, and
+   the reason reaches the log and the settings note.
+4. **Runtime and model are downloaded when the toggle is turned on**, the runtime from a pinned
+   NeMo-Speech.cpp release (checksum verified, only its libraries unpacked) and the model through
+   the same catalogue as every other model.
+5. **Geometry is `chunk 9` and `right context 4`** (80 ms frames, about a second of latency), GPU
+   where the runtime has one and the CPU otherwise.
+6. **A turn is a cut**, exactly as before: the stretch is finalized where the new voice began and
+   the next one starts there, `preroll` does not reach back across it, and `segment` commits as
+   `speaker` when the next final result belongs to another voice. A grey line carries the speaker
+   the recognition result named, so it no longer changes name when it is committed.
+7. **The name is cosmetic and optional.** `prefs.Speakers` is off by default; the line shows
+   `locales.SpeakerName`, the export prefixes the same, and an unknown voice shows nothing.
+8. **CAM++ is gone**: its model entry, the `embed` subcommand and the embedding tracker are
+   removed rather than kept as a fallback.
+
+## Consequences
+
+- 107 MB more on disk, plus about 20 MB of runtime, and a first load measured at seconds (about 15
+  on this Mac, more on the first Windows start).
+- A turn is labelled within about a second, against CAM++'s two windows, and the words are split
+  where the voice changed rather than a second late.
+- **Overlapping speech is still not separated.** One mixed stream cannot be split by any
+  diarization; both voices at once stay one line with the previous name.
+- **Apple's recognition is still left out**: its audio never reaches the app, so macOS with Apple's
+  recognition shows no names.
+- Windows and Linux are untested here; the release archives exist for both and the author verifies
+  them.
+
+## Evidence
+
+- `app/internal/asr/diarize/diarize_test.go`: speaker events map to cuts at their times, several
+  turns in one poll each get their own, a repeated speaker is not a turn.
+- `app/internal/segment/segment_test.go`: `TestSpeakerTurn`, `TestSpeakerKeepsSentence`,
+  `TestSpeakerTurnKeepsVolatileOnce` (the grey line is committed once, not once per result).
+- `app/internal/asr/batch/speaker_test.go`: a turn finalizes the stretch and starts another, and
+  the first voice gets a name without a cut.
+- `app/internal/translate/translate_test.go`, `app/internal/history/history_test.go`,
+  `app/internal/ui/subtitle/subtitle_test.go`.
+- A 16 s two-speaker sample through `tomoru-asr diarize` on this Mac (CPU, `chunk 9`, `right 4`):
+  speaker 1 at 1.21 s, speaker 2 at 9.10 s, matching the segments the model reports on its own.
+  The three-podcast numbers above are the author's, from the pull request.

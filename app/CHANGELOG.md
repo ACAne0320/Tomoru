@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### New
+
+- Speaker names: with speaker names on, each line says who is speaking, and two voices taking
+  turns are cut where the voice changes instead of becoming one translated line. Off by default;
+  turning it on downloads the diarization model.
+
 ### Fixed
 
 - On KDE Plasma, the tray remembers whether it shows Tomoru's icon. Set it once more after

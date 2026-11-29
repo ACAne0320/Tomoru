@@ -555,5 +555,12 @@
   "latSelection": "選択テキストの翻訳完了",
   "statsPictures": "画像",
   "statsSelections": "選択テキスト",
-  "unitPictures": "{n, plural, other {枚}}"
+  "unitPictures": "{n, plural, other {枚}}",
+  "speakers": "話者を区別",
+  "speakersDesc": "声ごとに番号を付け、話者ごとに区切って翻訳します",
+  "speakersNeedModel": "オンデバイスモデルのダウンロードが必要です（{size}）",
+  "speakersNoGPU": "使える GPU がないため、CPU を約 2 コア多く使います",
+  "speakersApple": "Apple 音声認識は音声を Tomoru に渡さないため使えません。ほかの音声認識を選ぶと使えます",
+  "speakerName": "話者 {n}",
+  "speakerLine": "話者 {n}："
 }

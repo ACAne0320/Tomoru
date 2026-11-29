@@ -555,5 +555,12 @@
   "latSelection": "劃詞出譯文",
   "statsPictures": "圖片",
   "statsSelections": "劃詞",
-  "unitPictures": "{n, plural, other {張}}"
+  "unitPictures": "{n, plural, other {張}}",
+  "speakers": "區分說話者",
+  "speakersDesc": "給不同聲音編號，分開斷句和翻譯",
+  "speakersNeedModel": "需要下載本機模型（{size}）",
+  "speakersNoGPU": "沒有可用的顯示卡，會多用約 2 個 CPU 核心",
+  "speakersApple": "Apple 語音辨識不會把聲音傳給 Tomoru，換用其他語音辨識後可用",
+  "speakerName": "說話者 {n}",
+  "speakerLine": "說話者 {n}："
 }

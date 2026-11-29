@@ -1,6 +1,7 @@
 package history
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -172,7 +173,7 @@ func TestExport(t *testing.T) {
 		{KeptAt: at(9), Start: at(5), End: at(7), Src: "Cloud", Err: "behind"},
 		{KeptAt: at(3725.25), Start: at(3725.25), End: at(3725.25), Src: "Hi", Tgt: "Hi", InTargetLang: true},
 	}
-	if got, want := Text("General", head, es), `General
+	if got, want := Text("General", head, es, nil), `General
 
 14:26:00 What is wrong?
 出啥事了？
@@ -186,7 +187,7 @@ func TestExport(t *testing.T) {
 `; got != want {
 		t.Errorf("text:\n%s", got)
 	}
-	if got, want := SRT(head, es), `1
+	if got, want := SRT(head, es, nil), `1
 00:00:00,000 --> 00:00:01,500
 What is wrong?
 出啥事了？
@@ -207,7 +208,23 @@ Hi
 		t.Errorf("srt:\n%s", got)
 	}
 	head.Untranslated = true
-	if got := Text("General", head, es[:1]); strings.Contains(got, "出啥事了") {
+	if got := Text("General", head, es[:1], nil); strings.Contains(got, "出啥事了") {
 		t.Errorf("untranslated:\n%s", got)
+	}
+}
+
+func TestSpeakerExport(t *testing.T) {
+	start := time.Now()
+	head := Head{Start: start}
+	es := []Entry{{KeptAt: start, Start: start, End: start.Add(2 * time.Second), Speaker: 2, Src: "that is mine", Tgt: "那是我的"}}
+	speak := func(n int) string { return fmt.Sprintf("S%d", n) }
+	if got := SRT(head, es, speak); !strings.Contains(got, "S2 that is mine") {
+		t.Errorf("srt:\n%s", got)
+	}
+	if got := Text("General", head, es, speak); !strings.Contains(got, "S2 that is mine") {
+		t.Errorf("text:\n%s", got)
+	}
+	if got := SRT(head, es, nil); strings.Contains(got, "S2") {
+		t.Errorf("prefix without a namer:\n%s", got)
 	}
 }
