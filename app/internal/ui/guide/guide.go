@@ -23,6 +23,7 @@ const (
 	stepTry
 	stepShortcuts
 	stepPicture
+	stepSelection
 	stepReady
 	steps
 )
@@ -50,6 +51,7 @@ type Guide struct {
 	swaps             int
 	picks             map[core.Kind]pick
 	scroll            ui.ScrollState
+	selTry            selectionTry
 	keysShown         keysShown
 	shownAt           time.Time
 }
@@ -73,6 +75,7 @@ func (g *Guide) View(c *ui.Context) {
 		g.shownAt = c.Now()
 	}
 	g.tryStep(c, g.Step == stepTry)
+	g.leaveSelection()
 	g.holdKeys()
 	bar := c.TitleBar()
 	top := kit.Space(4)
@@ -125,6 +128,8 @@ func (g *Guide) steps(c *ui.Context, top float32, bar ui.TitleBar) {
 								g.picture(c)
 							case stepShortcuts:
 								g.shortcuts(c)
+							case stepSelection:
+								g.selection(c)
 							case stepReady:
 								g.ready(c)
 							}
@@ -160,7 +165,9 @@ type keysShown struct {
 
 func (g *Guide) works(s core.Shortcut) bool { return g.core.PressedSince(s, g.keysShown.since) }
 
-func skipped(s int) bool { return s == stepPermission && !core.AsksAccess() }
+func skipped(s int) bool {
+	return s == stepPermission && !core.AsksAccess() || s == stepSelection && !core.ReadsSelections()
+}
 
 func after(s, dir int) int {
 	s += dir
@@ -269,6 +276,14 @@ func (g *Guide) stepButton(c *ui.Context) {
 		}
 	case stepPicture:
 		if k.CanSelect() {
+			if next(c, locales.Continue()).Clicked() {
+				g.goTo(c, after(stepPicture, 1))
+			}
+		} else if kit.Button(c, kit.Plain, kit.Medium, nil, locales.Skip()).Clicked() {
+			g.goTo(c, after(stepPicture, 1))
+		}
+	case stepSelection:
+		if g.selectionOn() {
 			if next(c, locales.Continue()).Clicked() {
 				g.goTo(c, stepReady)
 			}

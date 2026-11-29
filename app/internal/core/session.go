@@ -45,7 +45,7 @@ func (c *Core) Start() {
 		c.SessionController.start(sessionRequest{Err: err})
 		return
 	}
-	ready, local := c.EngineService.noTranslator(c.ImageService.usesServer()), false
+	ready, local := c.EngineService.noTranslator(c.onDemandServer()), false
 	if p.Translates() {
 		ready, local, err = c.translator(p.MT)
 		if local && err == nil {
@@ -204,7 +204,7 @@ func (c *Core) Stop() {
 func (c *Core) stop() bool { return c.SessionController.stop() }
 
 func (c *Core) freeModels() {
-	c.EngineService.freeServer(c.ImageService.usesServer())
+	c.EngineService.freeServer(c.onDemandServer())
 	if c.deps.ASRServer != nil {
 		c.deps.ASRServer.Stop()
 	}

@@ -6,8 +6,7 @@ This document describes the code boundaries as they are maintained. For setting 
 your work, see the [development guide](development.md); for the decisions behind the boundaries,
 see [ADR 001](adr/001-state-events-and-runtime-boundaries.md). The code carries no comments: the
 decisions behind each area are in [`adr/`](adr/), from [ADR 002](adr/002-live-session-and-segmenting.md)
-(the live session) to [ADR 012](adr/012-vulkan-layers-out-of-llama-server.md) (other apps' Vulkan layers
-out of llama-server).
+(the live session) to [ADR 013](adr/013-selection-translation.md) (selection translation).
 
 ## Directories
 
@@ -27,11 +26,11 @@ out of llama-server).
 | `app/internal/ui/kit/` | Generic controls, design tokens, theme, shortcut input; knows nothing of the app's state or domain types |
 | `app/internal/ui/shared/` | Showing errors and names, the audio source menu, binding shortcuts to the app, and the navigation interface |
 | `app/internal/ui/shell/` | Windows, navigation, global shortcuts and main-thread scheduling |
-| `app/internal/ui/{guide,settings,panel,overlay,imagecard}/` | The surfaces; they don't import each other, and share kit, shared and subtitle |
+| `app/internal/ui/{guide,settings,panel,overlay,imagecard,lookup}/` | The surfaces; they don't import each other, and share kit, shared and subtitle |
 | `app/cmd/tomoru-bench/` | The benchmark's command line, cases, session recording, reference subtitles and WAV handling, a file each |
-| `engine/mac/` | The Swift engine: audio capture and Apple's recognition |
+| `engine/mac/` | The Swift engine: audio capture, Apple's recognition and reading selected text (Accessibility) |
 | `engine/shared/` | Its own Go module: what the Go engines share, the protocol, the command line, hearing a source or a WAV file, and voice detection |
-| `engine/windows/` | Its own Go module (cgo): Windows audio capture (WASAPI endpoint loopback for the default playback device, process loopback for a selected app), speaking and selecting a part of the screen; no recognition |
+| `engine/windows/` | Its own Go module (cgo): Windows audio capture (WASAPI endpoint loopback for the default playback device, process loopback for a selected app), speaking, selecting a part of the screen and reading selected text (UI Automation); no recognition |
 | `engine/linux/` | Its own Go module (cgo): hearing the default output's monitor and playing sample speech through PulseAudio's API, which PipeWire serves too, and selecting a part of the screen in a GTK window of its own, over a screenshot (the Screenshot portal under Wayland, the root window under X11); no recognition, and no apps yet |
 | `engine/asr/` | Its own Go module: `tomoru-asr`, which decodes stretches of speech with a downloaded model |
 | `protocol/fixtures.json` | Wire fixtures shared by the three protocol implementations |
@@ -62,7 +61,7 @@ flowchart TD
 
 `Core` is the coordinator the UI uses; feature services own their state and behavior.
 `PreferencesService` owns the settings, `SceneService` the scenes and their immutable glossaries,
-`ImageService` image translation, `HistoryService` the history, `SessionController` the session,
+`ImageService` image translation, `SelectionService` translating selected text, `HistoryService` the history, `SessionController` the session,
 `LearningService` learning names and retranslating, and `EngineService` choosing and preparing
 engines; each owns the lifecycle of its tasks. The types stay inside `core` for now, so that
 splitting files is not mistaken for designing interfaces between packages.
@@ -120,7 +119,7 @@ midnight, late reports and attribution after stopping.
 ## Lifecycles and platform boundaries
 
 The desktop entry makes the root context. App tasks, sessions, screen selection, image
-translation, learning, retranslating and system queries all derive from it; replacing a task
+translation, watching and translating selected text, learning, retranslating and system queries all derive from it; replacing a task
 cancels the one before, and callbacks check the task's identity. On quitting, work is cancelled
 first, then child processes and workers are waited for, with a time limit.
 

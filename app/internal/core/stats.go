@@ -1,11 +1,14 @@
 package core
 
 import (
+	"context"
 	"log"
+	"sync/atomic"
 	"time"
 
 	"tomoru/internal/asr"
 	"tomoru/internal/prefs"
+	"tomoru/internal/translate"
 	"tomoru/internal/usage"
 )
 
@@ -68,7 +71,8 @@ func (c *Core) addRunUsage(l *usage.Ledger, now time.Time) {
 }
 
 func engines(p prefs.Prefs) usage.Engines {
-	e := usage.Engines{ASR: p.ASR, MT: p.MT}
+	e := mtEngines(p, p.MT)
+	e.ASR = p.ASR
 	if s, ok := asr.ByID(p.ASR); ok && s.Cloud {
 		if a, ok := p.API(p.ASR); ok {
 			e.ASRModel = a.Model
@@ -77,20 +81,25 @@ func engines(p prefs.Prefs) usage.Engines {
 			e.ASRModel = s.Models[0]
 		}
 	}
-	if id, ok := prefs.EndpointOf(p.MT); ok {
+	if !p.Translates() {
+		e = usage.Engines{ASR: e.ASR, ASRModel: e.ASRModel, Untranslated: true}
+	}
+	return e
+}
+
+func mtEngines(p prefs.Prefs, mt string) usage.Engines {
+	e := usage.Engines{MT: mt}
+	if id, ok := prefs.EndpointOf(mt); ok {
 		if ep, ok := p.Endpoint(id); ok {
 			e.MTName, e.MTModel = ep.Name, ep.Model
 		}
 	}
-	if s, ok := MTServiceByID(p.MT); ok {
-		a, _ := p.API(p.MT)
+	if s, ok := MTServiceByID(mt); ok {
+		a, _ := p.API(mt)
 		if a == nil {
 			a = &prefs.Service{}
 		}
 		e.MTModel = s.endpoint(*a).Model
-	}
-	if !p.Translates() {
-		e = usage.Engines{ASR: e.ASR, ASRModel: e.ASRModel, Untranslated: true}
 	}
 	return e
 }
@@ -107,11 +116,35 @@ func (c *Core) endRun() {
 	c.saveStats()
 }
 
-func (c *Core) imageTranslated(via string) {
+type tokens struct{ in, out atomic.Int64 }
+
+func (t *tokens) count(ctx context.Context) context.Context {
+	return translate.WithUsage(ctx, func(u translate.Usage) { t.in.Add(int64(u.In)); t.out.Add(int64(u.Out)) })
+}
+
+func (t *tokens) used() translate.Usage {
+	return translate.Usage{In: int(t.in.Load()), Out: int(t.out.Load())}
+}
+
+func (c *Core) imageTranslated(via string, used translate.Usage, took time.Duration) {
+	n := usage.Counts{Images: 1, InTokens: used.In, OutTokens: used.Out}
+	n.Latency.Picture.Add(took)
+	c.translatedOnDemand(usage.ForPictures, via, n)
+}
+
+func (c *Core) selectionTranslated(via string, chars int, used translate.Usage, took time.Duration) {
+	n := usage.Counts{Selections: 1, SelectedChars: chars, InTokens: used.In, OutTokens: used.Out}
+	n.Latency.Selection.Add(took)
+	c.translatedOnDemand(usage.ForSelections, via, n)
+}
+
+func (c *Core) translatedOnDemand(of, via string, n usage.Counts) {
 	if !c.Prefs.Onboarded {
 		return
 	}
-	c.ledger.Add(usage.DayOf(c.now()), usage.Engines{MT: via}, usage.Counts{Images: 1})
+	e := mtEngines(c.Prefs, via)
+	e.For = of
+	c.ledger.Add(usage.DayOf(c.now()), e, n)
 	c.saveStats()
 }
 

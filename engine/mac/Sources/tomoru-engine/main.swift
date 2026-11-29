@@ -10,7 +10,7 @@ func option(_ name: String) -> String? {
 }
 
 func usage() -> Never {
-    FileHandle.standardError.write(Data("usage: tomoru-engine listen --locale <bcp47> [--app <bundle id>] | locales | prepare --locale <bcp47> | speak --file <wav> | access | request-access | screen-access | request-screen-access | apps | select --out <png>\n".utf8))
+    FileHandle.standardError.write(Data("usage: tomoru-engine listen --locale <bcp47> [--app <bundle id>] | locales | prepare --locale <bcp47> | speak --file <wav> | access | request-access | screen-access | request-screen-access | apps | select --out <png> | selection-access | watch-selection\n".utf8))
     exit(2)
 }
 
@@ -36,6 +36,13 @@ case "screen-access":
 case "request-screen-access":
     send(.access(requestScreenAccess()))
     exit(0)
+
+case "selection-access":
+    send(.access(selectionAccess()))
+    exit(0)
+
+case "watch-selection":
+    watchSelection()
 
 case "apps":
     listApps()

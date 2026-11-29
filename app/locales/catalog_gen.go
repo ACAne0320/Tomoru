@@ -5752,13 +5752,15 @@ func (msgs Messages) Close() string {
 // ImageTranslating says "Translating…"
 // in the language the app shows.
 //
-// The picture's card, until the translation comes.
+// The picture's card and the selection's lookup window, until the
+// translation comes.
 func ImageTranslating() string { return In(i18n.Locale()).ImageTranslating() }
 
 // ImageTranslating says "Translating…"
 // in the language of msgs.
 //
-// The picture's card, until the translation comes.
+// The picture's card and the selection's lookup window, until the
+// translation comes.
 func (msgs Messages) ImageTranslating() string {
 	return Catalog.Format(msgs.locale, "imageTranslating", nil)
 }
@@ -6952,15 +6954,13 @@ func (msgs Messages) UseChars(n string) string {
 // UseImages says "{n, plural, one {# picture} other {# pictures}}"
 // in the language the app shows.
 //
-// How many pictures were translated, on the statistics' Translation side,
-// after Picture Translation.
+// How many pictures were translated, in the statistics' Pictures side.
 func UseImages(n int) string { return In(i18n.Locale()).UseImages(n) }
 
 // UseImages says "{n, plural, one {# picture} other {# pictures}}"
 // in the language of msgs.
 //
-// How many pictures were translated, on the statistics' Translation side,
-// after Picture Translation.
+// How many pictures were translated, in the statistics' Pictures side.
 func (msgs Messages) UseImages(n int) string {
 	return Catalog.Format(msgs.locale, "useImages", map[string]any{"n": n})
 }
@@ -7777,4 +7777,350 @@ func FeedbackCopy() string { return In(i18n.Locale()).FeedbackCopy() }
 // guide for an AI agent.
 func (msgs Messages) FeedbackCopy() string {
 	return Catalog.Format(msgs.locale, "feedbackCopy", nil)
+}
+
+// SelectionTitle says "Selection translation"
+// in the language the app shows.
+//
+// The title of the window that translates selected text, and of the group
+// in Speech & Translation that turns it on.
+func SelectionTitle() string { return In(i18n.Locale()).SelectionTitle() }
+
+// SelectionTitle says "Selection translation"
+// in the language of msgs.
+//
+// The title of the window that translates selected text, and of the group
+// in Speech & Translation that turns it on.
+func (msgs Messages) SelectionTitle() string {
+	return Catalog.Format(msgs.locale, "selectionTitle", nil)
+}
+
+// SelectionDesc says "Select text in any app and a translate button shows beside it."
+// in the language the app shows.
+//
+// Speech & translation, the Selection Translation group: under the switch
+// that turns it on (off by default).
+func SelectionDesc() string { return In(i18n.Locale()).SelectionDesc() }
+
+// SelectionDesc says "Select text in any app and a translate button shows beside it."
+// in the language of msgs.
+//
+// Speech & translation, the Selection Translation group: under the switch
+// that turns it on (off by default).
+func (msgs Messages) SelectionDesc() string {
+	return Catalog.Format(msgs.locale, "selectionDesc", nil)
+}
+
+// SelectionButton says "Translate"
+// in the language the app shows.
+//
+// The tooltip and label of the small button that shows beside selected text
+// in any app.
+func SelectionButton() string { return In(i18n.Locale()).SelectionButton() }
+
+// SelectionButton says "Translate"
+// in the language of msgs.
+//
+// The tooltip and label of the small button that shows beside selected text
+// in any app.
+func (msgs Messages) SelectionButton() string {
+	return Catalog.Format(msgs.locale, "selectionButton", nil)
+}
+
+// SelectionAccess says "Read selected text"
+// in the language the app shows.
+//
+// Speech & translation, the Selection Translation group, macOS: the row
+// asking for Accessibility, which reads selected text.
+func SelectionAccess() string { return In(i18n.Locale()).SelectionAccess() }
+
+// SelectionAccess says "Read selected text"
+// in the language of msgs.
+//
+// Speech & translation, the Selection Translation group, macOS: the row
+// asking for Accessibility, which reads selected text.
+func (msgs Messages) SelectionAccess() string {
+	return Catalog.Format(msgs.locale, "selectionAccess", nil)
+}
+
+// SelectionAccessOff says "Needs Accessibility, which is off"
+// in the language the app shows.
+//
+// Under selectionAccess while Accessibility is off for Tomoru; the button
+// beside it opens System Settings.
+func SelectionAccessOff() string { return In(i18n.Locale()).SelectionAccessOff() }
+
+// SelectionAccessOff says "Needs Accessibility, which is off"
+// in the language of msgs.
+//
+// Under selectionAccess while Accessibility is off for Tomoru; the button
+// beside it opens System Settings.
+func (msgs Messages) SelectionAccessOff() string {
+	return Catalog.Format(msgs.locale, "selectionAccessOff", nil)
+}
+
+// GuideSelectionIntro says "Select text in any app and a button shows beside it. Click it to translate; only then does the text go to your transl…"
+// in the language the app shows.
+//
+// The first-run guide, the Selection Translation step: what it does, under
+// the title.
+func GuideSelectionIntro() string { return In(i18n.Locale()).GuideSelectionIntro() }
+
+// GuideSelectionIntro says "Select text in any app and a button shows beside it. Click it to translate; only then does the text go to your transl…"
+// in the language of msgs.
+//
+// The first-run guide, the Selection Translation step: what it does, under
+// the title.
+func (msgs Messages) GuideSelectionIntro() string {
+	return Catalog.Format(msgs.locale, "guideSelectionIntro", nil)
+}
+
+// GuideSelectionTurnOn says "Turn on selection translation"
+// in the language the app shows.
+//
+// The first-run guide, the Selection Translation step: the button that
+// turns it on (it is off by default).
+func GuideSelectionTurnOn() string { return In(i18n.Locale()).GuideSelectionTurnOn() }
+
+// GuideSelectionTurnOn says "Turn on selection translation"
+// in the language of msgs.
+//
+// The first-run guide, the Selection Translation step: the button that
+// turns it on (it is off by default).
+func (msgs Messages) GuideSelectionTurnOn() string {
+	return Catalog.Format(msgs.locale, "guideSelectionTurnOn", nil)
+}
+
+// GuideSelectionLater says "It's off by default. You can turn it on later in Settings."
+// in the language the app shows.
+//
+// The first-run guide, the Selection Translation step: under the button
+// that turns it on.
+func GuideSelectionLater() string { return In(i18n.Locale()).GuideSelectionLater() }
+
+// GuideSelectionLater says "It's off by default. You can turn it on later in Settings."
+// in the language of msgs.
+//
+// The first-run guide, the Selection Translation step: under the button
+// that turns it on.
+func (msgs Messages) GuideSelectionLater() string {
+	return Catalog.Format(msgs.locale, "guideSelectionLater", nil)
+}
+
+// GuideSelectionOn says "Selection translation is on"
+// in the language the app shows.
+//
+// The first-run guide, the Selection Translation step: the check after it
+// is turned on.
+func GuideSelectionOn() string { return In(i18n.Locale()).GuideSelectionOn() }
+
+// GuideSelectionOn says "Selection translation is on"
+// in the language of msgs.
+//
+// The first-run guide, the Selection Translation step: the check after it
+// is turned on.
+func (msgs Messages) GuideSelectionOn() string {
+	return Catalog.Format(msgs.locale, "guideSelectionOn", nil)
+}
+
+// GuideSelectionTry says "Try it on the right, or select a line in any app and click the button beside it."
+// in the language the app shows.
+//
+// The first-run guide, the Selection Translation step: under
+// guideSelectionOn once it can read selections.
+func GuideSelectionTry() string { return In(i18n.Locale()).GuideSelectionTry() }
+
+// GuideSelectionTry says "Try it on the right, or select a line in any app and click the button beside it."
+// in the language of msgs.
+//
+// The first-run guide, the Selection Translation step: under
+// guideSelectionOn once it can read selections.
+func (msgs Messages) GuideSelectionTry() string {
+	return Catalog.Format(msgs.locale, "guideSelectionTry", nil)
+}
+
+// GuideSelectionHere says "Select some of this text"
+// in the language the app shows.
+//
+// The first-run guide, the Selection Translation step: the hint above the
+// sample text the user selects to try it.
+func GuideSelectionHere() string { return In(i18n.Locale()).GuideSelectionHere() }
+
+// GuideSelectionHere says "Select some of this text"
+// in the language of msgs.
+//
+// The first-run guide, the Selection Translation step: the hint above the
+// sample text the user selects to try it.
+func (msgs Messages) GuideSelectionHere() string {
+	return Catalog.Format(msgs.locale, "guideSelectionHere", nil)
+}
+
+// LookupFailed says "Couldn't translate this text. Try again in a moment."
+// in the language the app shows.
+//
+// The selection translation window, when translating failed; the error is
+// under it.
+func LookupFailed() string { return In(i18n.Locale()).LookupFailed() }
+
+// LookupFailed says "Couldn't translate this text. Try again in a moment."
+// in the language of msgs.
+//
+// The selection translation window, when translating failed; the error is
+// under it.
+func (msgs Messages) LookupFailed() string {
+	return Catalog.Format(msgs.locale, "lookupFailed", nil)
+}
+
+// SelectionEngine says "Translation engine"
+// in the language the app shows.
+//
+// The selection translation window, at its foot: the menu of the engine
+// that translates selections; its value is the engine's name.
+func SelectionEngine() string { return In(i18n.Locale()).SelectionEngine() }
+
+// SelectionEngine says "Translation engine"
+// in the language of msgs.
+//
+// The selection translation window, at its foot: the menu of the engine
+// that translates selections; its value is the engine's name.
+func (msgs Messages) SelectionEngine() string {
+	return Catalog.Format(msgs.locale, "selectionEngine", nil)
+}
+
+// StatTranslations says "Translated"
+// in the language the app shows.
+//
+// Statistics, Pictures and Selections: the label over how many were
+// translated.
+func StatTranslations() string { return In(i18n.Locale()).StatTranslations() }
+
+// StatTranslations says "Translated"
+// in the language of msgs.
+//
+// Statistics, Pictures and Selections: the label over how many were
+// translated.
+func (msgs Messages) StatTranslations() string {
+	return Catalog.Format(msgs.locale, "statTranslations", nil)
+}
+
+// UnitTimes says "{n, plural, one {time} other {times}}"
+// in the language the app shows.
+//
+// Statistics, Selections: the unit after the number of selections
+// translated; n is that number.
+func UnitTimes(n int) string { return In(i18n.Locale()).UnitTimes(n) }
+
+// UnitTimes says "{n, plural, one {time} other {times}}"
+// in the language of msgs.
+//
+// Statistics, Selections: the unit after the number of selections
+// translated; n is that number.
+func (msgs Messages) UnitTimes(n int) string {
+	return Catalog.Format(msgs.locale, "unitTimes", map[string]any{"n": n})
+}
+
+// UseTimes says "{n, plural, one {# time} other {# times}}"
+// in the language the app shows.
+//
+// A number of selection translations, in the statistics.
+func UseTimes(n int) string { return In(i18n.Locale()).UseTimes(n) }
+
+// UseTimes says "{n, plural, one {# time} other {# times}}"
+// in the language of msgs.
+//
+// A number of selection translations, in the statistics.
+func (msgs Messages) UseTimes(n int) string {
+	return Catalog.Format(msgs.locale, "useTimes", map[string]any{"n": n})
+}
+
+// FactSelectionChars says "Selected text"
+// in the language the app shows.
+//
+// Statistics, Selections: how much selected text an engine translated.
+func FactSelectionChars() string { return In(i18n.Locale()).FactSelectionChars() }
+
+// FactSelectionChars says "Selected text"
+// in the language of msgs.
+//
+// Statistics, Selections: how much selected text an engine translated.
+func (msgs Messages) FactSelectionChars() string {
+	return Catalog.Format(msgs.locale, "factSelectionChars", nil)
+}
+
+// LatPicture says "Picture translated"
+// in the language the app shows.
+//
+// Statistics: the median time from taking a picture to its translation.
+func LatPicture() string { return In(i18n.Locale()).LatPicture() }
+
+// LatPicture says "Picture translated"
+// in the language of msgs.
+//
+// Statistics: the median time from taking a picture to its translation.
+func (msgs Messages) LatPicture() string {
+	return Catalog.Format(msgs.locale, "latPicture", nil)
+}
+
+// LatSelection says "Selection translated"
+// in the language the app shows.
+//
+// Statistics: the median time from clicking the translate button to the
+// selection's translation.
+func LatSelection() string { return In(i18n.Locale()).LatSelection() }
+
+// LatSelection says "Selection translated"
+// in the language of msgs.
+//
+// Statistics: the median time from clicking the translate button to the
+// selection's translation.
+func (msgs Messages) LatSelection() string {
+	return Catalog.Format(msgs.locale, "latSelection", nil)
+}
+
+// StatsPictures says "Pictures"
+// in the language the app shows.
+//
+// Statistics: the third choice of what the chart shows, after Speech
+// recognition and Translation: picture translations.
+func StatsPictures() string { return In(i18n.Locale()).StatsPictures() }
+
+// StatsPictures says "Pictures"
+// in the language of msgs.
+//
+// Statistics: the third choice of what the chart shows, after Speech
+// recognition and Translation: picture translations.
+func (msgs Messages) StatsPictures() string {
+	return Catalog.Format(msgs.locale, "statsPictures", nil)
+}
+
+// StatsSelections says "Selections"
+// in the language the app shows.
+//
+// Statistics: the fourth choice of what the chart shows: selection
+// translations.
+func StatsSelections() string { return In(i18n.Locale()).StatsSelections() }
+
+// StatsSelections says "Selections"
+// in the language of msgs.
+//
+// Statistics: the fourth choice of what the chart shows: selection
+// translations.
+func (msgs Messages) StatsSelections() string {
+	return Catalog.Format(msgs.locale, "statsSelections", nil)
+}
+
+// UnitPictures says "{n, plural, one {picture} other {pictures}}"
+// in the language the app shows.
+//
+// Statistics, Pictures: the unit after the number of pictures translated; n
+// is that number.
+func UnitPictures(n int) string { return In(i18n.Locale()).UnitPictures(n) }
+
+// UnitPictures says "{n, plural, one {picture} other {pictures}}"
+// in the language of msgs.
+//
+// Statistics, Pictures: the unit after the number of pictures translated; n
+// is that number.
+func (msgs Messages) UnitPictures(n int) string {
+	return Catalog.Format(msgs.locale, "unitPictures", map[string]any{"n": n})
 }

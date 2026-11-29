@@ -67,8 +67,8 @@
 
 ### 图片卡片、面板与名称
 
-41. `translation`（`imagecard/imagecard.go`）按 GitHub Flavored Markdown 解析，但不启用数学：对白里的美元符号是钱。
-42. `lines`（`imagecard/imagecard.go`）用行尾两个空格保留译文的换行，而不是反斜杠，反斜杠在文字流入时会显示出来；代码块不动。
+41. `Translated`（`shared/translation.go`，图片翻译卡片和划词翻译窗口共用）按 GitHub Flavored Markdown 解析，但不启用数学：对白里的美元符号是钱。
+42. `lines`（`shared/translation.go`）用行尾两个空格保留译文的换行，而不是反斜杠，反斜杠在文字流入时会显示出来；代码块不动。
 43. `foot`（`panel/panel.go`）把“退出”放在面板底栏，离顶栏的“暂停”远，免得误退出。
 44. `CloudName`（`shared/names.go`）是 “Index-Translate 35B”，和本地模型一样按大小命名，不写“云端”：它免费、默认，而且只在云端。它的其他大小会写云端（`locales.EngineCloudSize`），因为本地模型也有这些大小。
 45. `SourceMenu`（`shared/status.go`）是原生菜单，和 macOS 的弹出按钮一样：不会被窗口截断，应用多时可以滚动。

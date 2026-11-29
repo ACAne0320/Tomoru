@@ -137,6 +137,22 @@ func PictureClose(c *ui.Context, icon *ui.SVG, label string, shown bool) ui.Elem
 	return b.Children(func() { ui.Icon(c, icon).FontSize(IconSizeSmall) })
 }
 
+func PickButton(c *ui.Context, icon *ui.SVG, label string) ui.Element {
+	p := Colors(c)
+	const h = 28
+	b := ui.ButtonBase(c).Size(h, h).Radius(Pill(h)).Label(label).Tooltip(label).Shrink(0).Margin(2).Cursor(ui.CursorPointer).
+		Border(1, p.Line).Shadow(0, 1, 3, 0, p.Shade.Alpha(.2))
+	col := p.Card
+	switch {
+	case b.Pressed():
+		col = p.LanternTint.Mix(p.Lantern, .2)
+	case b.Hovered():
+		col = p.LanternTint
+	}
+	b = b.Background(b.AnimateColor("face", col, hover)).TextColor(p.LanternText)
+	return b.Children(func() { ui.Icon(c, icon).FontSize(IconSizeSmall) })
+}
+
 func Button(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, label string) ui.Element {
 	h := size.height()
 	text, glyph, gap := float32(TextControl), float32(IconSizeSmall), Space(2)

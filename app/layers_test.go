@@ -27,10 +27,11 @@ var packageDependencies = map[string][]string{
 	"ui/subtitle":   {"lang", "live", "prefs", "samples", "translate", "ui/kit"},
 	"ui/guide":      {"core", "lang", "live", "models", "prefs", "ui/assets", "ui/kit", "ui/shared", "ui/subtitle"},
 	"ui/imagecard":  {"core", "translate", "ui/assets", "ui/kit", "ui/shared"},
+	"ui/lookup":     {"core", "ui/assets", "ui/kit", "ui/shared"},
 	"ui/overlay":    {"core", "prefs", "ui/assets", "ui/kit", "ui/shared", "ui/subtitle"},
 	"ui/panel":      {"core", "prefs", "ui/assets", "ui/kit", "ui/shared"},
 	"ui/settings":   {"asr", "core", "history", "lang", "live", "models", "prefs", "proxy", "scene", "translate", "usage", "ui/assets", "ui/kit", "ui/shared", "ui/subtitle"},
-	"ui/shell":      {"core", "prefs", "ui/assets", "ui/guide", "ui/imagecard", "ui/kit", "ui/overlay", "ui/panel", "ui/settings", "ui/shared"},
+	"ui/shell":      {"core", "prefs", "ui/assets", "ui/guide", "ui/imagecard", "ui/kit", "ui/lookup", "ui/overlay", "ui/panel", "ui/settings", "ui/shared"},
 }
 
 var testDependencies = map[string][]string{
@@ -38,6 +39,7 @@ var testDependencies = map[string][]string{
 	"live":         {"models", "resource"},
 	"ui/guide":     {"core/coretest", "samples"},
 	"ui/imagecard": {"core/coretest"},
+	"ui/lookup":    {"core/coretest"},
 	"ui/overlay":   {"core/coretest", "engine", "live"},
 	"ui/panel":     {"core/coretest", "live"},
 	"ui/settings":  {"core/coretest", "learn", "live"},

@@ -79,52 +79,54 @@ const (
 const ScreenPrimary = ""
 
 type Prefs struct {
-	Onboarded        bool
-	GuideStep        int
-	Src, Tgt         string
-	Source           string
-	SourceName       string
-	Display          Display
-	TgtFirst         bool
-	Shown            float64
-	Style            Style
-	Align            Align
-	Edge             Edge
-	EdgeColor        string
-	Font             Font
-	SrcSize, TgtSize float64
-	SrcColor         string
-	TgtColor         string
-	TextOpacity      float64
-	BoxOpacity       float64
-	OlderOpacity     float64
-	HideAfterSeconds float64 `json:"HideAfter"`
-	KeepShown        bool
-	Locked           bool
-	AreaX, AreaW     float64
-	Bottom           int
-	Screen           string
-	HideFromCapture  bool
-	Draft            bool
-	AutoStart        bool
-	Shortcut         string
-	ImageShortcut    string
-	ImageTgt         string
-	ImageW, ImageH   int
-	ASR              string
-	ASRAPIs          []Service
-	MT               string
-	MTAPIs           []Service
-	Endpoints        []Endpoint
-	ImageMT          string
-	ModelsDir        string
-	UILang           string
-	Appearance       Appearance
-	Scene            string
-	History          bool
-	NoProxy          bool
-	ProxyURL         string
-	Learn            string
+	Onboarded          bool
+	GuideStep          int
+	Src, Tgt           string
+	Source             string
+	SourceName         string
+	Display            Display
+	TgtFirst           bool
+	Shown              float64
+	Style              Style
+	Align              Align
+	Edge               Edge
+	EdgeColor          string
+	Font               Font
+	SrcSize, TgtSize   float64
+	SrcColor           string
+	TgtColor           string
+	TextOpacity        float64
+	BoxOpacity         float64
+	OlderOpacity       float64
+	HideAfterSeconds   float64 `json:"HideAfter"`
+	KeepShown          bool
+	Locked             bool
+	AreaX, AreaW       float64
+	Bottom             int
+	Screen             string
+	HideFromCapture    bool
+	Draft              bool
+	AutoStart          bool
+	Shortcut           string
+	ImageShortcut      string
+	ImageTgt           string
+	ImageW, ImageH     int
+	SelectionTranslate bool
+	SelectionMT        string
+	ASR                string
+	ASRAPIs            []Service
+	MT                 string
+	MTAPIs             []Service
+	Endpoints          []Endpoint
+	ImageMT            string
+	ModelsDir          string
+	UILang             string
+	Appearance         Appearance
+	Scene              string
+	History            bool
+	NoProxy            bool
+	ProxyURL           string
+	Learn              string
 }
 
 type Endpoint struct {

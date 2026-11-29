@@ -7,6 +7,7 @@ import (
 	"image"
 	"log"
 	"os"
+	"strings"
 )
 
 type Platform struct {
@@ -20,6 +21,8 @@ type Platform struct {
 	Speak        func(path string)
 	Select       func(path string) (image.Rectangle, error)
 	ScreenAccess func(request bool) Access
+
+	WatchSelection func(found func(text string, at image.Point), dismissed func(at image.Point)) error
 }
 
 var ErrCancelled = errors.New("cancelled")
@@ -31,7 +34,7 @@ func Run(p Platform) {
 	log.SetPrefix("[engine] ")
 	Send(Event{Type: "hello", Protocol: 1, Engine: p.Engine, Version: version})
 	usage := func() {
-		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | screen-access | request-screen-access | apps\n", p.App)
+		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | screen-access | request-screen-access | apps | selection-access | watch-selection\n", p.App)
 		os.Exit(2)
 	}
 	if len(os.Args) < 2 {
@@ -47,6 +50,31 @@ func Run(p Platform) {
 
 	case "access", "request-access":
 		Send(Event{Type: "access", State: string(AccessGranted)})
+
+	case "selection-access":
+		if p.WatchSelection == nil {
+			Fail("internal", "reading selected text is not supported on %s", p.System)
+		}
+		Send(Event{Type: "access", State: string(AccessGranted)})
+
+	case "watch-selection":
+		if p.WatchSelection == nil {
+			Fail("internal", "reading selected text is not supported on %s", p.System)
+		}
+		go func() {
+			if err := readCommands(os.Stdin, func(Command) {}); err != nil {
+				Fail("internal", "stdin: %v", err)
+			}
+			os.Exit(0)
+		}()
+		err := p.WatchSelection(func(text string, at image.Point) {
+			if strings.TrimSpace(text) != "" {
+				Send(Event{Type: "selection", Text: text, X: at.X, Y: at.Y})
+			}
+		}, func(at image.Point) {
+			Send(Event{Type: "dismiss", X: at.X, Y: at.Y})
+		})
+		Fail("internal", "watching selections stopped: %v", err)
 
 	case "apps":
 		if p.Apps != nil {

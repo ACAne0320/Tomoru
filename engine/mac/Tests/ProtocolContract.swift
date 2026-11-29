@@ -23,6 +23,7 @@ struct ProtocolContract {
             10: .access("granted"), 11: .app("example.app", "Example", false),
             13: .area(CGRect(x: -1920, y: 40, width: 300, height: 120)),
             14: .locale("ja-JP"),
+            17: .selection("チャプター7のボス戦", CGPoint(x: 1280, y: 720)), 18: .dismiss(CGPoint(x: -1920, y: 40)),
         ]
         for (index, event) in generated {
             let value = try JSONSerialization.jsonObject(with: encoded(event)) as! NSDictionary

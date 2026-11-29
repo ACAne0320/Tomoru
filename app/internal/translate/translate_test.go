@@ -477,3 +477,25 @@ func TestUnknownSource(t *testing.T) {
 		t.Errorf("system prompt %q", s)
 	}
 }
+
+func TestWrittenText(t *testing.T) {
+	r := Request{Tgt: "zh", Text: "The boss hits everyone at once.\nKeep a healer in reserve.", Written: true}
+	if p := indexPrompt(r); strings.Contains(p, "字幕") || !strings.Contains(p, "保留原文的段落和换行") {
+		t.Errorf("Index prompt %q", p)
+	}
+	if s := chatSystem(r); strings.Contains(s, "subtitle") || !strings.Contains(s, "Simplified Chinese") {
+		t.Errorf("system prompt %q", s)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(100 * time.Millisecond)
+		fmt.Fprint(w, "data: {\"choices\":[{\"delta\":{\"content\":\"好\"}}]}\n\ndata: [DONE]\n\n")
+	}))
+	defer srv.Close()
+	e := &Endpoint{URL: srv.URL, Timeout: 50 * time.Millisecond}
+	if _, err := e.Translate(context.Background(), Request{Tgt: "zh", Text: "OK"}, nil); err == nil {
+		t.Fatal("a subtitle line outlived the timeout")
+	}
+	if out, err := e.Translate(context.Background(), r, nil); err != nil || out != "好" {
+		t.Fatalf("written text: %q %v", out, err)
+	}
+}

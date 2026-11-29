@@ -1432,3 +1432,34 @@ func TestHyMTNotForPictures(t *testing.T) {
 		t.Errorf("menu %q", menu)
 	}
 }
+
+func TestSelectionTranslate(t *testing.T) {
+	if !core.ReadsSelections() {
+		t.Skip("no selection translation on this platform")
+	}
+	k := coretest.New()
+	nav := &coretest.Nav{}
+	s := New(k, nav)
+	s.Tab = "engines"
+	tt := ui.NewTester(s.View, Width, 2000)
+	if !tt.HasText(locales.SelectionTitle()) || !tt.HasText(locales.SelectionDesc()) || tt.HasText(locales.SelectionAccess()) {
+		t.Fatalf("off: %q", tt.Texts())
+	}
+	row, ok := tt.Find(locales.SelectionDesc())
+	if !ok {
+		t.Fatalf("no switch: %q", tt.Texts())
+	}
+	tt.ClickAt(Width-kit.Space(8)-22, row.Y+row.H/2)
+	tt.Frame()
+	if !k.Prefs.SelectionTranslate {
+		t.Fatal("still off")
+	}
+	if want := core.AsksAccess(); slices.Contains(nav.Went, "accessibility") != want {
+		t.Errorf("went %q", nav.Went)
+	}
+	k.SelectionAccess = core.PermissionDenied
+	tt.Frame()
+	if tt.HasText(locales.SelectionAccess()) != core.AsksAccess() || tt.HasText(locales.SelectionAccessOff()) != core.AsksAccess() {
+		t.Errorf("no Accessibility: %q", tt.Texts())
+	}
+}

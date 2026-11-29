@@ -14,6 +14,7 @@ type Nav interface {
 	ShowGuide()
 	FinishGuide()
 	TranslateImage()
+	GuideAccessibility()
 	StartAdjust()
 	SetLocked(locked bool)
 	SetHideFromCapture(hide bool)

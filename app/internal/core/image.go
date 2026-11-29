@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"image"
@@ -83,7 +84,7 @@ type ImageService struct {
 	endpoint      *translate.Endpoint
 	selectPicture func(context.Context) ([]byte, image.Rectangle, error)
 	changed       func()
-	translated    func(via string)
+	translated    func(via string, used translate.Usage, took time.Duration)
 	release       func()
 }
 
@@ -104,7 +105,7 @@ func (c *Core) TranslateImage(pic []byte) {
 	if e := c.ImageService.endpoint; e != nil {
 		r.via, r.open = c.Prefs.ImageMT, func(context.Context) (*translate.Endpoint, error) { return e, nil }
 	} else {
-		r.open, r.via = c.EngineService.imageEndpoint(c.Prefs.ImageMT, c.serving(), c.Prefs.Endpoints)
+		r.open, r.via = c.EngineService.imageEndpoint(c.Prefs.ImageMT, cmp.Or(c.serving(), c.lookupTranslating()), c.Prefs.Endpoints)
 		if _, local := models.ByID(r.via); local && (c.serving() == "" || c.serving() == r.via) {
 			c.yieldServer("")
 		}
@@ -113,7 +114,7 @@ func (c *Core) TranslateImage(pic []byte) {
 }
 
 func (c *Core) releaseServer() {
-	if c.serving() == "" && c.deps.Server != nil {
+	if c.serving() == "" && !c.onDemandServer() && c.deps.Server != nil {
 		c.deps.Server.Stop()
 	}
 }
@@ -147,6 +148,7 @@ func (c *Core) SetImageTgt(l string) {
 		c.TranslateImage(pic)
 		c.Image.Area = at
 	}
+	c.RetryLookup()
 }
 
 func (s *ImageService) translate(pic []byte, tgt string, terms []translate.Term, r imageRoute) {
@@ -173,7 +175,9 @@ func (s *ImageService) translate(pic []byte, tgt string, terms []translate.Term,
 				}
 			})
 		}
-		via := r.via
+		via, start := r.via, time.Now()
+		var spent tokens
+		ctx := spent.count(ctx)
 		e, err := r.open(ctx)
 		var text string
 		if err == nil {
@@ -190,7 +194,7 @@ func (s *ImageService) translate(pic []byte, tgt string, terms []translate.Term,
 				log.Println("image:", via, err)
 			}
 			if err == nil && s.translated != nil {
-				s.translated(via)
+				s.translated(via, spent.used(), time.Since(start))
 			}
 			s.changed()
 		})
@@ -199,10 +203,11 @@ func (s *ImageService) translate(pic []byte, tgt string, terms []translate.Term,
 
 func (s *ImageService) CloseImage() {
 	s.stopImage()
-	if _, local := models.ByID(s.Image.Via); local && s.release != nil {
+	via := s.Image.Via
+	s.Image = ImageView{run: s.Image.run + 1}
+	if _, local := models.ByID(via); local && s.release != nil {
 		s.release()
 	}
-	s.Image = ImageView{run: s.Image.run + 1}
 	s.changed()
 }
 

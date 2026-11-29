@@ -29,6 +29,7 @@ func (s *Settings) engines(c *ui.Context) {
 	s.kind(c, core.ASR)
 	s.kind(c, core.MT)
 	s.pictures(c)
+	s.selections(c)
 	kit.RowsCard(c).Children(func() {
 		kit.SettingRow(c, 0, locales.DraftLabel(), locales.DraftDesc(), func() {
 			draft := k.Preferences().Draft
@@ -125,6 +126,35 @@ func (s *Settings) pictures(c *ui.Context) {
 				shared.ShortcutField(c, k, s.nav, core.PictureShortcut, locales.ImageShortcut(), &s.imageKeys)
 			})
 		})
+	})
+}
+
+func (s *Settings) selections(c *ui.Context) {
+	if !core.ReadsSelections() {
+		return
+	}
+	k := s.core
+	on := k.Preferences().SelectionTranslate
+	if on {
+		k.CheckSelectionAccess()
+		c.After(core.RefreshEvery)
+	}
+	kit.Group(c, locales.SelectionTitle(), nil, kit.RowsCard, func() {
+		kit.SettingRow(c, 0, locales.SelectionTitle(), locales.SelectionDesc(), func() {
+			if kit.Switch(c, &on, locales.SelectionTitle()).Changed() {
+				k.SetSelectionTranslate(on)
+				if on && core.AsksAccess() {
+					s.nav.GuideAccessibility()
+				}
+			}
+		})
+		if on && core.AsksAccess() && (k.SelectionAccess == core.PermissionDenied || k.SelectionAccess == core.PermissionUnknown) {
+			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionAccessOff(), func() {
+				if kit.Button(c, kit.Plain, kit.Small, nil, locales.OpenSystemSettings()).Clicked() {
+					s.nav.GuideAccessibility()
+				}
+			})
+		}
 	})
 }
 

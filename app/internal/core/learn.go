@@ -131,5 +131,5 @@ func (c *Core) serverBusy(id string) bool {
 	if serving := c.serving(); serving != "" && serving != id {
 		return true
 	}
-	return c.ImageService.usesServer() && c.Image.Via != id
+	return c.ImageService.usesServer() && c.Image.Via != id || c.lookupTranslating() != "" && c.Lookup.Via != id
 }

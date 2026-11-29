@@ -22,21 +22,23 @@ const Protocol = 1
 type EventType string
 
 const (
-	EventHello   EventType = "hello"
-	EventState   EventType = "state"
-	EventResult  EventType = "result"
-	EventClock   EventType = "clock"
-	EventVoice   EventType = "voice"
-	EventAudio   EventType = "audio"
-	EventError   EventType = "error"
-	EventAccess  EventType = "access"
-	EventApp     EventType = "app"
-	EventArea    EventType = "area"
-	EventLocale  EventType = "locale"
-	EventDecoded EventType = "decoded"
-	EventSlow    EventType = "slow"
-	EventLag     EventType = "lag"
-	EventStall   EventType = "stall"
+	EventHello     EventType = "hello"
+	EventState     EventType = "state"
+	EventResult    EventType = "result"
+	EventClock     EventType = "clock"
+	EventVoice     EventType = "voice"
+	EventAudio     EventType = "audio"
+	EventError     EventType = "error"
+	EventAccess    EventType = "access"
+	EventApp       EventType = "app"
+	EventArea      EventType = "area"
+	EventLocale    EventType = "locale"
+	EventDecoded   EventType = "decoded"
+	EventSelection EventType = "selection"
+	EventDismiss   EventType = "dismiss"
+	EventSlow      EventType = "slow"
+	EventLag       EventType = "lag"
+	EventStall     EventType = "stall"
 )
 
 type State string
@@ -78,6 +80,10 @@ type Event struct {
 	ID      string `json:"id,omitempty"`
 	Name    string `json:"name,omitempty"`
 	Playing bool   `json:"playing,omitempty"`
+
+	Selected string `json:"text,omitempty"`
+	X        int    `json:"x,omitempty"`
+	Y        int    `json:"y,omitempty"`
 }
 
 type Token struct {
@@ -154,6 +160,10 @@ func Serve(bin, dir, lang string, onEvent func(Event)) (*Process, error) {
 	return start(bin, []string{"serve", "--model", dir, "--lang", lang}, onEvent)
 }
 
+func WatchSelection(bin string, onEvent func(Event)) (*Process, error) {
+	return start(bin, []string{"watch-selection"}, onEvent)
+}
+
 func start(bin string, args []string, onEvent func(Event)) (*Process, error) {
 	cmd := exec.Command(bin, args...)
 	resource.Hide(cmd)
@@ -190,7 +200,7 @@ func start(bin string, args []string, onEvent func(Event)) (*Process, error) {
 
 func read(r io.Reader, onEvent func(Event)) error {
 	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 64*1024), 1<<20)
+	sc.Buffer(make([]byte, 64*1024), 64<<20)
 	first := true
 	for sc.Scan() {
 		var ev Event

@@ -225,7 +225,12 @@ func TestImageEngines(t *testing.T) {
 		t.Errorf("served %q", srv.ensured)
 	}
 	stops := srv.stops
+	c.Lookup = LookupView{Src: "星の欠片", Text: "星之碎片", Via: "local-2b"}
 	c.CloseImage()
+	if srv.stops != stops {
+		t.Errorf("stopped the server the selection window uses: %d stops, want %d", srv.stops, stops)
+	}
+	c.CloseLookup()
 	if srv.stops != stops+1 {
 		t.Errorf("closed: %d stops, want %d", srv.stops, stops+1)
 	}

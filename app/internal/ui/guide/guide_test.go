@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -40,6 +41,7 @@ func TestSteps(t *testing.T) {
 		{stepTry, shared.MacOr(locales.TryHearing(), locales.TryHearingWin()), locales.Skip()},
 		{stepShortcuts, locales.GuideShortcutsBody(), locales.Continue()},
 		{stepPicture, locales.GuideSelectAsk(), locales.Skip()},
+		{stepSelection, locales.GuideSelectionIntro(), locales.Skip()},
 		{stepReady, shared.MacOr(locales.GuideReadyMenuBar(), locales.GuideReadyTray()), locales.Done()},
 	} {
 		if skipped(step.step) {
@@ -173,6 +175,82 @@ func TestSelect(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) || !shared.Windows && tt.HasText(locales.GuideSelectAllow()) {
 		t.Errorf("card closed: %q", tt.Texts())
+	}
+}
+
+func TestSelectionStep(t *testing.T) {
+	if !core.ReadsSelections() {
+		t.Skip("no selection translation on this platform")
+	}
+	k := coretest.New()
+	k.Prefs.GuideStep = stepSelection
+	nav := &coretest.Nav{}
+	g := New(k, nav)
+	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
+	if !tt.HasText(locales.GuideSelectionLater()) || !tt.HasText(locales.Skip()) || tt.HasText(locales.Continue()) {
+		t.Fatalf("off: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.GuideSelectionTurnOn()); err != nil {
+		t.Fatal(err)
+	}
+	if !k.Prefs.SelectionTranslate || slices.Contains(nav.Went, "accessibility") != core.AsksAccess() {
+		t.Fatalf("on %v, went %q", k.Prefs.SelectionTranslate, nav.Went)
+	}
+	k.SelectionAccess = core.PermissionDenied
+	tt.Frame()
+	if !tt.HasText(locales.GuideSelectionOn()) || tt.HasText(locales.SelectionAccessOff()) != core.AsksAccess() || !tt.HasText(locales.Continue()) {
+		t.Errorf("denied: %q", tt.Texts())
+	}
+	k.SelectionAccess = core.PermissionGranted
+	tt.Frame()
+	if !tt.HasText(locales.GuideSelectionTry()) || tt.HasText(locales.OpenSystemSettings()) {
+		t.Errorf("granted: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.Continue()); err != nil || k.Prefs.GuideStep != stepReady {
+		t.Errorf("continue: %v, step %d", err, k.Prefs.GuideStep)
+	}
+}
+
+func TestSelectionSample(t *testing.T) {
+	if !core.ReadsSelections() {
+		t.Skip("no selection translation on this platform")
+	}
+	k := coretest.New()
+	k.Prefs.GuideStep, k.Prefs.Src = stepSelection, "ja"
+	g := New(k, &coretest.Nav{})
+	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
+	tt.Advance(time.Second)
+	tt.Frame()
+	entry := wikiEntries["ja"]
+	r, ok := tt.Find(entry.Text)
+	if !ok || !tt.HasText(locales.GuideSelectionHere()) || tt.HasText(locales.SelectionButton()) {
+		t.Fatalf("no sample: %q", tt.Texts())
+	}
+	y := r.Y + 10
+	tt.Press(r.X+2, y)
+	tt.Frame()
+	tt.Move(r.X+120, y)
+	tt.Frame()
+	tt.Release(r.X+120, y)
+	tt.Frame()
+	if tt.HasText(locales.SelectionButton()) {
+		t.Fatalf("button before the selection settled: %q", tt.Texts())
+	}
+	tt.Advance(time.Second)
+	tt.Frame()
+	if err := tt.Click(locales.SelectionButton()); err != nil {
+		t.Fatalf("no button: %v; %q", err, tt.Texts())
+	}
+	tt.Frame()
+	if src := k.Lookup.Src; src == "" || !strings.HasPrefix(entry.Text, src) || tt.HasText(locales.GuideSelectionHere()) {
+		t.Fatalf("looked up %q: %q", src, tt.Texts())
+	}
+	if err := tt.Click(locales.Skip()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if k.Lookup.Open() {
+		t.Errorf("still open after leaving: %+v", k.Lookup)
 	}
 }
 

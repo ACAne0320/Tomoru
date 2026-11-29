@@ -31,6 +31,12 @@ func TestRead(t *testing.T) {
 		t.Errorf("error %v", err)
 	}
 
+	page := strings.Repeat("ボス戦", 200_000)
+	var selected string
+	if err := read(strings.NewReader(hello+`{"type":"selection","text":"`+page+`","x":1,"y":2}`+"\n"), func(ev Event) { selected = ev.Selected }); err != nil || selected != page {
+		t.Errorf("a selection of %d bytes: %v, read %d", len(page), err, len(selected))
+	}
+
 	if err := read(strings.NewReader(`{"type":"hello","protocol":2}`+"\n"), func(Event) {}); err == nil {
 		t.Error("protocol 2 was taken")
 	}
