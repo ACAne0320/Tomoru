@@ -49,6 +49,10 @@ func (c *Core) PrepareASR(code string) {
 
 func AsksAccess() bool { return runtime.GOOS == "darwin" }
 
+var readsSelections = runtime.GOOS != "linux"
+
+func ReadsSelections() bool { return readsSelections }
+
 func (c *Core) CheckAccess() {
 	if c.Checking || c.Asking {
 		return

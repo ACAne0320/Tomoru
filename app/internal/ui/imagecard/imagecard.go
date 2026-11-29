@@ -4,12 +4,10 @@ import (
 	"errors"
 	"math"
 	"net"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"github.com/egoist/mygo/ui/markdown/parser"
 
 	"tomoru/internal/core"
 	"tomoru/internal/translate"
@@ -170,28 +168,18 @@ func hint(hovered bool) float32 {
 }
 
 func (d *Card) translation(c *ui.Context) {
-	k, p := d.core, kit.Colors(c)
+	k := d.core
 	im := k.Image
 	switch {
 	case im.Text != "":
-		d.md.Theme = &markdown.Theme{FontSize: kit.TextBody, Text: p.Ink, LineHeight: 1.4}
-		d.md.Extensions = parser.GFM
-		d.md.Reveal = &markdown.Reveal{Unit: markdown.ByCharacter}
-		d.md.ShareSelection = true
 		if d.scroll.Y >= d.scroll.MaxY {
 			d.scroll.Y = math.MaxFloat32
 		}
 		ui.Scroll(c).TrackScroll(&d.scroll).Shrink(1).MinHeight(0).Children(func() {
-			ui.Column(c).Selectable().Children(func() {
-				if src := lines(im.Text); im.Running {
-					markdown.Stream(c, src, &d.md)
-				} else {
-					markdown.View(c, src, &d.md)
-				}
-			})
+			shared.Translated(c, im.Text, im.Running, &d.md)
 		})
 	case im.Running:
-		waiting(c)
+		shared.Translating(c)
 	}
 	if im.Err == nil {
 		return
@@ -222,35 +210,6 @@ func (d *Card) translation(c *ui.Context) {
 			k.TranslateImage(im.PNG)
 		}
 	})
-}
-
-func waiting(c *ui.Context) {
-	kit.Waiting(c, locales.ImageTranslating())
-	ui.Column(c).Gap(kit.Space(3)).Padding(kit.Space(1), 0, 0).Children(func() {
-		for i, w := range []float32{100, 86, 58} {
-			bar := ui.Box(c.Key(i)).WidthPercent(w).Height(kit.TextCaption).Radius(kit.Pill(kit.TextCaption)).Background(kit.Colors(c).Sand)
-			bar.Opacity(bar.Keyframes("breathe", []ui.Keyframe{
-				{Value: .55},
-				{At: 900 * time.Millisecond, Value: 1, Ease: ui.EaseInOut},
-			}, ui.KeyframeOptions{Repeat: ui.RepeatForever, Alternate: true, Delay: time.Duration(i) * 150 * time.Millisecond}))
-		}
-	})
-}
-
-func lines(text string) string {
-	var b strings.Builder
-	code := false
-	for line := range strings.SplitAfterSeq(text, "\n") {
-		l, ended := strings.CutSuffix(line, "\n")
-		switch t := strings.TrimLeft(l, " "); {
-		case ended && len(l)-len(t) < 4 && (strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~")):
-			code = !code
-		case ended && !code:
-			line = l + "  \n"
-		}
-		b.WriteString(line)
-	}
-	return b.String()
 }
 
 func note(k *core.Core) string {

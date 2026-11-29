@@ -1983,7 +1983,7 @@
   },
   "imageTranslating": "Translating…",
   "@imageTranslating": {
-    "description": "The picture's card, until the translation comes."
+    "description": "The picture's card and the selection's lookup window, until the translation comes."
   },
   "imageNoText": "No translation came back: the picture may have no text.",
   "@imageNoText": {
@@ -2395,7 +2395,7 @@
   },
   "useImages": "{n, plural, one {# picture} other {# pictures}}",
   "@useImages": {
-    "description": "How many pictures were translated, on the statistics' Translation side, after Picture Translation."
+    "description": "How many pictures were translated, in the statistics' Pictures side."
   },
   "minutes": "{n} min",
   "@minutes": {
@@ -2642,5 +2642,93 @@
   "feedbackCopy": "Copy for an AI agent",
   "@feedbackCopy": {
     "description": "The feedback dialog: copies the user's words with the app's setup and a guide for an AI agent."
+  },
+  "selectionTitle": "Selection translation",
+  "@selectionTitle": {
+    "description": "The title of the window that translates selected text, and of the group in Speech & Translation that turns it on."
+  },
+  "selectionDesc": "Select text in any app and a translate button shows beside it.",
+  "@selectionDesc": {
+    "description": "Speech & translation, the Selection Translation group: under the switch that turns it on (off by default)."
+  },
+  "selectionButton": "Translate",
+  "@selectionButton": {
+    "description": "The tooltip and label of the small button that shows beside selected text in any app."
+  },
+  "selectionAccess": "Read selected text",
+  "@selectionAccess": {
+    "description": "Speech & translation, the Selection Translation group, macOS: the row asking for Accessibility, which reads selected text."
+  },
+  "selectionAccessOff": "Needs Accessibility, which is off",
+  "@selectionAccessOff": {
+    "description": "Under selectionAccess while Accessibility is off for Tomoru; the button beside it opens System Settings."
+  },
+  "guideSelectionIntro": "Select text in any app and a button shows beside it. Click it to translate; only then does the text go to your translation engine.",
+  "@guideSelectionIntro": {
+    "description": "The first-run guide, the Selection Translation step: what it does, under the title."
+  },
+  "guideSelectionTurnOn": "Turn on selection translation",
+  "@guideSelectionTurnOn": {
+    "description": "The first-run guide, the Selection Translation step: the button that turns it on (it is off by default)."
+  },
+  "guideSelectionLater": "It's off by default. You can turn it on later in Settings.",
+  "@guideSelectionLater": {
+    "description": "The first-run guide, the Selection Translation step: under the button that turns it on."
+  },
+  "guideSelectionOn": "Selection translation is on",
+  "@guideSelectionOn": {
+    "description": "The first-run guide, the Selection Translation step: the check after it is turned on."
+  },
+  "guideSelectionTry": "Try it on the right, or select a line in any app and click the button beside it.",
+  "@guideSelectionTry": {
+    "description": "The first-run guide, the Selection Translation step: under guideSelectionOn once it can read selections."
+  },
+  "guideSelectionHere": "Select some of this text",
+  "@guideSelectionHere": {
+    "description": "The first-run guide, the Selection Translation step: the hint above the sample text the user selects to try it."
+  },
+  "lookupFailed": "Couldn't translate this text. Try again in a moment.",
+  "@lookupFailed": {
+    "description": "The selection translation window, when translating failed; the error is under it."
+  },
+  "selectionEngine": "Translation engine",
+  "@selectionEngine": {
+    "description": "The selection translation window, at its foot: the menu of the engine that translates selections; its value is the engine's name."
+  },
+  "statTranslations": "Translated",
+  "@statTranslations": {
+    "description": "Statistics, Pictures and Selections: the label over how many were translated."
+  },
+  "unitTimes": "{n, plural, one {time} other {times}}",
+  "@unitTimes": {
+    "description": "Statistics, Selections: the unit after the number of selections translated; n is that number."
+  },
+  "useTimes": "{n, plural, one {# time} other {# times}}",
+  "@useTimes": {
+    "description": "A number of selection translations, in the statistics."
+  },
+  "factSelectionChars": "Selected text",
+  "@factSelectionChars": {
+    "description": "Statistics, Selections: how much selected text an engine translated."
+  },
+  "latPicture": "Picture translated",
+  "@latPicture": {
+    "description": "Statistics: the median time from taking a picture to its translation."
+  },
+  "latSelection": "Selection translated",
+  "@latSelection": {
+    "description": "Statistics: the median time from clicking the translate button to the selection's translation."
+  },
+  "statsPictures": "Pictures",
+  "@statsPictures": {
+    "description": "Statistics: the third choice of what the chart shows, after Speech recognition and Translation: picture translations."
+  },
+  "statsSelections": "Selections",
+  "@statsSelections": {
+    "description": "Statistics: the fourth choice of what the chart shows: selection translations."
+  },
+  "unitPictures": "{n, plural, one {picture} other {pictures}}",
+  "@unitPictures": {
+    "description": "Statistics, Pictures: the unit after the number of pictures translated; n is that number."
   }
 }

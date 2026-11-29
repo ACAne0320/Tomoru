@@ -45,6 +45,9 @@ func TestSharedProtocolFixtures(t *testing.T) {
 	if fixture.Events[6].T != 1.234 || fixture.Events[7].On || fixture.Events[8].PCM != "AAD//wEA/38=" {
 		t.Fatal("audio clock/voice/PCM changed")
 	}
+	if s, d := fixture.Events[17], fixture.Events[18]; s.Type != EventSelection || s.Selected != "チャプター7のボス戦" || s.X != 1280 || s.Y != 720 || d.Type != EventDismiss || d.X != -1920 || d.Y != 40 {
+		t.Fatal("selection events changed")
+	}
 }
 
 func TestEngineChild(t *testing.T) {

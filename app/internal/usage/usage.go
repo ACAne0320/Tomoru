@@ -22,6 +22,8 @@ type Counts struct {
 	InTokens      int     `json:"inTokens,omitempty"`
 	OutTokens     int     `json:"outTokens,omitempty"`
 	Images        int     `json:"images,omitempty"`
+	Selections    int     `json:"selections,omitempty"`
+	SelectedChars int     `json:"selectedChars,omitempty"`
 	Latency       Latency `json:"latency"`
 }
 
@@ -32,6 +34,8 @@ type Latency struct {
 	Translation      Hist `json:"translation"`
 	Queue            Hist `json:"queue"`
 	EndToEnd         Hist `json:"endToEnd"`
+	Picture          Hist `json:"picture,omitzero"`
+	Selection        Hist `json:"selection,omitzero"`
 }
 
 func (c *Counts) Add(o Counts) {
@@ -44,6 +48,8 @@ func (c *Counts) Add(o Counts) {
 	c.InTokens += o.InTokens
 	c.OutTokens += o.OutTokens
 	c.Images += o.Images
+	c.Selections += o.Selections
+	c.SelectedChars += o.SelectedChars
 	l, m := &c.Latency, o.Latency
 	l.FirstText.Merge(m.FirstText)
 	l.Final.Merge(m.Final)
@@ -51,6 +57,8 @@ func (c *Counts) Add(o Counts) {
 	l.Translation.Merge(m.Translation)
 	l.Queue.Merge(m.Queue)
 	l.EndToEnd.Merge(m.EndToEnd)
+	l.Picture.Merge(m.Picture)
+	l.Selection.Merge(m.Selection)
 }
 
 func (c Counts) Since(previous Counts) Counts {
@@ -64,6 +72,8 @@ func (c Counts) Since(previous Counts) Counts {
 		InTokens:      c.InTokens - previous.InTokens,
 		OutTokens:     c.OutTokens - previous.OutTokens,
 		Images:        c.Images - previous.Images,
+		Selections:    c.Selections - previous.Selections,
+		SelectedChars: c.SelectedChars - previous.SelectedChars,
 		Latency: Latency{
 			FirstText:        histSince(c.Latency.FirstText, previous.Latency.FirstText),
 			Final:            histSince(c.Latency.Final, previous.Latency.Final),
@@ -71,6 +81,8 @@ func (c Counts) Since(previous Counts) Counts {
 			Translation:      histSince(c.Latency.Translation, previous.Latency.Translation),
 			Queue:            histSince(c.Latency.Queue, previous.Latency.Queue),
 			EndToEnd:         histSince(c.Latency.EndToEnd, previous.Latency.EndToEnd),
+			Picture:          histSince(c.Latency.Picture, previous.Latency.Picture),
+			Selection:        histSince(c.Latency.Selection, previous.Latency.Selection),
 		},
 	}
 }
@@ -138,7 +150,13 @@ type Engines struct {
 	MTName       string `json:"mtName,omitempty"`
 	MTModel      string `json:"mtModel,omitempty"`
 	Untranslated bool   `json:"untranslated,omitempty"`
+	For          string `json:"for,omitempty"`
 }
+
+const (
+	ForPictures   = "pictures"
+	ForSelections = "selections"
+)
 
 type Use struct {
 	Engines

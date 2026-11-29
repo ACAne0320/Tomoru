@@ -245,11 +245,14 @@ func TestStatsGallery(t *testing.T) {
 	}
 }
 
-func TestStatsImages(t *testing.T) {
+func TestStatsPicturesAndSelections(t *testing.T) {
 	now := time.Now()
 	var l usage.Ledger
 	l.Add(usage.DayOf(now), usage.Engines{ASR: "apple", MT: "cloud"}, usage.Counts{RunSeconds: 3600, Lines: 120, Chars: 1500})
 	l.Add(usage.DayOf(now), usage.Engines{MT: "cloud"}, usage.Counts{Images: 4})
+	took := usage.Counts{Selections: 3, SelectedChars: 240, InTokens: 1200, OutTokens: 300}
+	took.Latency.Selection.Add(1500 * time.Millisecond)
+	l.Add(usage.DayOf(now), usage.Engines{MT: "cloud", For: usage.ForSelections}, took)
 	s := New(statsCore(t, l), &coretest.Nav{})
 	s.Tab = "stats"
 	tt := ui.NewTester(s.View, Width, 1400)
@@ -260,8 +263,27 @@ func TestStatsImages(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !hasTextContaining(tt, locales.ImageTitle()+" "+locales.UseImages(4)) || !tt.HasText(locales.UseImages(4)) || tt.HasText(locales.EngineUnknown()) {
-		t.Errorf("texts %q", tt.Texts())
+	if tt.HasText(locales.UseImages(4)) || tt.HasText(locales.UseTimes(3)) || tt.HasText(locales.EngineUnknown()) {
+		t.Errorf("pictures or selections among the lines: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.StatsPictures()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText(locales.UnitPictures(4)) || !hasTextContaining(tt, locales.UseImages(4)) || tt.HasText(locales.FactSelectionChars()) {
+		t.Errorf("pictures: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.StatsSelections()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	for _, want := range []string{locales.UnitTimes(3), locales.UseChars("240"), locales.FactInTokens(), "1,200", locales.LatSelection()} {
+		if !hasTextContaining(tt, want) {
+			t.Errorf("no %q in %q", want, tt.Texts())
+		}
+	}
+	if tt.HasText(locales.UseImages(4)) || tt.HasText(locales.HistoryLines(120)) {
+		t.Errorf("pictures or lines among the selections: %q", tt.Texts())
 	}
 }
 

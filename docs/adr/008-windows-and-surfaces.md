@@ -182,9 +182,9 @@ repeated here.
 
 ### Image card, panel and names
 
-41. `translation` (`imagecard/imagecard.go`) parses GitHub Flavored Markdown without math: a
-    dialogue's dollars are money.
-42. `lines` (`imagecard/imagecard.go`) keeps a translation's line breaks as two trailing spaces,
+41. `Translated` (`shared/translation.go`), which the image card and the selection translation
+    window share, parses GitHub Flavored Markdown without math: a dialogue's dollars are money.
+42. `lines` (`shared/translation.go`) keeps a translation's line breaks as two trailing spaces,
     not a backslash, which would show as the text streams in; code blocks are left alone.
 43. `foot` (`panel/panel.go`) puts Quit in the panel's footer, apart from Pause in its header, so
     that nobody quits by mistake.

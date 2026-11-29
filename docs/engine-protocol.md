@@ -48,6 +48,8 @@ tomoru-engine screen-access                          may the app capture the scr
 tomoru-engine request-screen-access                  have the system ask the user for it
 tomoru-engine apps                                   the apps that can be heard on their own
 tomoru-engine select --out <png>                     have the user select a part of the screen
+tomoru-engine selection-access                       may the engine read selected text (Accessibility)?
+tomoru-engine watch-selection                        send the text the user selects until stdin closes
 ```
 
 `--app` hears one app only; its ID is the platform's: a bundle ID on macOS, the program's file name
@@ -160,7 +162,7 @@ time goes on as the audio does.
 
 | code | meaning |
 |---|---|
-| `no-permission` | the system doesn't let the engine hear its audio |
+| `no-permission` | the system doesn't let the engine hear its audio, or read selected text |
 | `unsupported-locale` | recognition doesn't support the language |
 | `assets-failed` | the recognition assets didn't download |
 | `capture-failed` | capture stopped, or didn't start |
@@ -208,6 +210,21 @@ whether to start again.
   watches the left button and the pointer while it runs. A click, which picks a window there
   (after Space), sends no area: the translation shows under the menu bar icon. The app ends a
   selection with SIGTERM (on Windows it kills the engine): the engine ends what it runs and exits.
+- `selection-access` answers with one `access` object for reading other apps' selected text: on
+  macOS the Accessibility permission, which the user turns on in System Settings (the app guides
+  them there); on Windows always `granted`. The Linux engine can't read selections: it fails with
+  `internal`.
+- `watch-selection` runs until stdin closes, then exits with 0. Each time the user releases the left
+  button after a drag or a double click, it reads the selected text once, in the engine (macOS: AX
+  `AXSelectedText`, or the text marker range web views use, of the app under the point where the
+  button went up, so a drag in a window that doesn't take focus reads nothing old; Windows: UI
+  Automation's `TextPattern` of the focused element), and sends it with where the button went up,
+  in pixels like `area`: `{"type":"selection","text":"チャプター7のボス戦","x":1280,"y":720}`. It reads again once when
+  the first read finds nothing (an app that has just become active often answers late), and sends
+  nothing when there is no text, the field is a password field, the app exposes nothing, or the
+  text is what was selected when the button went down (a window dragged by its title bar). It
+  never copies or touches the clipboard. Any button going down, and the wheel, send
+  `{"type":"dismiss","x":-1920,"y":40}`. Without the permission it fails with `no-permission`.
 
 ## App → engine
 

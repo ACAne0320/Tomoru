@@ -13,10 +13,10 @@ import (
 const version = "0.1.0"
 
 type Event struct {
-	Type, Engine, Version, State, Code, Message, ID, Name, PCM string
-	Protocol, X, Y, Width, Height                              int
-	On, Playing                                                bool
-	T                                                          float64
+	Type, Engine, Version, State, Code, Message, ID, Name, PCM, Text string
+	Protocol, X, Y, Width, Height                                    int
+	On, Playing                                                      bool
+	T                                                                float64
 }
 
 func (e Event) MarshalJSON() ([]byte, error) {
@@ -60,6 +60,19 @@ func (e Event) MarshalJSON() ([]byte, error) {
 			Width  int    `json:"width"`
 			Height int    `json:"height"`
 		}{e.Type, e.X, e.Y, e.Width, e.Height})
+	case "selection":
+		return json.Marshal(struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+			X    int    `json:"x"`
+			Y    int    `json:"y"`
+		}{e.Type, e.Text, e.X, e.Y})
+	case "dismiss":
+		return json.Marshal(struct {
+			Type string `json:"type"`
+			X    int    `json:"x"`
+			Y    int    `json:"y"`
+		}{e.Type, e.X, e.Y})
 	case "error":
 		return json.Marshal(struct {
 			Type    string `json:"type"`

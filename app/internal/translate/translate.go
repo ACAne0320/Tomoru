@@ -25,6 +25,7 @@ type Request struct {
 	Src, Tgt string
 	Text     string
 	Draft    bool
+	Written  bool
 	Terms    []Term
 	About    string
 }
@@ -137,7 +138,11 @@ func indexPrompt(r Request) string {
 	if r.Draft {
 		reqs = append(reqs, "【注意】源文是一句还没说完的话的开头：只翻译已有的部分，不要补全或猜测后文")
 	}
-	reqs = append(reqs, "【注意】这是直播实时字幕，请译成口语化、简洁的字幕")
+	if r.Written {
+		reqs = append(reqs, "【注意】保留原文的段落和换行")
+	} else {
+		reqs = append(reqs, "【注意】这是直播实时字幕，请译成口语化、简洁的字幕")
+	}
 	var b strings.Builder
 	for i, c := range reqs {
 		fmt.Fprintf(&b, "%d. %s\n", i+1, c)
@@ -177,6 +182,9 @@ func chatSystem(r Request) string {
 	}
 	s := fmt.Sprintf("You are a live subtitle translator. Translate the user's %s into natural, colloquial %s suitable for on-screen subtitles. Output only the translation.",
 		src, enName(r.Tgt))
+	if r.Written {
+		s = fmt.Sprintf("You are a translator. Translate the user's text into natural %s, keeping its paragraphs and line breaks. Output only the translation.", enName(r.Tgt))
+	}
 	if r.About != "" {
 		s += " What is being watched: " + r.About + "."
 	}
@@ -264,6 +272,8 @@ func (e *Endpoint) Translate(ctx context.Context, r Request, onDelta func(string
 }
 
 const LimitedPause = time.Minute
+
+const writtenTimeout = 2 * time.Minute
 
 var ErrDraftPaused = errors.New("translate: drafts pause while the service limits requests")
 
@@ -382,6 +392,9 @@ func hedge(ctx context.Context, wait time.Duration, stalled <-chan time.Time, on
 
 func (e *Endpoint) attempt(ctx context.Context, r Request, onDelta func(string)) (string, error) {
 	timeout := cmp.Or(e.Timeout, 30*time.Second)
+	if r.Written {
+		timeout = max(timeout, writtenTimeout)
+	}
 	if e.Gap <= 0 {
 		return unfinished(e.complete(ctx, e.body(r), nil, timeout, onDelta))
 	}

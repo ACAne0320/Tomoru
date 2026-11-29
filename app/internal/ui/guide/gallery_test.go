@@ -39,9 +39,13 @@ func TestGallery(t *testing.T) {
 				k.State = live.State{Phase: live.PhaseListening, Voice: true}
 			case stepPicture:
 				k.Image = core.ImageView{PNG: []byte{0}, Text: "艾露娜\n克劳德，塔顶上那个发光的东西……该不会就是「星之碎片」吧？"}
+			case stepSelection:
+				k.Prefs.SelectionTranslate, k.SelectionAccess = true, core.PermissionGranted
+				k.Lookup = core.LookupView{Src: "星の欠片", Text: "**星之碎片**：艾露娜在塔顶找到的发光石头。"}
 			}
 			g := New(k, &coretest.Nav{})
 			g.Step, g.pendingStep = step, step
+			g.selTry.asked = step == stepSelection
 			tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
 			tt.SetScale(2)
 			tt.SetDark(dark)

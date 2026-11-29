@@ -45,6 +45,8 @@ var statsSpans = [...]int{span7: 7, span30: 30, spanAll: allTime}
 const (
 	kindListening = iota
 	kindTranslation
+	kindPictures
+	kindSelections
 )
 
 const (
@@ -73,12 +75,28 @@ var statsKinds = [...]statsKind{
 		describe: asrUse,
 	},
 	kindTranslation: {
-		has:      func(u usage.Use) bool { return !u.Untranslated },
+		has:      func(u usage.Use) bool { return u.Listened() && !u.Untranslated },
 		id:       func(u usage.Use) string { return u.MT },
 		value:    func(n usage.Counts) float64 { return float64(n.Lines) },
 		tick:     func(v float64) string { return locales.HistoryLines(int(v)) },
 		tip:      func(v float64) string { return locales.HistoryLines(int(v)) },
 		describe: mtUse,
+	},
+	kindPictures: {
+		has:      func(u usage.Use) bool { return u.Images > 0 },
+		id:       func(u usage.Use) string { return u.MT },
+		value:    func(n usage.Counts) float64 { return float64(n.Images) },
+		tick:     func(v float64) string { return locales.UseImages(int(v)) },
+		tip:      func(v float64) string { return locales.UseImages(int(v)) },
+		describe: pictureUse,
+	},
+	kindSelections: {
+		has:      func(u usage.Use) bool { return u.Selections > 0 },
+		id:       func(u usage.Use) string { return u.MT },
+		value:    func(n usage.Counts) float64 { return float64(n.Selections) },
+		tick:     func(v float64) string { return locales.UseTimes(int(v)) },
+		tip:      func(v float64) string { return locales.UseTimes(int(v)) },
+		describe: selectionUse,
 	},
 }
 
@@ -122,7 +140,7 @@ func (s *Settings) stats(c *ui.Context) {
 		index[kind.id(u)] = j
 	}
 	kit.Group(c, locales.StatsUsage(), func() {
-		if kit.Segmented(c, &e.kind, locales.EnginesAsr(), locales.EnginesMt()).Label(locales.StatsChartShows()).Changed() {
+		if kit.Segmented(c, &e.kind, locales.EnginesAsr(), locales.EnginesMt(), locales.StatsPictures(), locales.StatsSelections()).Label(locales.StatsChartShows()).Changed() {
 			e.bar, e.picked = kit.NoPick, false
 		}
 	}, func(c *ui.Context) ui.Element { return kit.Card(c).Gap(0) }, func() {
@@ -237,7 +255,8 @@ func statsTotal(c *ui.Context, kind int, total usage.Counts, days int, was *usag
 	}
 	note := locales.StatsPerDay(locales.Hours(hours(total.RunSeconds/float64(days)))) + " · " +
 		locales.StatSpeech() + " " + locales.Minutes(kit.Count(int(total.SpeechSeconds/60)))
-	if kind == kindTranslation {
+	switch kind {
+	case kindTranslation:
 		label, value, unit = locales.StatLines(), kit.Count(total.Lines), locales.UnitLines()
 		now, then = float64(total.Lines), 0
 		if was != nil {
@@ -245,9 +264,21 @@ func statsTotal(c *ui.Context, kind int, total usage.Counts, days int, was *usag
 		}
 		note = locales.StatsPerDay(locales.HistoryLines(int(math.Round(float64(total.Lines)/float64(days))))) + " · " +
 			locales.StatChars() + " " + locales.UseChars(kit.Count(total.Chars))
-		if total.Images > 0 {
-			note += " · " + locales.ImageTitle() + " " + locales.UseImages(total.Images)
+	case kindPictures:
+		label, value, unit = locales.StatTranslations(), kit.Count(total.Images), locales.UnitPictures(total.Images)
+		now, then = float64(total.Images), 0
+		if was != nil {
+			then = float64(was.Images)
 		}
+		note = locales.StatsPerDay(locales.UseImages(int(math.Round(float64(total.Images) / float64(days)))))
+	case kindSelections:
+		label, value, unit = locales.StatTranslations(), kit.Count(total.Selections), locales.UnitTimes(total.Selections)
+		now, then = float64(total.Selections), 0
+		if was != nil {
+			then = float64(was.Selections)
+		}
+		note = locales.StatsPerDay(locales.UseTimes(int(math.Round(float64(total.Selections)/float64(days))))) + " · " +
+			locales.FactSelectionChars() + " " + locales.UseChars(kit.Count(total.SelectedChars))
 	}
 	return ui.Column(c).MinWidth(0).Gap(kit.Space(1)).Children(func() {
 		kit.Caption(c, label).SingleLine()
@@ -613,19 +644,35 @@ func mtUse(u usage.Use) engineUse {
 	if u.Chars > 0 {
 		e.facts = append(e.facts, kit.Fact{Label: locales.StatChars(), Value: locales.UseChars(kit.Count(u.Chars))})
 	}
-	if u.InTokens > 0 || u.OutTokens > 0 {
-		e.facts = append(e.facts, kit.Fact{Label: locales.FactInTokens(), Value: kit.Count(u.InTokens)},
-			kit.Fact{Label: locales.FactOutTokens(), Value: kit.Count(u.OutTokens)})
-	}
+	e.facts = append(e.facts, tokenFacts(u.Counts)...)
 	if u.Failed > 0 {
 		e.facts = append(e.facts, kit.Fact{Label: locales.FactFailed(), Value: locales.HistoryLines(u.Failed)})
-	}
-	if u.Images > 0 {
-		e.facts = append(e.facts, kit.Fact{Label: locales.ImageTitle(), Value: locales.UseImages(u.Images)})
 	}
 	e.facts = append(e.facts, latencies(
 		[]string{locales.LatFirstTranslation(), locales.LatTranslation(), locales.LatEndToEnd()},
 		u.Latency.FirstTranslation, u.Latency.Translation, u.Latency.EndToEnd)...)
+	return e
+}
+
+func tokenFacts(n usage.Counts) []kit.Fact {
+	if n.InTokens == 0 && n.OutTokens == 0 {
+		return nil
+	}
+	return []kit.Fact{{Label: locales.FactInTokens(), Value: kit.Count(n.InTokens)}, {Label: locales.FactOutTokens(), Value: kit.Count(n.OutTokens)}}
+}
+
+func pictureUse(u usage.Use) engineUse {
+	e := engineUse{figure: kit.Count(u.Images), unit: locales.UnitPictures(u.Images), known: u.MT != ""}
+	e.name, e.sub = mtName(u)
+	e.facts = append(tokenFacts(u.Counts), latencies([]string{locales.LatPicture()}, u.Latency.Picture)...)
+	return e
+}
+
+func selectionUse(u usage.Use) engineUse {
+	e := engineUse{figure: kit.Count(u.Selections), unit: locales.UnitTimes(u.Selections), known: u.MT != ""}
+	e.name, e.sub = mtName(u)
+	e.facts = append([]kit.Fact{{Label: locales.FactSelectionChars(), Value: locales.UseChars(kit.Count(u.SelectedChars))}}, tokenFacts(u.Counts)...)
+	e.facts = append(e.facts, latencies([]string{locales.LatSelection()}, u.Latency.Selection)...)
 	return e
 }
 

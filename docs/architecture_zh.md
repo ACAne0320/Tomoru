@@ -2,7 +2,7 @@
 
 [English](architecture.md)
 
-本文描述维护中的代码边界。开发与验证入口见 [开发指南](development_zh.md)，边界决策见 [ADR 001](adr/001-state-events-and-runtime-boundaries_zh.md)。代码不写注释：各部分背后的决定都在 [`adr/`](adr/)，从 [ADR 002](adr/002-live-session-and-segmenting_zh.md)（实时会话）到 [ADR 012](adr/012-vulkan-layers-out-of-llama-server_zh.md)（其他软件的 Vulkan 层不进 llama-server）。
+本文描述维护中的代码边界。开发与验证入口见 [开发指南](development_zh.md)，边界决策见 [ADR 001](adr/001-state-events-and-runtime-boundaries_zh.md)。代码不写注释：各部分背后的决定都在 [`adr/`](adr/)，从 [ADR 002](adr/002-live-session-and-segmenting_zh.md)（实时会话）到 [ADR 013](adr/013-selection-translation_zh.md)（划词翻译）。
 
 ## 目录与职责
 
@@ -22,11 +22,11 @@
 | `app/internal/ui/kit/` | 通用控件、设计 token、主题、快捷键输入；不认识应用状态或领域类型 |
 | `app/internal/ui/shared/` | 错误与名称展示、音源菜单、快捷键的应用绑定，以及导航接口 |
 | `app/internal/ui/shell/` | 窗口、导航、全局快捷键和主线程调度 |
-| `app/internal/ui/{guide,settings,panel,overlay,imagecard}/` | 各界面；互不导入，复用 kit、shared 和 subtitle |
+| `app/internal/ui/{guide,settings,panel,overlay,imagecard,lookup}/` | 各界面；互不导入，复用 kit、shared 和 subtitle |
 | `app/cmd/tomoru-bench/` | 命令行组装、用例、会话记录、参考字幕和 WAV 处理，按文件分工 |
-| `engine/mac/` | Swift 音频采集与 Apple 识别引擎 |
+| `engine/mac/` | Swift 引擎：音频采集、Apple 识别和读取选中的文字（辅助功能） |
 | `engine/shared/` | 独立 Go module；各 Go 引擎共用的部分：协议、命令行、收听音源或 WAV 文件、人声检测 |
-| `engine/windows/` | 独立 Go module（cgo）；Windows 音频采集（默认播放设备用 WASAPI 设备环回，指定应用用进程环回）、朗读和框选截图；不识别 |
+| `engine/windows/` | 独立 Go module（cgo）；Windows 音频采集（默认播放设备用 WASAPI 设备环回，指定应用用进程环回）、朗读、框选截图和读取选中的文字（UI Automation）；不识别 |
 | `engine/linux/` | 独立 Go module（cgo）；用 PulseAudio 的 API 收听默认输出的监听源并播放示例语音（PipeWire 也提供这套 API），在截图上用自己的 GTK 窗口框选（截图在 Wayland 下来自截图门户，在 X11 下来自根窗口）；不识别，暂不支持指定应用 |
 | `engine/asr/` | 独立 Go module；`tomoru-asr`，用下载的模型解码一段段语音 |
 | `protocol/fixtures.json` | 三个协议实现共用的 wire fixtures |
@@ -55,7 +55,7 @@ flowchart TD
 
 ## 状态与命令
 
-`Core` 是 UI 使用的协调入口，功能服务拥有自身状态与行为。设置由 `PreferencesService` 管理，场景与不可变词表由 `SceneService` 管理，图片由 `ImageService` 管理，历史由 `HistoryService` 管理；会话由 `SessionController` 管理，学习/重译由 `LearningService` 管理，引擎选择与准备由 `EngineService` 管理；它们各自拥有任务生命周期。类型先放在 `core` 内，避免把文件拆分误当作跨包接口设计。
+`Core` 是 UI 使用的协调入口，功能服务拥有自身状态与行为。设置由 `PreferencesService` 管理，场景与不可变词表由 `SceneService` 管理，图片由 `ImageService` 管理，划词翻译由 `SelectionService` 管理，历史由 `HistoryService` 管理；会话由 `SessionController` 管理，学习/重译由 `LearningService` 管理，引擎选择与准备由 `EngineService` 管理；它们各自拥有任务生命周期。类型先放在 `core` 内，避免把文件拆分误当作跨包接口设计。
 
 界面通过 `Preferences()`、`SceneList()`、`SceneByID()` 取得独立副本。普通输入绑定到本地草稿，再通过 `ApplyPreferences` 或 `UpdateScene` 提交改变的字段；菜单回调直接调用命令，避免修改早已结束的绘制草稿。语言、音源、场景和引擎切换使用相应应用命令。
 
@@ -75,7 +75,7 @@ flowchart TD
 
 ## 生命周期与平台边界
 
-桌面入口创建根 context。应用任务、会话、截图选择、图片翻译、学习、重译及系统查询从它派生；替换任务时取消前一个，回调检查任务身份。关闭应用时先取消工作，再有时限地等待子进程和工作者。
+桌面入口创建根 context。应用任务、会话、截图选择、图片翻译、划词的监听与翻译、学习、重译及系统查询从它派生；替换任务时取消前一个，回调检查任务身份。关闭应用时先取消工作，再有时限地等待子进程和工作者。
 
 把模型移到别的文件夹（`Core.MoveModels`）前，先停下会话和两个 llama-server（它们开着模型文件），管理器也等下载停下：Windows 不能移动或删除开着的文件。移动结束前，不下载、不删除，也不用本地模型启动（`core.ErrModelsMoving`）。所有文件都到了新文件夹才切换过去，失败或退出时放回原处；原来在翻译的，移完接着翻译。
 

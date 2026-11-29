@@ -78,6 +78,8 @@ func (g *Guide) stage(c *ui.Context) {
 				g.pictureStage(c)
 			case stepShortcuts:
 				g.shortcutsStage(c)
+			case stepSelection:
+				g.selectionStage(c)
 			case stepReady:
 				g.readyStage(c)
 			}

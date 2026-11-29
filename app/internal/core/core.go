@@ -59,6 +59,7 @@ type Deps struct {
 	Translator          translate.Translator
 	ImageEndpoint       *translate.Endpoint
 	Select              func(ctx context.Context) ([]byte, image.Rectangle, error)
+	WatchSelection      func(bin string, onEvent func(engine.Event)) (Watcher, error)
 	Login               LoginItem
 	Models              Models
 	Server              Server
@@ -103,6 +104,7 @@ type Core struct {
 
 	*LearningService
 	*ImageService
+	*SelectionService
 	*SessionController
 	*EngineService
 	Pressed map[Shortcut]time.Time
@@ -160,6 +162,11 @@ func New(p prefs.Prefs, d Deps) *Core {
 	if d.RunEngine == nil {
 		d.RunEngine = engine.Run
 	}
+	if d.WatchSelection == nil {
+		d.WatchSelection = func(bin string, onEvent func(engine.Event)) (Watcher, error) {
+			return engine.WatchSelection(bin, onEvent)
+		}
+	}
 	c := &Core{PreferencesService: &PreferencesService{Prefs: p.Clone(), saved: p.Clone()}, SceneService: &SceneService{}, deps: d, ASR: map[string]ASRState{},
 		Pressed: map[Shortcut]time.Time{}, held: map[Shortcut]bool{}}
 	c.work = newTasks(d.Context, d.Post)
@@ -169,6 +176,7 @@ func New(p prefs.Prefs, d Deps) *Core {
 	}
 	c.HistoryService = &HistoryService{work: c.work, changed: c.changed, finished: &c.finished}
 	c.ImageService = &ImageService{work: c.work, endpoint: d.ImageEndpoint, selectPicture: d.Select, changed: c.changed, translated: c.imageTranslated, release: c.releaseServer}
+	c.SelectionService = &SelectionService{watch: d.WatchSelection}
 	c.LearningService = &LearningService{work: c.work, changed: c.changed, rewritten: func() {
 		c.histChanged()
 		if c.History.Shown != "" {

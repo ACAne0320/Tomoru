@@ -68,6 +68,7 @@ func (n *Nav) ShowGuide()                       { n.Went = append(n.Went, "guide
 func (n *Nav) FinishGuide()                     { n.Went = append(n.Went, "finish") }
 func (n *Nav) StartAdjust()                     { n.Went = append(n.Went, "adjust") }
 func (n *Nav) TranslateImage()                  { n.Went = append(n.Went, "image") }
+func (n *Nav) GuideAccessibility()              { n.Went = append(n.Went, "accessibility") }
 func (n *Nav) SetLocked(bool)                   { n.Went = append(n.Went, "lock") }
 func (n *Nav) SetHideFromCapture(bool)          { n.Went = append(n.Went, "capture") }
 func (n *Nav) Focus()                           { n.Went = append(n.Went, "focus") }

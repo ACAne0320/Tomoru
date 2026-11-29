@@ -29,6 +29,11 @@ type Shell struct {
 	settings *mygo.Window
 	pages    *settings.Settings
 	guide    *mygo.Window
+
+	pick    *picker
+	lookup  *mygo.Window
+	picked  int
+	presses int
 }
 
 func New(k *core.Core) *Shell {
@@ -54,6 +59,7 @@ func New(k *core.Core) *Shell {
 		log.Println("picture's shortcut:", err)
 	}
 	k.CheckScreen()
+	k.CheckSelectionAccess()
 	k.ListLangs()
 	k.OnChange(s.redraw)
 	mygo.App.OnLocaleChanged(func(string) { s.relabel() })
@@ -85,7 +91,8 @@ func (s *Shell) redraw() {
 	if menuOnly {
 		s.setTrayMenu()
 	}
-	for _, w := range []*mygo.Window{s.panel, s.image, s.settings, s.guide} {
+	s.syncSelection()
+	for _, w := range []*mygo.Window{s.panel, s.image, s.lookup, s.settings, s.guide} {
 		if w != nil {
 			w.Update(func() {})
 		}

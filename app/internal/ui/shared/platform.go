@@ -4,6 +4,8 @@ import "runtime"
 
 var Windows = runtime.GOOS == "windows"
 
+var PanelsRounded = Windows
+
 var linux = runtime.GOOS == "linux"
 
 func MacOr(mac, other string) string {
