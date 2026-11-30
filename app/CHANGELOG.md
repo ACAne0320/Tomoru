@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.2.6
+
+Select text in any app and translate it with one click, on macOS, Windows and Linux. Under Wayland,
+locked subtitles show their lock when you point at them over another app.
+
+On macOS, selection translation needs Accessibility. On GNOME, it and the subtitle lock work
+through a small GNOME Shell extension that Tomoru installs, after one re-login.
+
+### New
+
+- Selection translation: select text in any app, say a Japanese wiki page or a game's patch notes,
+  and a translate button shows beside it; click it, and a window shows the translation, with
+  its own target language and engine. Only then does the text go to the engine. It is off by
+  default: turn it on in Settings › Speech & translation, or in the first-run guide. Password
+  fields get no button, except in Chromium browsers on Linux, which share a selected password like
+  any other text. Statistics count pictures and selections apart from subtitles.
+  ([#6](https://github.com/ACAne0320/Tomoru/issues/6), [#183](https://github.com/ACAne0320/Tomoru/pull/183), [#191](https://github.com/ACAne0320/Tomoru/pull/191))
+
+### Improved
+
+- About links Tomoru's website and GitHub. ([#177](https://github.com/ACAne0320/Tomoru/issues/177) by @elviscai,
+  [#179](https://github.com/ACAne0320/Tomoru/pull/179))
+
+### Fixed
+
+- Under Wayland, on GNOME and Plasma, locked subtitles show their lock when the pointer rests on
+  them over another app, so they can be unlocked again. On GNOME, the first-run guide and
+  Settings › Subtitle style install Tomoru's GNOME extension for it.
+  ([#192](https://github.com/ACAne0320/Tomoru/issues/192), [#195](https://github.com/ACAne0320/Tomoru/pull/195))
+- On GNOME, while subtitles show, a window opened from another app gets the focus instead of a
+  "… is ready" notice. ([#185](https://github.com/ACAne0320/Tomoru/issues/185) by @TARS-snail,
+  [#188](https://github.com/ACAne0320/Tomoru/pull/188) by @TARS-snail)
+- With displays of different scales, the picture card and the selection's button show on the
+  display you selected on. ([#184](https://github.com/ACAne0320/Tomoru/issues/184), [#186](https://github.com/ACAne0320/Tomoru/pull/186))
+
 ## 0.2.5
 
 On Windows, the local models run where screen recorders, game overlays and game tools are

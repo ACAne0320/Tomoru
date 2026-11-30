@@ -16,6 +16,9 @@
   "next": "下一行，也許是你的：",
   "nextLink": "開一個 issue",
   "credits": {
+    "elviscai-177": "提議在應用程式裡加上官網入口",
+    "tars-snail-185": "發現 GNOME 下顯示字幕時，新開啟的視窗無法取得焦點",
+    "tars-snail-188": "讓 Linux 字幕視窗貼合顯示內容，GNOME 下新視窗能正常取得焦點",
     "gboxer-172": "查出錄影軟體會讓 Windows 上的本機模型閃退",
     "axianixx-169": "發現 Qwen3-ASR 快下載完時會報 416 中斷",
     "elviscai-165": "提議讓每個場景單獨選擇辨識與翻譯引擎",

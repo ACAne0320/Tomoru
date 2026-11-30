@@ -16,6 +16,9 @@
   "next": "下一行，也许是你的：",
   "nextLink": "提一个 issue",
   "credits": {
+    "elviscai-177": "提议在应用里加上官网入口",
+    "tars-snail-185": "发现 GNOME 下显示字幕时，新打开的窗口拿不到焦点",
+    "tars-snail-188": "让 Linux 字幕窗口贴合显示内容，GNOME 下新窗口能正常拿到焦点",
     "gboxer-172": "查出录屏软件会让 Windows 上的本地模型崩溃",
     "axianixx-169": "发现 Qwen3-ASR 快下完时会报 416 中断",
     "elviscai-165": "提议让每个场景单独选识别和翻译引擎",
