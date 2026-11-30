@@ -168,6 +168,12 @@ app 的名字来自看板娘 Tomoru（ともる），一个提着纸灯笼的女
   </a>
 </p>
 
+## 贡献者
+
+<p align="center">
+  <a href="https://tomoru.acane.dev/contributors/"><img alt="Tomoru 的贡献者，按版本排列" src="https://tomoru.acane.dev/contributors.svg" width="800"></a>
+</p>
+
 ## 许可证
 
 代码以 GNU 通用公共许可证 v3.0 或更新版本授权（[LICENSE](LICENSE)）。名称、图标和吉祥物不在此列：见 [商标说明](TRADEMARKS_zh.md)。

@@ -219,6 +219,12 @@ starts.
   </a>
 </p>
 
+## Contributors
+
+<p align="center">
+  <a href="https://tomoru.acane.dev/en/contributors/"><img alt="Tomoru's contributors, release by release" src="https://tomoru.acane.dev/contributors.svg" width="800"></a>
+</p>
+
 ## License
 
 The code is licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)). The

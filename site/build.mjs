@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { credits, roll, people, svg } from './credits.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const site = 'https://tomoru.acane.dev';
@@ -9,12 +10,15 @@ if (typeof appVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(appVersion)) {
   console.error(`app/mygo.json: version ${JSON.stringify(appVersion)} is not x.y.z`);
   process.exit(1);
 }
+const staff = credits(readFileSync(join(root, '..', 'app', 'CHANGELOG.md'), 'utf8'));
 
 const pages = [
   { src: 'index.html', path: '' },
   { src: '404.html', path: '404.html', sitemap: false },
   { src: 'help/install.html', path: 'help/install/', texts: ['help'] },
   { src: 'help/offline.html', path: 'help/offline/', texts: ['help'] },
+  { src: 'contributors.html', path: 'contributors/', texts: ['contributors'],
+    vars: (t) => ({ roll: roll(staff, t.contributors), people: people(staff, t.contributors) }) },
 ];
 
 const languages = [
@@ -42,7 +46,11 @@ for (const kind of kinds) if (kind && kind in source['']) errors.push(`zh-Hans: 
 const sourceAll = { ...source[''], ...Object.fromEntries(kinds.filter(Boolean).map((kind) => [kind, source[kind]])) };
 const used = new Set();
 for (const t of Object.values(templates)) for (const [, k] of t.matchAll(tag)) if (!k.startsWith('$')) used.add(k);
+used.add('contributors.credits');
 for (const k of used) if (get(sourceAll, k) === undefined) errors.push(`zh-Hans: no ${k}`);
+const lines = source.contributors?.credits ?? {};
+for (const c of staff) if (!(c.id in lines)) errors.push(`contributors/zh-Hans: no credits.${c.id}, for @${c.login} in app/CHANGELOG.md ${c.version}`);
+for (const id of Object.keys(lines)) if (!staff.some((c) => c.id === id)) errors.push(`contributors/zh-Hans: credits.${id} is credited in no item of app/CHANGELOG.md`);
 (function unused(o, path) {
   if (used.has(path)) return;
   if (o === null || typeof o !== 'object' || Array.isArray(o)) return errors.push(`zh-Hans: ${path} is used by no page`);
@@ -108,7 +116,7 @@ function vars(lang, page) {
   const menu = langs.map((l) => `<li><a href="${href(l, page)}" hreflang="${l.id}" lang="${l.id}"${l === lang ? ' aria-current="page"' : ''}>${l.name}</a></li>`).join('');
   return {
     site, lang: lang.id, og: lang.og, url: site + href(lang, page), home: home(lang), homeUrl: site + home(lang),
-    version: appVersion,
+    version: appVersion, ...page.vars?.(texts.get(lang)),
     alternates: links, name: lang.name, menu, single: langs.length < 2 ? ' hidden' : '',
   };
 }
@@ -136,6 +144,7 @@ const urls = pages.filter((p) => p.sitemap !== false).flatMap((page) => langsOf(
   const links = alternates(page).map(([id, url]) => `\n    <xhtml:link rel="alternate" hreflang="${id}" href="${url}"/>`).join('');
   return `  <url>\n    <loc>${site + href(lang, page)}</loc>${links}\n  </url>`;
 }));
+writeFileSync(join(root, 'public', 'contributors.svg'), svg(staff));
 writeFileSync(join(root, 'public', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join('\n')}

@@ -6,6 +6,7 @@ on:
     paths:
       - site/**
       - app/mygo.json
+      - app/CHANGELOG.md
       - .github/workflows/site.yml
   workflow_dispatch:
 

@@ -23,6 +23,10 @@
 
 页面列在 `build.mjs` 里。帮助页 `/help/install/` 和 `/help/offline/` 还要用 `locales/help/<语言>.json`，放在 `help` 键下，只在这个文件完整的语言里生成，目前是简体中文、繁体中文、英文、日文和韩文；它们的 hreflang、语言菜单和 sitemap 也只列这些语言。帮助页的内容跟着 app 走：app 改了模型、大小、设置项名称或权限时，对照代码一起改。
 
+### 贡献者
+
+`/contributors/` 是维护者以外、issue 或 PR 进了某个版本的人的片尾名单。`credits.mjs` 从 `app/CHANGELOG.md` 每一条的 `[#N](…) by @login` 读出他们：每个人的每个 issue（或 PR、提交）算一条，放在它最早进入的版本下，链接是那一条的 issue 和改动。每条做了什么是 `locales/contributors/<语言>.json` 里 `credits` 下的一句短话，键是小写的 `<login>-<编号>`（`gboxer-172`）；changelog 写了某人而简体中文里没有这句话，或者有一句话却对不上 changelog 里的任何人，构建就会停下。名单的滚动在 `contributors.js` 里；没有脚本或要少动时，它就是一张普通的列表。构建还会写出 `contributors.svg`，按版本列出名字，README 显示的就是它。
+
 ## 下载
 
 `/download/mac`、`/download/windows` 和 `/download/linux` 给出对应系统最新的安装包（Linux 是 Debian 包）。中国大陆访问 GitHub 常常很慢，那里的访客从 R2 存储桶 `tomoru-releases` 下载，别处的跳到 GitHub Release。`?from=github` 或 `?from=cloudflare` 指定来源，供下载按钮下面那一行用。`main.js` 把按钮指向访客的系统；没有它时按钮打开最新版本的 Release 页面。

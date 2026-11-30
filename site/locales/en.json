@@ -323,7 +323,8 @@
     "license": "License",
     "trademarks": "Trademarks",
     "thanks": "Credits",
-    "licenses": "Third-Party Licenses"
+    "licenses": "Third-Party Licenses",
+    "contributors": "Contributors"
   },
   "links": {
     "contributing": "https://github.com/ACAne0320/Tomoru/blob/main/CONTRIBUTING.md",
@@ -332,7 +333,8 @@
     "licenses": "https://github.com/ACAne0320/Tomoru/blob/main/docs/third-party-licenses.md",
     "helpInstall": "/en/help/install/",
     "helpOffline": "/en/help/offline/",
-    "helpLang": "en"
+    "helpLang": "en",
+    "contributors": "/en/contributors/"
   },
   "notFound": {
     "title": "Page Not Found | Tomoru",

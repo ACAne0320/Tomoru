@@ -322,7 +322,8 @@
     "license": "ライセンス",
     "trademarks": "商標について",
     "thanks": "謝辞",
-    "licenses": "サードパーティライセンス"
+    "licenses": "サードパーティライセンス",
+    "contributors": "コントリビューター"
   },
   "links": {
     "contributing": "https://github.com/ACAne0320/Tomoru/blob/main/CONTRIBUTING.md",
@@ -331,7 +332,8 @@
     "licenses": "https://github.com/ACAne0320/Tomoru/blob/main/docs/third-party-licenses.md",
     "helpInstall": "/ja/help/install/",
     "helpOffline": "/ja/help/offline/",
-    "helpLang": "ja"
+    "helpLang": "ja",
+    "contributors": "/ja/contributors/"
   },
   "notFound": {
     "title": "ページが見つかりません | Tomoru",

@@ -323,7 +323,8 @@
     "license": "许可证",
     "trademarks": "商标说明",
     "thanks": "致谢",
-    "licenses": "第三方许可"
+    "licenses": "第三方许可",
+    "contributors": "贡献者"
   },
   "links": {
     "contributing": "https://github.com/ACAne0320/Tomoru/blob/main/CONTRIBUTING_zh.md",
@@ -332,7 +333,8 @@
     "licenses": "https://github.com/ACAne0320/Tomoru/blob/main/docs/third-party-licenses_zh.md",
     "helpInstall": "/help/install/",
     "helpOffline": "/help/offline/",
-    "helpLang": "zh-Hans"
+    "helpLang": "zh-Hans",
+    "contributors": "/contributors/"
   },
   "notFound": {
     "title": "找不到这一页 | Tomoru",
