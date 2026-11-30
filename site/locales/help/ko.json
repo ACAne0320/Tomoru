@@ -9,17 +9,17 @@
   "install": {
     "meta": {
       "title": "설치와 권한: 시스템 요구 사항, 처음 실행이 막힐 때, 오디오 녹음 | Tomoru",
-      "description": "Tomoru는 macOS 26(Apple 실리콘), Windows 11(x64), Linux(x64)에서 실행돼요. 설치 방법, macOS나 SmartScreen이 처음 실행을 막을 때의 대처, 필요한 권한, 자막이 안 나올 때 먼저 확인할 것."
+      "description": "Tomoru는 macOS 26(Apple 실리콘), Windows 11(x64, arm64), Linux(x64, arm64)에서 실행돼요. 설치 방법, macOS나 SmartScreen이 처음 실행을 막을 때의 대처, 필요한 권한, 자막이 안 나올 때 먼저 확인할 것."
     },
     "title": "설치와 권한",
     "lead": "지원하는 시스템, 설치 방법, 처음 실행이 막힐 때의 대처, 필요한 권한, 자막이 안 나올 때 먼저 확인할 것.",
     "requirements": {
       "title": "시스템 요구 사항",
-      "body": "<table><thead><tr><th>시스템</th><th>필요한 것</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 이상, Apple 실리콘</td></tr><tr><td>Windows</td><td>Windows 11, x64</td></tr><tr><td>Linux</td><td>x64, Ubuntu 22.04 또는 그 정도로 최근의 배포판. GNOME 또는 KDE, PipeWire 또는 PulseAudio</td></tr></tbody></table><p>Intel Mac과 Windows 10은 지원하지 않아요. Windows 버전이 컴퓨터 소리를 들을 때 쓰는 시스템 API는 Windows build 20348 이상이 필요하고, Windows 10에는 없어요.</p><p>컴퓨터에서 실행하는 모델은 메모리나 VRAM이 따로 필요해요. <a href=\"/ko/help/offline/\">기기 내 모델</a>을 보세요.</p>"
+      "body": "<table><thead><tr><th>시스템</th><th>필요한 것</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 이상, Apple 실리콘</td></tr><tr><td>Windows</td><td>Windows 11, x64 또는 arm64</td></tr><tr><td>Linux</td><td>x64는 Ubuntu 22.04, arm64는 Ubuntu 24.04 또는 그 정도로 최근의 배포판. GNOME 또는 KDE, PipeWire 또는 PulseAudio</td></tr></tbody></table><p>Intel Mac과 Windows 10은 지원하지 않아요. Windows 버전이 컴퓨터 소리를 들을 때 쓰는 시스템 API는 Windows build 20348 이상이 필요하고, Windows 10에는 없어요.</p><p>컴퓨터에서 실행하는 모델은 메모리나 VRAM이 따로 필요해요. <a href=\"/ko/help/offline/\">기기 내 모델</a>을 보세요.</p>"
     },
     "download": {
       "title": "설치",
-      "body": "<p>시스템에 맞는 설치 파일을 받으세요. <a href=\"/download/mac\">macOS(.dmg)</a>, <a href=\"/download/windows\">Windows(.exe)</a>, <a href=\"/download/linux\">Linux(.deb, Debian과 Ubuntu용)</a>. 모든 버전은 <a href=\"https://github.com/ACAne0320/Tomoru/releases\">GitHub Releases</a>에도 있어요. 설치한 뒤 앱은 스스로 업데이트해요. Linux .deb 패키지만은 예외로, 새 버전은 다시 받아서 설치해야 해요.</p><p>터미널에서 한 줄로도 설치할 수 있어요. 스크립트가 최신 버전을 받아 확인한 다음 설치하고, Mac에서는 ‘응용 프로그램’ 폴더에 넣어요. 이렇게 설치하면 처음 실행할 때 막히지 않아요.</p><p>Linux에서는 이 한 줄을 권해요. root가 필요 없고, <code>~/.local/tomoru.app</code>에 설치되며, 배포판을 가리지 않고, 설치한 앱은 스스로 업데이트해요. 시스템 라이브러리는 설치하지 않아요. 트레이 아이콘에는 <code>libayatana-appindicator3</code>가 필요하고, GNOME에서는 AppIndicator 확장 기능도 필요해요(Ubuntu에는 들어 있어요).</p>"
+      "body": "<p>시스템에 맞는 설치 파일을 받으세요. <a href=\"/download/mac\">macOS(.dmg)</a>, <a href=\"/download/windows\">Windows(.exe)</a>, <a href=\"/download/linux\">Linux(.deb, Debian과 Ubuntu용)</a>. Arm 컴퓨터라면 <a href=\"/download/windows-arm64\">Windows arm64(.exe)</a>, <a href=\"/download/linux-arm64\">Linux arm64(.deb)</a>. 모든 버전은 <a href=\"https://github.com/ACAne0320/Tomoru/releases\">GitHub Releases</a>에도 있어요. 설치한 뒤 앱은 스스로 업데이트해요. Linux .deb 패키지만은 예외로, 새 버전은 다시 받아서 설치해야 해요.</p><p>터미널에서 한 줄로도 설치할 수 있어요. 스크립트가 최신 버전을 받아 확인한 다음 설치하고, Mac에서는 ‘응용 프로그램’ 폴더에 넣어요. 이렇게 설치하면 처음 실행할 때 막히지 않아요.</p><p>Linux에서는 이 한 줄을 권해요. root가 필요 없고, <code>~/.local/tomoru.app</code>에 설치되며, 배포판을 가리지 않고, 설치한 앱은 스스로 업데이트해요. 시스템 라이브러리는 설치하지 않아요. 트레이 아이콘에는 <code>libayatana-appindicator3</code>가 필요하고, GNOME에서는 AppIndicator 확장 기능도 필요해요(Ubuntu에는 들어 있어요).</p>"
     },
     "blocked": {
       "title": "처음 실행이 막힐 때",

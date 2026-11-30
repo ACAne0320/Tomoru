@@ -70,8 +70,8 @@ commit them with the release.
 `/download/linux-arm64` give the latest installer for the system (on Linux, the Debian package). Visitors in
 mainland China, where GitHub is often slow, get it from the R2 bucket `tomoru-releases`; others
 are sent to the GitHub release. `?from=github` or `?from=cloudflare` picks the source, for the
-line under the download buttons. `main.js` points the buttons at the visitor's system; without
-it they open the latest release page.
+line under the download buttons. `main.js` points the buttons at the visitor's system, its arm64
+installer on an Arm Windows or Linux computer; without it they open the latest release page.
 
 Every half hour the cron trigger copies the installers of the latest published release (not a
 draft or a pre-release) to the bucket, checked against its `SHA256SUMS`, then switches

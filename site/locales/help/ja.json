@@ -9,17 +9,17 @@
   "install": {
     "meta": {
       "title": "インストールと権限：動作環境、初回起動が止まるとき、録音の許可 | Tomoru",
-      "description": "Tomoru は macOS 26（Apple シリコン）、Windows 11（x64）、Linux（x64）で動きます。インストール方法、初回起動を macOS や SmartScreen に止められたときの対処、必要な許可、字幕が出ないときに確認すること。"
+      "description": "Tomoru は macOS 26（Apple シリコン）、Windows 11（x64、arm64）、Linux（x64、arm64）で動きます。インストール方法、初回起動を macOS や SmartScreen に止められたときの対処、必要な許可、字幕が出ないときに確認すること。"
     },
     "title": "インストールと権限",
     "lead": "どのシステムで動くか、どうインストールするか、初回起動を止められたらどうするか、どの許可が必要か、字幕が出ないときに何を確認するか。",
     "requirements": {
       "title": "動作環境",
-      "body": "<table><thead><tr><th>システム</th><th>必要なもの</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 以降、Apple シリコン</td></tr><tr><td>Windows</td><td>Windows 11、x64</td></tr><tr><td>Linux</td><td>x64。Ubuntu 22.04、または同程度に新しいディストリビューション。GNOME または KDE、PipeWire または PulseAudio</td></tr></tbody></table><p>Intel の Mac と Windows 10 には対応していません。Windows 版がパソコンの音を聞くのに使うシステム API は Windows build 20348 以降が必要で、Windows 10 にはありません。</p><p>パソコン上で動かすモデルには、メモリや VRAM の条件が別にあります。詳しくは<a href=\"/ja/help/offline/\">オンデバイスのモデル</a>。</p>"
+      "body": "<table><thead><tr><th>システム</th><th>必要なもの</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 以降、Apple シリコン</td></tr><tr><td>Windows</td><td>Windows 11、x64 または arm64</td></tr><tr><td>Linux</td><td>x64 は Ubuntu 22.04、arm64 は Ubuntu 24.04、または同程度に新しいディストリビューション。GNOME または KDE、PipeWire または PulseAudio</td></tr></tbody></table><p>Intel の Mac と Windows 10 には対応していません。Windows 版がパソコンの音を聞くのに使うシステム API は Windows build 20348 以降が必要で、Windows 10 にはありません。</p><p>パソコン上で動かすモデルには、メモリや VRAM の条件が別にあります。詳しくは<a href=\"/ja/help/offline/\">オンデバイスのモデル</a>。</p>"
     },
     "download": {
       "title": "インストール",
-      "body": "<p>使っているシステム用のインストーラーをダウンロードします。<a href=\"/download/mac\">macOS（.dmg）</a>、<a href=\"/download/windows\">Windows（.exe）</a>、<a href=\"/download/linux\">Linux（.deb、Debian と Ubuntu 向け）</a>。すべてのバージョンは <a href=\"https://github.com/ACAne0320/Tomoru/releases\">GitHub Releases</a> にもあります。インストールしたあとは、アプリが自分で更新します。Linux の .deb パッケージだけは例外で、新しいバージョンはダウンロードして入れ直します。</p><p>ターミナルの 1 行でもインストールできます。スクリプトが最新版をダウンロードし、検証してからインストールします。Mac では「アプリケーション」に入ります。この方法なら、初回起動で止められません。</p><p>Linux ではこの 1 行がおすすめです。root は不要で、<code>~/.local/tomoru.app</code> に入り、どのディストリビューションでも使え、入れたあとは自分で更新します。システムのライブラリは入れません。トレイアイコンには <code>libayatana-appindicator3</code> が必要で、GNOME では AppIndicator 拡張機能も必要です（Ubuntu には入っています）。</p>"
+      "body": "<p>使っているシステム用のインストーラーをダウンロードします。<a href=\"/download/mac\">macOS（.dmg）</a>、<a href=\"/download/windows\">Windows（.exe）</a>、<a href=\"/download/linux\">Linux（.deb、Debian と Ubuntu 向け）</a>。Arm のパソコンなら <a href=\"/download/windows-arm64\">Windows arm64（.exe）</a>、<a href=\"/download/linux-arm64\">Linux arm64（.deb）</a>。すべてのバージョンは <a href=\"https://github.com/ACAne0320/Tomoru/releases\">GitHub Releases</a> にもあります。インストールしたあとは、アプリが自分で更新します。Linux の .deb パッケージだけは例外で、新しいバージョンはダウンロードして入れ直します。</p><p>ターミナルの 1 行でもインストールできます。スクリプトが最新版をダウンロードし、検証してからインストールします。Mac では「アプリケーション」に入ります。この方法なら、初回起動で止められません。</p><p>Linux ではこの 1 行がおすすめです。root は不要で、<code>~/.local/tomoru.app</code> に入り、どのディストリビューションでも使え、入れたあとは自分で更新します。システムのライブラリは入れません。トレイアイコンには <code>libayatana-appindicator3</code> が必要で、GNOME では AppIndicator 拡張機能も必要です（Ubuntu には入っています）。</p>"
     },
     "blocked": {
       "title": "初回起動が止まる",

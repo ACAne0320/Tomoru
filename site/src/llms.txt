@@ -29,8 +29,8 @@ Tomoru (灯る, “to light up”) captures system audio, not the microphone, re
 ## Requirements
 
 - macOS 26 or later, Apple silicon. Intel Macs are not supported. The app is not notarized by Apple. The first launch from the installer needs “Open Anyway” under Privacy & Security, then permission for System Audio Recording. Screen translation also needs Screen Recording. The terminal install script skips the “Open Anyway” step.
-- Windows 11, x64. Windows 10 is not supported: system-audio capture uses an API that needs Windows build 20348 or later. The app is not signed for SmartScreen. The first launch needs “More info”, then “Run anyway”. The PowerShell install script skips that step. Windows itself needs no extra permission to hear audio.
-- Linux x64, Ubuntu 22.04 or a distribution as new, GNOME or KDE, PipeWire or PulseAudio. The tray icon needs `libayatana-appindicator3`, and on GNOME the AppIndicator extension (Ubuntu ships it). Outside GNOME, staying above other windows needs `libgtk-layer-shell0`, which the Debian package installs. Hearing needs no permission. On Wayland, selecting part of the screen asks once for permission to take screenshots.
+- Windows 11, x64 or arm64. Windows 10 is not supported: system-audio capture uses an API that needs Windows build 20348 or later. The app is not signed for SmartScreen. The first launch needs “More info”, then “Run anyway”. The PowerShell install script skips that step. Windows itself needs no extra permission to hear audio.
+- Linux x64, Ubuntu 22.04 or a distribution as new, or Linux arm64, Ubuntu 24.04 or a distribution as new; GNOME or KDE, PipeWire or PulseAudio. The tray icon needs `libayatana-appindicator3`, and on GNOME the AppIndicator extension (Ubuntu ships it). Outside GNOME, staying above other windows needs `libgtk-layer-shell0`, which the Debian package installs. Hearing needs no permission. On Wayland, selecting part of the screen asks once for permission to take screenshots.
 - After installation the app updates itself, except the Linux .deb package, which does not.
 
 ## Privacy
@@ -59,7 +59,9 @@ Tomoru (灯る, “to light up”) captures system audio, not the microphone, re
 - [On-device models, Korean]({{site}}/ko/help/offline/)
 - [Download macOS]({{site}}/download/mac): .dmg, Apple silicon
 - [Download Windows]({{site}}/download/windows): .exe, x64
+- [Download Windows arm64]({{site}}/download/windows-arm64): .exe, arm64
 - [Download Linux]({{site}}/download/linux): .deb, x64
+- [Download Linux arm64]({{site}}/download/linux-arm64): .deb, arm64
 - [GitHub](https://github.com/ACAne0320/Tomoru)
 - [Latest release](https://github.com/ACAne0320/Tomoru/releases/latest)
 - [Changelog](https://github.com/ACAne0320/Tomoru/blob/main/app/CHANGELOG.md)

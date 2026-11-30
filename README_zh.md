@@ -41,8 +41,8 @@
 | 平台 | 要求 |
 |---|---|
 | macOS | macOS 26 或更新，Apple 芯片 |
-| Windows | Windows 11，x64 |
-| Linux | x64，Ubuntu 22.04 或同样新的发行版（GNOME 或 KDE） |
+| Windows | Windows 11，x64 或 arm64 |
+| Linux | x64：Ubuntu 22.04 或同样新的发行版；arm64：Ubuntu 24.04 或同样新的发行版（GNOME 或 KDE） |
 
 ### 安装包
 

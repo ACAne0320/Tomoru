@@ -90,6 +90,8 @@
     "forMac": "適用於 macOS · Apple 晶片",
     "forWindows": "適用於 Windows 11 · x64",
     "forLinux": "適用於 Linux · x64（.deb）",
+    "forWindowsArm": "適用於 Windows 11 · arm64",
+    "forLinuxArm": "適用於 Linux · arm64（.deb）",
     "copied": "已複製",
     "roll": [
       {
@@ -295,7 +297,7 @@
   },
   "callback": {
     "lead": "下載之後，app 會自動更新。",
-    "req": "macOS 26 或更新版本 · Apple 晶片　|　Windows 11 · x64　|　Linux · x64",
+    "req": "macOS 26 或更新版本 · Apple 晶片　|　Windows 11 · x64、arm64　|　Linux · x64、arm64",
     "peekAlt": "Tomoru 和頭頂的企鵝 ルビ 從螢幕下方探出頭"
   },
   "ld": {

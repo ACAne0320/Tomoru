@@ -3,19 +3,25 @@
 
   const ua = navigator.userAgent;
   const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-  let label = '', os = '';
-  if (/iPhone|iPad|Android/i.test(ua)) label = '';
-  else if (/Mac/i.test(plat) || /Macintosh/.test(ua)) label = t.forMac, os = 'mac';
-  else if (/Win/i.test(plat) || /Windows/.test(ua)) label = t.forWindows, os = 'windows';
-  else if (/Linux/i.test(plat) || /Linux/.test(ua)) label = t.forLinux, os = 'linux';
-  if (label) document.querySelectorAll('[data-platform]').forEach((el) => { el.textContent = label; });
-
-  if (os) {
+  const offer = (os, label) => {
+    document.querySelectorAll('[data-platform]').forEach((el) => { el.textContent = label; });
     document.querySelectorAll('[data-download]').forEach((a) => { a.href = `/download/${os}`; });
     document.querySelectorAll('[data-alt]').forEach((p) => {
       p.querySelectorAll('[data-from]').forEach((a) => { a.href = `/download/${os}?from=${a.dataset.from}`; });
       p.hidden = false;
     });
+  };
+  const arm = { windows: ['windows-arm64', t.forWindowsArm], linux: ['linux-arm64', t.forLinuxArm] };
+  let os = '';
+  if (/iPhone|iPad|Android/i.test(ua)) os = '';
+  else if (/Mac/i.test(plat) || /Macintosh/.test(ua)) os = 'mac', offer(os, t.forMac);
+  else if (/Win/i.test(plat) || /Windows/.test(ua)) os = 'windows', offer(os, t.forWindows);
+  else if (/Linux/i.test(plat) || /Linux/.test(ua)) os = 'linux', offer(os, t.forLinux);
+  if (os === 'linux' && /aarch64|arm64/i.test(`${navigator.platform} ${ua}`)) offer(...arm.linux);
+  if (arm[os] && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+    navigator.userAgentData.getHighEntropyValues(['architecture'])
+      .then(({ architecture }) => { if (architecture === 'arm') offer(...arm[os]); })
+      .catch(() => {});
   }
 
   document.querySelectorAll('[data-copy]').forEach((btn) => {
