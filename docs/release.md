@@ -35,8 +35,12 @@ The certificate and update key below are for official releases.
 2. Set the version in `app/mygo.json`, and write its section in `app/CHANGELOG.md`
    (`## 0.1.1`). That section is the release's notes, on GitHub and in the app's update window:
    a few sentences on what the release brings, then its items under `### New`, `### Improved`
-   and `### Fixed`, those it has. End each item with a link to its pull request, or to its commits when it had none:
-   `([6a25ce5](https://github.com/ACAne0320/Tomoru/commit/6a25ce5))`.
+   and `### Fixed`, those it has. End each item with a link to the issue it answers, then to its
+   pull request, or to its commits when it had none, and name with `@` who opened the issue and
+   who made the change, unless that is the maintainer:
+   `([#169](https://github.com/ACAne0320/Tomoru/issues/169) by @Axianixx,
+   [#170](https://github.com/ACAne0320/Tomoru/pull/170))`. A pull request's author and the issues
+   it closes: `gh pr view 170 --json author,closingIssuesReferences`.
 3. Commit to `main`, and wait for Checks and Tests to pass.
 4. Push the version's tag:
 

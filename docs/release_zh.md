@@ -21,7 +21,7 @@
 ## 每次发布
 
 1. 改版本号之前，先在每个平台上测 `main`：上次发布以来写明某个平台没测的 PR，在那个平台上补测，并按用户的用法试一遍这次发布改了的地方。发现问题先修。tag 在这之后才打，这样现在发现的问题不会浪费一个版本号。
-2. 在 `app/mygo.json` 里设版本号，在 `app/CHANGELOG.md` 写这个版本的一节（`## 0.1.1`）。这一节就是这个版本的更新说明，GitHub 的 release 页面和 app 的更新窗口都显示它：先用几句话总结这个版本带来了什么，再把各条分到 `### New`、`### Improved`、`### Fixed` 下面（没有的就不写）。每一条末尾链接到它的 PR，没有 PR 就链接到它的提交：`([6a25ce5](https://github.com/ACAne0320/Tomoru/commit/6a25ce5))`。
+2. 在 `app/mygo.json` 里设版本号，在 `app/CHANGELOG.md` 写这个版本的一节（`## 0.1.1`）。这一节就是这个版本的更新说明，GitHub 的 release 页面和 app 的更新窗口都显示它：先用几句话总结这个版本带来了什么，再把各条分到 `### New`、`### Improved`、`### Fixed` 下面（没有的就不写）。每一条末尾先链接到它解决的 issue，再链接到它的 PR，没有 PR 就链接到它的提交，并用 `@` 写出提 issue 的人和做出改动的人（维护者本人不写）：`([#169](https://github.com/ACAne0320/Tomoru/issues/169) by @Axianixx, [#170](https://github.com/ACAne0320/Tomoru/pull/170))`。PR 的作者和它关闭的 issue：`gh pr view 170 --json author,closingIssuesReferences`。
 3. 提交到 `main`，等 Checks 和 Tests 通过。
 4. 推送这个版本的 tag：
 
