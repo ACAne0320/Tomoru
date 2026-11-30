@@ -104,7 +104,11 @@ repeated here.
 20. `toolWindow` (`overlay/window_linux.go`) calls `gtk_window_set_accept_focus(false)`: an X11
     window manager gives the keyboard to a window clicked in, or to the one left when another
     closes, so the subtitles would take it from the video and Tomoru's other windows would open
-    behind them. Clicks and drags still arrive.
+    behind them. Clicks and drags still arrive. It also sets the type hint to `DOCK`: as an
+    ordinary application window, covering the whole work area, always on top and never focused,
+    the overlay made the compositor refuse the focus the windows opening around it asked for, and
+    the shell posted its "… is ready" notice instead (2026-11-30). A dock is screen furniture: it
+    stays above ordinary windows without taking part in focus.
 21. `hasGlass` (`overlay/glass_darwin.go`) looks up `NSGlassEffectView` on first use behind a
     `sync.Once`, not at the program's start, when AppKit is not loaded yet. `holdGlass`
     (`overlay/overlay.go`) keeps a 1 pt clear glass at the window's corner from its first frame:
