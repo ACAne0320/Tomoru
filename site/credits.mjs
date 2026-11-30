@@ -139,8 +139,8 @@ export async function banner(list, max = 30) {
     lines.push(line);
   });
   const html = (base, page) => lines.map((line) => line.map((p) => {
-    const width = Math.floor((p.w / W) * 100000) / 1000;
-    return `<a href="${p.login ? `https://github.com/${p.login}` : page}"><img align="top" src="${base}/${p.file}" width="${width}%" alt="${p.login ?? ''}"></a>`;
+    const width = Math.floor((p.w / W) * 100000) / 1000, link = p.login ? 'https://github.com/' + p.login : page;
+    return `<a href="${link}"><img align="top" src="${base}/${p.file}" width="${width}%" alt="${p.login ?? ''}"></a>`;
   }).join('')).join('<br>');
   return { files, html };
 }
