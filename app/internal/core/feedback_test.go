@@ -2,6 +2,8 @@ package core
 
 import (
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -143,6 +145,22 @@ func TestSitePage(t *testing.T) {
 	} {
 		if got := SitePage(lang); got != want {
 			t.Errorf("SitePage(%q) = %q, want %q", lang, got, want)
+		}
+	}
+}
+
+func TestFeedbackOffersTheClaimBoxOfTheForms(t *testing.T) {
+	c := feedbackCore(nil)
+	for kind, form := range map[FeedbackKind]string{FeedbackProblem: "bug_report.yml", FeedbackIdea: "feature_request.yml"} {
+		if got := c.Feedback(kind, "x"); !strings.Contains(got, "- [x] I'd like to work on this myself, so leave it to me.") {
+			t.Errorf("%s: no ticked claim box in:\n%s", form, got)
+		}
+		body, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "ISSUE_TEMPLATE", form))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(body), "- label: \""+claimBox+"\"") {
+			t.Errorf("%s has no box labelled %q", form, claimBox)
 		}
 	}
 }
