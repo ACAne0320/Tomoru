@@ -323,7 +323,8 @@
     "license": "许可证",
     "trademarks": "商标说明",
     "thanks": "致谢",
-    "licenses": "第三方许可"
+    "licenses": "第三方许可",
+    "contributors": "贡献者"
   },
   "links": {
     "contributing": "https://github.com/ACAne0320/Tomoru/blob/main/CONTRIBUTING_zh.md",

@@ -323,7 +323,8 @@
     "license": "라이선스",
     "trademarks": "상표 안내",
     "thanks": "감사의 말",
-    "licenses": "타사 라이선스"
+    "licenses": "타사 라이선스",
+    "contributors": "기여자"
   },
   "links": {
     "contributing": "https://github.com/ACAne0320/Tomoru/blob/main/CONTRIBUTING.md",

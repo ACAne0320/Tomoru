@@ -40,7 +40,10 @@ The certificate and update key below are for official releases.
    who made the change, unless that is the maintainer:
    `([#169](https://github.com/ACAne0320/Tomoru/issues/169) by @Axianixx,
    [#170](https://github.com/ACAne0320/Tomoru/pull/170))`. A pull request's author and the issues
-   it closes: `gh pr view 170 --json author,closingIssuesReferences`.
+   it closes: `gh pr view 170 --json author,closingIssuesReferences`. Each person named gets a
+   line on the website's [contributors page](../site/README.md#contributors): what they did, in
+   one short sentence, in `site/locales/contributors/` in every language; the site's build stops
+   when one is missing.
 3. Commit to `main`, and wait for Checks and Tests to pass.
 4. Push the version's tag:
 

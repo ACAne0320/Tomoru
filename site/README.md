@@ -45,6 +45,18 @@ that have that file in full, now zh-Hans, zh-Hant, en, ja and ko, and their href
 language menu and sitemap entries name only those. What they say follows the app: check it against
 the code when the app changes (models, sizes, settings names, permissions).
 
+### Contributors
+
+`/contributors/` is the staff roll of the people outside the maintainer whose issues or pull
+requests went into a release. `credits.mjs` reads them from `app/CHANGELOG.md`, from each item's
+`[#N](…) by @login`: one entry for each person and issue (or pull request, or commit), under the
+first version it went into, with the item's issues and changes as its links. What each one did is
+one short sentence in `locales/contributors/<language>.json`, under `credits`, keyed
+`<login>-<number>` in lower case (`gboxer-172`); the build stops when the changelog credits
+someone with no sentence in zh-Hans, or a sentence credits no one. The roll scrolls in
+`contributors.js`; without it, or with reduced motion, it is a plain list. The build also writes
+`contributors.svg`, the names by version, which the README shows.
+
 ## Downloads
 
 `/download/mac`, `/download/windows` and `/download/linux` give the latest installer for the system

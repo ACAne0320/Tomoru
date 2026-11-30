@@ -323,7 +323,8 @@
     "license": "License",
     "trademarks": "Trademarks",
     "thanks": "Credits",
-    "licenses": "Third-Party Licenses"
+    "licenses": "Third-Party Licenses",
+    "contributors": "Contributors"
   },
   "links": {
     "contributing": "https://github.com/ACAne0320/Tomoru/blob/main/CONTRIBUTING.md",

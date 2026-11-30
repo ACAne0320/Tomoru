@@ -322,7 +322,8 @@
     "license": "ライセンス",
     "trademarks": "商標について",
     "thanks": "謝辞",
-    "licenses": "サードパーティライセンス"
+    "licenses": "サードパーティライセンス",
+    "contributors": "コントリビューター"
   },
   "links": {
     "contributing": "https://github.com/ACAne0320/Tomoru/blob/main/CONTRIBUTING.md",
