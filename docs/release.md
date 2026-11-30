@@ -43,7 +43,8 @@ The certificate and update key below are for official releases.
    it closes: `gh pr view 170 --json author,closingIssuesReferences`. Each person named gets a
    line on the website's [contributors page](../site/README.md#contributors): what they did, in
    one short sentence, in `site/locales/contributors/` in every language; the site's build stops
-   when one is missing.
+   when one is missing. Run `node site/build.mjs` and commit the README lines it rewrites, which
+   add the new people to the banner.
 3. Commit to `main`, and wait for Checks and Tests to pass.
 4. Push the version's tag:
 
