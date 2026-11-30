@@ -153,7 +153,7 @@ class Service {
     }
 }
 
-export default class TomoruSelection extends Extension {
+export default class Tomoru extends Extension {
     enable() {
         this._service = new Service();
     }

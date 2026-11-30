@@ -59,7 +59,8 @@ password fields.
    scripting where the pointer is. The protocol's few tables are written in the engine rather than
    generated, so the build needs no `wayland-scanner` or protocol files. GNOME offers neither, and
    only GNOME Shell sees another app's pointer and buttons there, so the engine carries a Shell
-   extension (`engine/linux/gnome/extension`) and installs it into the user's extensions when the
+   extension (`engine/linux/gnome/extension`), Tomoru's one extension for whatever needs GNOME
+   Shell (uuid `tomoru@acane.dev`, called Tomoru in GNOME's Extensions app), and installs it into the user's extensions when the
    user clicks to, not through extensions.gnome.org: it ships and updates with Tomoru. GNOME loads a
    new extension only at login, hence one re-login; its metadata `version` tells an old one from
    the one this engine carries. The extension watches PRIMARY only while an engine asks it to,
