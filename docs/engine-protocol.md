@@ -201,9 +201,11 @@ whether to start again.
 - Windows asks no permission to hear what plays or to capture the screen: the access commands
   answer `granted`.
 - `select` has the user select a part of the screen, which it writes to `--out` as PNG, sends where
-  it is, and exits with 0: `{"type":"area","x":1298,"y":654,"width":328,"height":106}`, in pixels:
-  a display's points (DIPs) times its scale, from the top-left of the main display, so `x` and `y`
-  may be negative. The app shows the translation next to it. Escape cancels: it writes and sends
+  it is, and exits with 0: `{"type":"area","x":1298,"y":654,"width":328,"height":106}`, in the
+  screen points (DIPs) the app places windows in, from the top-left of the main display, so `x`
+  and `y` may be negative. On Windows the engine converts its pixels as MyGo does: a display starts
+  at its top-left pixel times 96 over the smallest DPI of all displays, and goes on at its own DPI.
+  Pixels times a display's scale would be ambiguous next to a display of another scale. The app shows the translation next to it. Escape cancels: it writes and sends
   nothing. On Windows the engine shows a picture of every screen, dimmed, over them, on which the
   user drags (the right button cancels too), and lets the app take the keyboard as it ends. On
   macOS it runs the system's `screencapture -i`, which does not tell where the part was: the engine
@@ -219,7 +221,7 @@ whether to start again.
   `AXSelectedText`, or the text marker range web views use, of the app under the point where the
   button went up, so a drag in a window that doesn't take focus reads nothing old; Windows: UI
   Automation's `TextPattern` of the focused element), and sends it with where the button went up,
-  in pixels like `area`: `{"type":"selection","text":"チャプター7のボス戦","x":1280,"y":720}`. It reads again once when
+  in points like `area`: `{"type":"selection","text":"チャプター7のボス戦","x":1280,"y":720}`. It reads again once when
   the first read finds nothing (an app that has just become active often answers late), and sends
   nothing when there is no text, the field is a password field, the app exposes nothing, or the
   text is what was selected before the first press of the click (a window dragged by its title bar). It

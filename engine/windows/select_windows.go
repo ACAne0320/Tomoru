@@ -39,5 +39,6 @@ func selectArea(path string) (image.Rectangle, error) {
 		os.Remove(path)
 		return image.Rectangle{}, err
 	}
+	C.tc_to_dips(&x, &y, &w, &h)
 	return image.Rect(int(x), int(y), int(x+w), int(y+h)), f.Close()
 }

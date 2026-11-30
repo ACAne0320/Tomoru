@@ -25,4 +25,6 @@ long tc_selection_start(void);
 int tc_selection_next(wchar_t **text, int *n, int *x, int *y);
 void tc_selection_free(wchar_t *text);
 
+void tc_to_dips(int *x, int *y, int *w, int *h);
+
 #endif

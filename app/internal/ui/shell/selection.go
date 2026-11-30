@@ -30,7 +30,7 @@ func (s *Shell) syncSelection() {
 	if sel.Presses != s.presses {
 		s.presses = sel.Presses
 		if p := s.pick; p != nil {
-			if at, ok := s.dips(sel.Pressed); !ok || !contains(p.win.Bounds(), at) {
+			if !contains(p.win.Bounds(), point(sel.Pressed)) {
 				s.closePick()
 			}
 		}
@@ -47,10 +47,7 @@ func (s *Shell) syncSelection() {
 	}
 }
 
-func (s *Shell) dips(px image.Point) (mygo.Point, bool) {
-	r, ok := toDIPs(image.Rectangle{Min: px, Max: px.Add(image.Pt(1, 1))}, mygo.Screen.Displays())
-	return mygo.Point{X: r.X, Y: r.Y}, ok
-}
+func point(p image.Point) mygo.Point { return mygo.Point{X: p.X, Y: p.Y} }
 
 func contains(r mygo.Rectangle, p mygo.Point) bool {
 	return p.X >= r.X && p.X < r.X+r.Width && p.Y >= r.Y && p.Y < r.Y+r.Height
@@ -65,13 +62,10 @@ func pickPlace(at mygo.Point, work mygo.Rectangle) (x, y int) {
 	return x, max(work.Y, y)
 }
 
-func (s *Shell) showPick(px image.Point) {
-	at, ok := s.dips(px)
-	if !ok {
-		return
-	}
+func (s *Shell) showPick(pt image.Point) {
+	at := point(pt)
 	x, y := pickPlace(at, mygo.Screen.DisplayNearestPoint(at).WorkArea)
-	p := &picker{at: px}
+	p := &picker{at: pt}
 	p.win = mygo.NewWindow(mygo.WindowOptions{Title: locales.SelectionButton(), X: x, Y: y, Width: pickSize, Height: pickSize,
 		UseContentSize: true, Panel: !shared.PanelsRounded, AlwaysOnTop: true, SkipTaskbar: true, Frameless: true, Transparent: true, Hidden: true,
 		DisableResize: true, DisableShadow: true, Content: ui.View(func(c *ui.Context) { s.pickView(c, p) })})
@@ -102,14 +96,11 @@ func (s *Shell) pickView(c *ui.Context, p *picker) {
 	}
 }
 
-func (s *Shell) openLookup(px image.Point) {
+func (s *Shell) openLookup(pt image.Point) {
 	if s.lookup != nil {
 		s.lookup.Close()
 	}
-	at, ok := s.dips(px)
-	if !ok {
-		return
-	}
+	at := point(pt)
 	r := mygo.Rectangle{X: at.X, Y: at.Y, Width: 1, Height: 1}
 	x, y, _ := cardPlace(r, false, lookup.Width, lookup.Height, mygo.Screen.DisplayNearestPoint(at).WorkArea)
 	var win *mygo.Window

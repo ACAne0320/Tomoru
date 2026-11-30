@@ -48,8 +48,8 @@ struct WireEvent: Codable {
     static func error(_ code: String, _ message: String) -> Self { Self(type: "error", code: code, message: message) }
     static func app(_ id: String, _ name: String, _ playing: Bool) -> Self { Self(type: "app", id: id, name: name, playing: playing) }
     static func locale(_ id: String) -> Self { Self(type: "locale", id: id) }
-    static func selection(_ text: String, _ at: CGPoint) -> Self { Self(type: "selection", x: Int(at.x), y: Int(at.y), text: text) }
-    static func dismiss(_ at: CGPoint) -> Self { Self(type: "dismiss", x: Int(at.x), y: Int(at.y)) }
+    static func selection(_ text: String, _ at: CGPoint) -> Self { Self(type: "selection", x: Int(at.x.rounded()), y: Int(at.y.rounded()), text: text) }
+    static func dismiss(_ at: CGPoint) -> Self { Self(type: "dismiss", x: Int(at.x.rounded()), y: Int(at.y.rounded())) }
     static func area(_ r: CGRect) -> Self {
         Self(type: "area", x: Int(r.minX), y: Int(r.minY), width: Int(r.width), height: Int(r.height))
     }

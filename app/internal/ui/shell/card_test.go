@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"image"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -29,22 +28,6 @@ func TestCardPlace(t *testing.T) {
 		if x != c.x || y != c.y || above != c.above {
 			t.Errorf("%s: %d, %d, above %v; want %d, %d, %v", c.name, x, y, above, c.x, c.y, c.above)
 		}
-	}
-}
-
-func TestToDIPs(t *testing.T) {
-	displays := []mygo.Display{
-		{Bounds: mygo.Rectangle{X: 0, Y: 0, Width: 1440, Height: 900}, ScaleFactor: 2},
-		{Bounds: mygo.Rectangle{X: 1440, Y: 0, Width: 1920, Height: 1080}, ScaleFactor: 1},
-	}
-	if r, ok := toDIPs(image.Rect(200, 400, 800, 640), displays); !ok || r != (mygo.Rectangle{X: 100, Y: 200, Width: 300, Height: 120}) {
-		t.Errorf("Retina: %v %v", r, ok)
-	}
-	if r, _ := toDIPs(image.Rect(3000, 100, 3300, 200), displays); r != (mygo.Rectangle{X: 3000, Y: 100, Width: 300, Height: 100}) {
-		t.Errorf("second display: %v", r)
-	}
-	if _, ok := toDIPs(image.Rectangle{}, displays); ok {
-		t.Error("no area placed")
 	}
 }
 
