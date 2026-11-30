@@ -19,3 +19,9 @@ body:
     id: idea
     attributes:
       label: What would help / 怎样会更好
+  - type: checkboxes
+    id: self
+    attributes:
+      label: Working on it / 认领
+      options:
+        - label: "I'd like to work on this myself, so leave it to me. / 我想自己来做，请留给我。"

@@ -51,3 +51,9 @@ body:
       label: Logs / 日志
       description: Settings › About › Show logs. Look through them first; they may name apps you listened to. / 设置 › 关于 › 显示日志。附上前请先看一遍，里面可能有你收听的应用名。
       render: text
+  - type: checkboxes
+    id: self
+    attributes:
+      label: Working on it / 认领
+      options:
+        - label: "I'd like to work on this myself, so leave it to me. / 我想自己来做，请留给我。"
