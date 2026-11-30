@@ -14,6 +14,7 @@ typedef void (*tc_pointed)(int ok, int x, int y, void *data);
 
 int tc_kwin_usable(char *why, int n);
 int tc_kwin_start(char *why, int n);
+int tc_kwin_follow(char *why, int n);
 void tc_kwin_pointer(tc_pointed done, void *data);
 void tc_kwin_stop(void);
 

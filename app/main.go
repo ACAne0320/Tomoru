@@ -64,7 +64,7 @@ func main() {
 			log.Println("settings:", err)
 		}
 		if *guide {
-			p.Onboarded, p.GuideStep = false, 0
+			p.Onboarded, p.GuidePage = false, ""
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		post := shell.Post(ctx)

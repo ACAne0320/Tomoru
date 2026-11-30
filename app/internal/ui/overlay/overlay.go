@@ -68,6 +68,9 @@ func New(k *core.Core, nav shared.Nav) *Overlay {
 	o.win.SetVisibleOnAllWorkspaces(true)
 	o.win.SetContentProtection(k.Preferences().HideFromCapture)
 	o.win.ShowInactive()
+	if pointerUnseen {
+		k.FollowPointer()
+	}
 	go o.watchPointer()
 	mygo.Screen.OnDisplaysChanged(func() {
 		o.win.Update(func() { o.moveTo(displayNamed(mygo.Screen.Displays(), o.core.Preferences().Screen)) })

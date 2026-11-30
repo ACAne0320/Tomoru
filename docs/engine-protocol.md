@@ -51,6 +51,9 @@ tomoru-engine select --out <png>                     have the user select a part
 tomoru-engine selection-access                       may the engine read selected text (Accessibility)?
 tomoru-engine request-selection-access               set up what reading it needs (GNOME's Shell extension)
 tomoru-engine watch-selection                        send the text the user selects until stdin closes
+tomoru-engine pointer-access                         may the engine follow the pointer over other apps (Linux, Wayland)?
+tomoru-engine request-pointer-access                 set up what following it needs (GNOME's Shell extension)
+tomoru-engine watch-pointer                          send where the pointer is until stdin closes
 ```
 
 `--app` hears one app only; its ID is the platform's: a bundle ID on macOS, the program's file name
@@ -224,8 +227,9 @@ whether to start again.
   extensions are off or the Shell can't run it. `request-selection-access` answers the same way
   after installing it (in `$XDG_DATA_HOME/gnome-shell/extensions`) and turning it on; elsewhere it
   answers as `selection-access`.
-- `watch-selection` runs until stdin closes, then exits with 0. Each time the user releases the left
-  button after a drag or a double click, it reads the selected text once, in the engine (macOS: AX
+- `watch-selection` runs until stdin closes (on Linux and Windows also SIGTERM), then exits with
+  0. Each time the user releases the left button after a drag or a double click, it reads the
+  selected text once, in the engine (macOS: AX
   `AXSelectedText`, or the text marker range web views use, of the app under the point where the
   button went up, so a drag in a window that doesn't take focus reads nothing old; Windows: UI
   Automation's `TextPattern` of the focused element), and sends it with where the button went up,
@@ -242,9 +246,27 @@ whether to start again.
   (its parent process's) becomes active. On GNOME the extension does the same inside GNOME Shell
   and waits for the left button to go up; while the button shows it also sends `dismiss` when any
   mouse button goes down. It sends to the engine alone, over D-Bus, and reads nothing while no
-  engine watches. When the extension stops, `watch-selection` fails with `no-permission`.
+  engine watches. When GNOME turns the extension off, as it does while the screen is locked,
+  `watch-selection` waits and watches again once it is back.
   Text made only of `•` or `●` is a password field and is skipped; Chromium puts a password field's
   plain text into PRIMARY, so there it is not.
+- `pointer-access`, `request-pointer-access` and `watch-pointer` are the Linux engine's: on other
+  systems, and under X11, the app sees the pointer itself and never runs them (under X11
+  `pointer-access` answers `denied` and `watch-pointer` fails with `internal`). Under Wayland an
+  app sees the pointer only over its own windows, so the subtitles, which let clicks through, would
+  never see it rest on them.
+  `pointer-access` answers `granted` on Plasma while KWin's scripting answers, and on GNOME as
+  `selection-access` does, through the same Shell extension, but for a version that follows the
+  pointer; elsewhere `denied`. On GNOME both access commands also reinstall an older copy of the
+  extension that is turned on, and answer `relogin` until GNOME Shell loads the new one, while
+  `selection-access` keeps answering `granted` from the old one. `request-pointer-access` installs
+  and turns on the extension as `request-selection-access` does.
+- `watch-pointer` runs until stdin closes or it gets SIGTERM, then cleans up and exits with 0. It
+  sends where the pointer is, in points like `area`, at once and then as it moves, at most every 50
+  ms and always ending where it stopped: `{"type":"pointer","x":-1280,"y":900}`. On GNOME the
+  extension reports GNOME Shell's pointer to this engine alone, over D-Bus, while it follows; on
+  Plasma a KWin script reports `workspace.cursorPos` on `cursorPosChanged`. When GNOME turns the
+  extension off it waits the same way; when KWin stops, it fails with `internal`.
 
 ## App → engine
 

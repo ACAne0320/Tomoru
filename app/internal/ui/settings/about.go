@@ -40,7 +40,7 @@ func (s *Settings) about(c *ui.Context) {
 		})
 		kit.SettingRow(c, 1, locales.AboutGuide(), "", func() {
 			if kit.Button(c, kit.Plain, kit.Small, nil, locales.AboutRerun()).Clicked() {
-				s.core.UpdatePrefs(func(p *prefs.Prefs) { p.Onboarded, p.GuideStep = false, 0 })
+				s.core.UpdatePrefs(func(p *prefs.Prefs) { p.Onboarded, p.GuidePage = false, "" })
 				s.nav.ShowGuide()
 			}
 		})

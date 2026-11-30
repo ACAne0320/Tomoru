@@ -13,9 +13,13 @@ const XML = `<node><interface name="${IFACE}">
 <method name="Unwatch"/>
 <signal name="Found"><arg type="s" name="text"/><arg type="i" name="x"/><arg type="i" name="y"/></signal>
 <signal name="Dismissed"><arg type="i" name="x"/><arg type="i" name="y"/></signal>
+<method name="Follow"/>
+<method name="Unfollow"/>
+<signal name="Moved"><arg type="i" name="x"/><arg type="i" name="y"/></signal>
 </interface></node>`;
 const SETTLE_MS = 300;
 const POLL_MS = 50;
+const PACE_MS = 50;
 const BUTTONS = Clutter.ModifierType.BUTTON1_MASK | Clutter.ModifierType.BUTTON2_MASK | Clutter.ModifierType.BUTTON3_MASK;
 
 class Watcher {
@@ -120,9 +124,60 @@ class Watcher {
     }
 }
 
+class Follower {
+    constructor(service, sender) {
+        this._sender = sender;
+        this._vanish = Gio.bus_watch_name_on_connection(Gio.DBus.session, sender, Gio.BusNameWatcherFlags.NONE,
+            null, () => service.unfollow(sender));
+        this._pace = 0;
+        this._late = false;
+        this._tracker = global.backend.get_cursor_tracker();
+        this._moved = this._tracker.connect('position-invalidated', () => this._move());
+        this._report();
+    }
+
+    get sender() {
+        return this._sender;
+    }
+
+    stop() {
+        this._tracker.disconnect(this._moved);
+        Gio.bus_unwatch_name(this._vanish);
+        if (this._pace)
+            GLib.source_remove(this._pace);
+        this._pace = 0;
+    }
+
+    _move() {
+        if (this._pace) {
+            this._late = true;
+            return;
+        }
+        this._report();
+        this._pace = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PACE_MS, () => {
+            this._pace = 0;
+            if (this._late) {
+                this._late = false;
+                this._move();
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _report() {
+        const [x, y] = global.get_pointer();
+        if (x === this._x && y === this._y)
+            return;
+        this._x = x;
+        this._y = y;
+        Gio.DBus.session.emit_signal(this._sender, PATH, IFACE, 'Moved', new GLib.Variant('(ii)', [x, y]));
+    }
+}
+
 class Service {
     constructor() {
         this._watcher = null;
+        this._follower = null;
         this._object = Gio.DBusExportedObject.wrapJSObject(XML, this);
         this._object.export(Gio.DBus.session, PATH);
         this._name = Gio.bus_own_name_on_connection(Gio.DBus.session, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
@@ -130,6 +185,7 @@ class Service {
 
     stop() {
         this.unwatch();
+        this.unfollow();
         Gio.bus_unown_name(this._name);
         this._object.unexport();
     }
@@ -149,6 +205,24 @@ class Service {
 
     UnwatchAsync(_params, invocation) {
         this.unwatch(invocation.get_sender());
+        invocation.return_value(null);
+    }
+
+    unfollow(sender) {
+        if (!this._follower || (sender && this._follower.sender !== sender))
+            return;
+        this._follower.stop();
+        this._follower = null;
+    }
+
+    FollowAsync(_params, invocation) {
+        this.unfollow();
+        this._follower = new Follower(this, invocation.get_sender());
+        invocation.return_value(null);
+    }
+
+    UnfollowAsync(_params, invocation) {
+        this.unfollow(invocation.get_sender());
         invocation.return_value(null);
     }
 }

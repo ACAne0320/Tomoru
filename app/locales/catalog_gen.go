@@ -7895,36 +7895,114 @@ func (msgs Messages) SelectionExtension() string {
 	return Catalog.Format(msgs.locale, "selectionExtension", nil)
 }
 
-// SelectionExtensionInstall says "Install extension"
+// ExtensionInstall says "Install extension"
 // in the language the app shows.
 //
-// Button beside selectionExtension: installs and turns on Tomoru's GNOME
-// Shell extension.
-func SelectionExtensionInstall() string { return In(i18n.Locale()).SelectionExtensionInstall() }
+// Button beside selectionExtension and extensionName, and the guide's
+// extension step: installs and turns on Tomoru's GNOME Shell extension.
+func ExtensionInstall() string { return In(i18n.Locale()).ExtensionInstall() }
 
-// SelectionExtensionInstall says "Install extension"
+// ExtensionInstall says "Install extension"
 // in the language of msgs.
 //
-// Button beside selectionExtension: installs and turns on Tomoru's GNOME
-// Shell extension.
-func (msgs Messages) SelectionExtensionInstall() string {
-	return Catalog.Format(msgs.locale, "selectionExtensionInstall", nil)
+// Button beside selectionExtension and extensionName, and the guide's
+// extension step: installs and turns on Tomoru's GNOME Shell extension.
+func (msgs Messages) ExtensionInstall() string {
+	return Catalog.Format(msgs.locale, "extensionInstall", nil)
 }
 
-// SelectionRelogin says "Log out and back in to finish installing the extension"
+// ExtensionRelogin says "Log out and back in to finish installing the extension"
 // in the language the app shows.
 //
-// Under selectionAccess, and in the guide, on GNOME after the extension is
-// installed: GNOME loads it only at the next login.
-func SelectionRelogin() string { return In(i18n.Locale()).SelectionRelogin() }
+// Under selectionAccess and extensionName, and in the guide, on GNOME after
+// the extension is installed or updated: GNOME loads it only at the next
+// login.
+func ExtensionRelogin() string { return In(i18n.Locale()).ExtensionRelogin() }
 
-// SelectionRelogin says "Log out and back in to finish installing the extension"
+// ExtensionRelogin says "Log out and back in to finish installing the extension"
 // in the language of msgs.
 //
-// Under selectionAccess, and in the guide, on GNOME after the extension is
-// installed: GNOME loads it only at the next login.
-func (msgs Messages) SelectionRelogin() string {
-	return Catalog.Format(msgs.locale, "selectionRelogin", nil)
+// Under selectionAccess and extensionName, and in the guide, on GNOME after
+// the extension is installed or updated: GNOME loads it only at the next
+// login.
+func (msgs Messages) ExtensionRelogin() string {
+	return Catalog.Format(msgs.locale, "extensionRelogin", nil)
+}
+
+// GuideExtensionTitle says "Add Tomoru's GNOME extension"
+// in the language the app shows.
+//
+// Title of the first-run guide's step on GNOME under Wayland that installs
+// Tomoru's GNOME Shell extension.
+func GuideExtensionTitle() string { return In(i18n.Locale()).GuideExtensionTitle() }
+
+// GuideExtensionTitle says "Add Tomoru's GNOME extension"
+// in the language of msgs.
+//
+// Title of the first-run guide's step on GNOME under Wayland that installs
+// Tomoru's GNOME Shell extension.
+func (msgs Messages) GuideExtensionTitle() string {
+	return Catalog.Format(msgs.locale, "guideExtensionTitle", nil)
+}
+
+// GuideExtensionIntro says "GNOME doesn't tell apps where the pointer is over other windows. A small GNOME Shell extension tells Tomoru, so point…"
+// in the language the app shows.
+//
+// Under guideExtensionTitle: why Tomoru needs its GNOME Shell extension.
+func GuideExtensionIntro() string { return In(i18n.Locale()).GuideExtensionIntro() }
+
+// GuideExtensionIntro says "GNOME doesn't tell apps where the pointer is over other windows. A small GNOME Shell extension tells Tomoru, so point…"
+// in the language of msgs.
+//
+// Under guideExtensionTitle: why Tomoru needs its GNOME Shell extension.
+func (msgs Messages) GuideExtensionIntro() string {
+	return Catalog.Format(msgs.locale, "guideExtensionIntro", nil)
+}
+
+// ExtensionName says "Tomoru's GNOME extension"
+// in the language the app shows.
+//
+// Name of Tomoru's GNOME Shell extension, in the guide's step and in
+// Subtitle style on GNOME before it works.
+func ExtensionName() string { return In(i18n.Locale()).ExtensionName() }
+
+// ExtensionName says "Tomoru's GNOME extension"
+// in the language of msgs.
+//
+// Name of Tomoru's GNOME Shell extension, in the guide's step and in
+// Subtitle style on GNOME before it works.
+func (msgs Messages) ExtensionName() string {
+	return Catalog.Format(msgs.locale, "extensionName", nil)
+}
+
+// ExtensionWhat says "Tells Tomoru where the pointer is and what text you select, only while Tomoru asks"
+// in the language the app shows.
+//
+// Under extensionName: what the extension does.
+func ExtensionWhat() string { return In(i18n.Locale()).ExtensionWhat() }
+
+// ExtensionWhat says "Tells Tomoru where the pointer is and what text you select, only while Tomoru asks"
+// in the language of msgs.
+//
+// Under extensionName: what the extension does.
+func (msgs Messages) ExtensionWhat() string {
+	return Catalog.Format(msgs.locale, "extensionWhat", nil)
+}
+
+// ExtensionDenied says "GNOME didn't turn the extension on. Check that extensions are allowed in GNOME's Extensions app."
+// in the language the app shows.
+//
+// In the guide's extension step, when GNOME refuses the extension (user
+// extensions turned off, or a GNOME version it doesn't list).
+func ExtensionDenied() string { return In(i18n.Locale()).ExtensionDenied() }
+
+// ExtensionDenied says "GNOME didn't turn the extension on. Check that extensions are allowed in GNOME's Extensions app."
+// in the language of msgs.
+//
+// In the guide's extension step, when GNOME refuses the extension (user
+// extensions turned off, or a GNOME version it doesn't list).
+func (msgs Messages) ExtensionDenied() string {
+	return Catalog.Format(msgs.locale, "extensionDenied", nil)
 }
 
 // GuideSelectionIntro says "Select text in any app and a button shows beside it. Click it to translate; only then does the text go to your transl…"

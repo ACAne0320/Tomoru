@@ -128,6 +128,11 @@
     {
       "type": "access",
       "state": "relogin"
+    },
+    {
+      "type": "pointer",
+      "x": -1280,
+      "y": 900
     }
   ],
   "streams": [

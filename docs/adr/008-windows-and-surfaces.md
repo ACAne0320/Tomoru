@@ -123,10 +123,15 @@ repeated here.
 22. `watchPointer` (`overlay/handles.go`) polls the cursor every 50 ms, because a window that lets
     clicks through hears no pointer. The block takes the mouse only once the pointer rests on it
     for 400 ms and it shows something, so passing by does nothing. Where the pointer is seen only
-    over the app's own windows (`pointerUnseen`, Wayland), the unlocked block takes the mouse while
-    it shows something and trusts its own hover until the pointer is still for 3 s, as XWayland
-    does not tell an X11 window that the pointer left for a Wayland one; locked, it can't show the
-    lock there.
+    over the app's own windows (`pointerUnseen`, Wayland), the overlay asks the engine to follow it
+    while translating (`watch-pointer`: GNOME Shell through Tomoru's extension, KWin through a
+    script, #192) and
+    polls that position instead, so locked subtitles show their lock there as elsewhere. Until the
+    engine follows it (another Wayland desktop, or the extension not installed or not loaded yet),
+    the unlocked block takes the mouse while it shows something and trusts its own hover until the
+    pointer is still for 3 s, as XWayland does not tell an X11 window that the pointer left for a
+    Wayland one, and locked, it can't show the lock. The first-run guide and Subtitle style offer to
+    install the extension on GNOME, since a GNOME Shell extension loads only at login.
 23. `watchPointer` parks while nothing can be grabbed: its ticker stops until `View` or
     `SetLocked` wakes it, and the window ignores the mouse with no input region, since an empty
     region still has MyGo follow every mouse move on macOS and poll at each system tick on Windows.

@@ -7,7 +7,9 @@ import (
 	"image"
 	"log"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 )
 
 type Platform struct {
@@ -25,6 +27,10 @@ type Platform struct {
 	SelectionAccess func(request bool) Access
 	WatchSelection  func(found func(text string, at image.Point), dismissed func(at image.Point)) error
 	StopWatching    func()
+
+	PointerAccess func(request bool) Access
+	FollowPointer func(moved func(at image.Point)) error
+	StopFollowing func()
 }
 
 var (
@@ -39,7 +45,7 @@ func Run(p Platform) {
 	log.SetPrefix("[engine] ")
 	Send(Event{Type: "hello", Protocol: 1, Engine: p.Engine, Version: version})
 	usage := func() {
-		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | screen-access | request-screen-access | apps | selection-access | request-selection-access | watch-selection\n", p.App)
+		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | screen-access | request-screen-access | apps | selection-access | request-selection-access | watch-selection | pointer-access | request-pointer-access | watch-pointer\n", p.App)
 		os.Exit(2)
 	}
 	if len(os.Args) < 2 {
@@ -66,20 +72,28 @@ func Run(p Platform) {
 		}
 		Send(Event{Type: "access", State: string(state)})
 
+	case "pointer-access", "request-pointer-access":
+		if p.FollowPointer == nil {
+			Fail("internal", "%s shows apps the pointer", p.System)
+		}
+		Send(Event{Type: "access", State: string(p.PointerAccess(cmd == "request-pointer-access"))})
+
+	case "watch-pointer":
+		if p.FollowPointer == nil {
+			Fail("internal", "%s shows apps the pointer", p.System)
+		}
+		untilStdinCloses(p.StopFollowing)
+		err := p.FollowPointer(func(at image.Point) { Send(Event{Type: "pointer", X: at.X, Y: at.Y}) })
+		if errors.Is(err, ErrNoAccess) {
+			Fail("no-permission", "%v", err)
+		}
+		Fail("internal", "following the pointer stopped: %v", err)
+
 	case "watch-selection":
 		if p.WatchSelection == nil {
 			Fail("internal", "reading selected text is not supported on %s", p.System)
 		}
-		go func() {
-			err := readCommands(os.Stdin, func(Command) {})
-			if p.StopWatching != nil {
-				p.StopWatching()
-			}
-			if err != nil {
-				Fail("internal", "stdin: %v", err)
-			}
-			os.Exit(0)
-		}()
+		untilStdinCloses(p.StopWatching)
 		err := p.WatchSelection(func(text string, at image.Point) {
 			if strings.TrimSpace(text) != "" {
 				Send(Event{Type: "selection", Text: text, X: at.X, Y: at.Y})
@@ -153,6 +167,27 @@ func Run(p Platform) {
 	default:
 		usage()
 	}
+}
+
+func untilStdinCloses(stop func()) {
+	closed := make(chan error, 1)
+	go func() { closed <- readCommands(os.Stdin, func(Command) {}) }()
+	terminated := make(chan os.Signal, 1)
+	signal.Notify(terminated, syscall.SIGTERM, os.Interrupt)
+	go func() {
+		var err error
+		select {
+		case err = <-closed:
+		case <-terminated:
+		}
+		if stop != nil {
+			stop()
+		}
+		if err != nil {
+			Fail("internal", "stdin: %v", err)
+		}
+		os.Exit(0)
+	}()
 }
 
 func listen(src Source, vad string) {

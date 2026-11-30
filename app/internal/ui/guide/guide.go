@@ -2,6 +2,7 @@ package guide
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -18,6 +19,7 @@ const ContentWidth, ContentHeight = 800, 580
 const (
 	stepWelcome = iota
 	stepPermission
+	stepExtension
 	stepRecognition
 	stepTranslation
 	stepTry
@@ -27,6 +29,15 @@ const (
 	stepReady
 	steps
 )
+
+var stepPages = [steps]string{"welcome", "permission", "extension", "recognition", "translation", "try", "shortcuts", "picture", "selection", "ready"}
+
+func stepOf(page string) int {
+	if i := slices.Index(stepPages[:], page); i >= 0 {
+		return i
+	}
+	return stepWelcome
+}
 
 var phases = []struct {
 	first int
@@ -53,15 +64,18 @@ type Guide struct {
 	scroll            ui.ScrollState
 	selTry            selectionTry
 	keysShown         keysShown
+	resolving         bool
 	shownAt           time.Time
 }
 
 func New(k *core.Core, nav shared.Nav) *Guide {
-	s := min(k.Preferences().GuideStep, steps-1)
-	if skipped(s) {
-		s = after(s, 1)
+	g := &Guide{core: k, nav: nav}
+	s := stepOf(k.Preferences().GuidePage)
+	if g.skipped(s) {
+		s = g.after(s, 1)
 	}
-	return &Guide{core: k, nav: nav, Step: s, pendingStep: s}
+	g.Step, g.pendingStep, g.resolving = s, s, g.checking(s)
+	return g
 }
 
 func (g *Guide) View(c *ui.Context) {
@@ -74,6 +88,7 @@ func (g *Guide) View(c *ui.Context) {
 	if g.shownAt.IsZero() {
 		g.shownAt = c.Now()
 	}
+	g.resolve(c)
 	g.tryStep(c, g.Step == stepTry)
 	g.leaveSelection()
 	g.holdKeys()
@@ -118,6 +133,8 @@ func (g *Guide) steps(c *ui.Context, top float32, bar ui.TitleBar) {
 								g.welcome(c)
 							case stepPermission:
 								g.permission(c)
+							case stepExtension:
+								g.extension(c)
 							case stepRecognition:
 								g.recognition(c)
 							case stepTranslation:
@@ -138,7 +155,7 @@ func (g *Guide) steps(c *ui.Context, top float32, bar ui.TitleBar) {
 				})
 				ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
 					if g.Step > stepWelcome && kit.Button(c, kit.Plain, kit.Medium, nil, locales.Back()).Clicked() {
-						g.goTo(c, after(g.Step, -1))
+						g.goTo(c, g.after(g.Step, -1))
 					}
 					ui.Spacer(c)
 					g.stepButton(c)
@@ -165,22 +182,40 @@ type keysShown struct {
 
 func (g *Guide) works(s core.Shortcut) bool { return g.core.PressedSince(s, g.keysShown.since) }
 
-func skipped(s int) bool {
-	return s == stepPermission && !core.AsksAccess()
+func (g *Guide) skipped(s int) bool {
+	switch s {
+	case stepPermission:
+		return !core.AsksAccess()
+	case stepExtension:
+		return !g.core.PointerPending() && !g.core.PointerNeedsSetUp()
+	}
+	return false
 }
 
-func after(s, dir int) int {
+func (g *Guide) checking(s int) bool { return s == stepExtension && g.core.PointerPending() }
+
+func (g *Guide) resolve(c *ui.Context) {
+	if !g.resolving || g.core.PointerPending() {
+		return
+	}
+	g.resolving = false
+	if g.skipped(g.Step) {
+		g.goTo(c, g.after(g.Step, 1))
+	}
+}
+
+func (g *Guide) after(s, dir int) int {
 	s += dir
-	for skipped(s) {
+	for g.skipped(s) {
 		s += dir
 	}
 	return s
 }
 
 func (g *Guide) goTo(c *ui.Context, s int) {
-	g.pendingStep = s
+	g.pendingStep, g.resolving = s, g.checking(s)
 	if !g.core.Preferences().Onboarded {
-		g.core.UpdatePrefs(func(p *prefs.Prefs) { p.GuideStep = s })
+		g.core.UpdatePrefs(func(p *prefs.Prefs) { p.GuidePage = stepPages[s] })
 	}
 	c.AnimationFrame()
 }
@@ -235,7 +270,7 @@ func (g *Guide) stepButton(c *ui.Context) {
 	switch g.Step {
 	case stepWelcome:
 		if next(c, locales.Continue()).Clicked() {
-			g.goTo(c, after(stepWelcome, 1))
+			g.goTo(c, g.after(stepWelcome, 1))
 			k.CheckAccess()
 			k.CheckScreen()
 		}
@@ -243,7 +278,7 @@ func (g *Guide) stepButton(c *ui.Context) {
 		switch k.Access {
 		case core.PermissionGranted:
 			if next(c, locales.Continue()).Clicked() {
-				g.goTo(c, stepRecognition)
+				g.goTo(c, g.after(stepPermission, 1))
 			}
 		case core.PermissionDenied:
 			if next(c, locales.OpenSystemSettings()).Clicked() {
@@ -253,6 +288,19 @@ func (g *Guide) stepButton(c *ui.Context) {
 			if kit.Off(c, next(c, locales.Allow()), k.Asking || k.Access == core.PermissionUnchecked).Clicked() {
 				k.RequestAccess()
 			}
+		}
+	case stepExtension:
+		if k.PointerAccess != core.PermissionUnknown {
+			if next(c, locales.Continue()).Clicked() {
+				g.goTo(c, stepRecognition)
+			}
+			return
+		}
+		if kit.Button(c, kit.Plain, kit.Medium, nil, locales.Skip()).Clicked() {
+			g.goTo(c, stepRecognition)
+		}
+		if next(c, locales.ExtensionInstall()).Clicked() {
+			k.RequestPointerAccess()
 		}
 	case stepRecognition:
 		if kit.Off(c, next(c, locales.Continue()), k.Chosen(core.ASR) == "").Clicked() {
@@ -277,10 +325,10 @@ func (g *Guide) stepButton(c *ui.Context) {
 	case stepPicture:
 		if k.CanSelect() {
 			if next(c, locales.Continue()).Clicked() {
-				g.goTo(c, after(stepPicture, 1))
+				g.goTo(c, g.after(stepPicture, 1))
 			}
 		} else if kit.Button(c, kit.Plain, kit.Medium, nil, locales.Skip()).Clicked() {
-			g.goTo(c, after(stepPicture, 1))
+			g.goTo(c, g.after(stepPicture, 1))
 		}
 	case stepSelection:
 		if g.selectionOn() {
@@ -298,7 +346,7 @@ func (g *Guide) stepButton(c *ui.Context) {
 		if b.Clicked() {
 			k.StopSpeaking()
 			k.ReleaseShortcuts()
-			k.UpdatePrefs(func(p *prefs.Prefs) { p.Onboarded, p.GuideStep = true, 0 })
+			k.UpdatePrefs(func(p *prefs.Prefs) { p.Onboarded, p.GuidePage = true, "" })
 			g.nav.FinishGuide()
 		}
 	}

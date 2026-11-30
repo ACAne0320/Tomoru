@@ -50,7 +50,7 @@ Tomoru 目前没有经过 Apple 公证，Windows 版也没有签名，所以第�
 - **macOS**：打开 Tomoru。macOS 提示无法验证它时，打开 系统设置 › 隐私与安全性，点 Tomoru 旁边的「仍要打开」。之后 Tomoru 只申请「仅系统录音」权限，用来听播放的声音。
 - **Windows**：SmartScreen 警告时，点「更多信息」，再点「仍要运行」。
 
-Linux 上用下面的脚本安装：不需要 root，各发行版都能用，装好后会自动更新。Release 里也有 Debian 包，它不会自动更新。托盘图标要用 `libayatana-appindicator3`，GNOME 上还要有 AppIndicator 扩展（Ubuntu 自带）。GNOME 以外的桌面要装 `libgtk-layer-shell0`，字幕才能留在其他窗口之上，Debian 包会自动装上。Linux 上听的是全部系统声音，还不能只听一个应用；在 Wayland 上，框选屏幕前桌面会问一次是否允许截图。
+Linux 上用下面的脚本安装：不需要 root，各发行版都能用，装好后会自动更新。Release 里也有 Debian 包，它不会自动更新。托盘图标要用 `libayatana-appindicator3`，GNOME 上还要有 AppIndicator 扩展（Ubuntu 自带）。GNOME 上首次运行引导还会装上 Tomoru 自己的小 Shell 扩展，让字幕在其他应用上方也能响应指针；装好后要注销并重新登录一次。GNOME 以外的桌面要装 `libgtk-layer-shell0`，字幕才能留在其他窗口之上，Debian 包会自动装上。Linux 上听的是全部系统声音，还不能只听一个应用；在 Wayland 上，框选屏幕前桌面会问一次是否允许截图。
 
 也可以在终端里安装：脚本会下载最新版本，校验无误后安装。在 Mac 上装到「应用程序」，在 Linux 上装到 `~/.local/tomoru.app`。这样装，打开时不用再点「仍要打开」或「仍要运行」。
 

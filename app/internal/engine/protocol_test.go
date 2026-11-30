@@ -51,6 +51,9 @@ func TestSharedProtocolFixtures(t *testing.T) {
 	if a := fixture.Events[19]; a.Type != EventAccess || a.State != AccessRelogin {
 		t.Fatal("relogin access changed")
 	}
+	if p := fixture.Events[20]; p.Type != EventPointer || p.X != -1280 || p.Y != 900 {
+		t.Fatal("pointer event changed")
+	}
 }
 
 func TestEngineChild(t *testing.T) {

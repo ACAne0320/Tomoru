@@ -87,13 +87,13 @@ func (g *Guide) selection(c *ui.Context) {
 		case setUp:
 			detail = locales.SelectionExtension()
 		case access == core.PermissionRelogin:
-			detail = locales.SelectionRelogin()
+			detail = locales.ExtensionRelogin()
 		}
 		check(c, access == core.PermissionGranted, access == core.PermissionUnchecked, refused, locales.GuideSelectionOn(), detail)
 		if denied && kit.Button(c, kit.Plain, kit.Small, nil, locales.OpenSystemSettings()).AlignSelf(ui.Start).Margin(0, 0, 0, kit.Space(7)).Clicked() {
 			g.nav.GuideAccessibility()
 		}
-		if setUp && kit.Button(c, kit.Plain, kit.Small, nil, locales.SelectionExtensionInstall()).AlignSelf(ui.Start).Margin(0, 0, 0, kit.Space(7)).Clicked() {
+		if setUp && kit.Button(c, kit.Plain, kit.Small, nil, locales.ExtensionInstall()).AlignSelf(ui.Start).Margin(0, 0, 0, kit.Space(7)).Clicked() {
 			k.RequestSelectionAccess()
 		}
 	})

@@ -10,5 +10,7 @@ int tc_gnome_extension_enabled(const char *uuid);
 int tc_gnome_enable(const char *uuid, char *why, int n);
 int tc_gnome_start(char *why, int n);
 void tc_gnome_stop(void);
+int tc_gnome_follow(char *why, int n);
+void tc_gnome_unfollow(void);
 
 #endif

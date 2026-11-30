@@ -29,9 +29,15 @@ type metadata struct {
 	Version float64 `json:"version"`
 }
 
+const (
+	SelectionSince = 1
+	PointerSince   = 2
+)
+
 var watching struct {
 	found     func(text string, at image.Point)
 	dismissed func(at image.Point)
+	moved     func(at image.Point)
 	ended     string
 }
 
@@ -91,11 +97,27 @@ func install(uuid string) error {
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(filepath.Join(dir, path), b, 0o644)
+		return replace(filepath.Join(dir, path), b)
 	})
 }
 
-func Access(request bool) (shared.Access, error) {
+func replace(name string, b []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(name), "."+filepath.Base(name)+"-*")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	err = errors.Join(err, f.Chmod(0o644), f.Close())
+	if err == nil {
+		err = os.Rename(f.Name(), name)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
+	return err
+}
+
+func Access(request bool, since float64) (shared.Access, error) {
 	var why [256]C.char
 	fail := func() (shared.Access, error) { return shared.AccessDenied, errors.New(C.GoString(&why[0])) }
 	if C.tc_gnome_extensions_allowed(&why[0], C.int(len(why))) == 0 {
@@ -104,6 +126,9 @@ func Access(request bool) (shared.Access, error) {
 	ours := bundled()
 	uuid := C.CString(ours.UUID)
 	defer C.free(unsafe.Pointer(uuid))
+	if old, err := installed(ours.UUID); err == nil && old.Version < ours.Version && C.tc_gnome_extension_enabled(uuid) != 0 {
+		request = true
+	}
 	if request {
 		if err := install(ours.UUID); err != nil {
 			return shared.AccessDenied, fmt.Errorf("installing the GNOME Shell extension: %w", err)
@@ -120,7 +145,7 @@ func Access(request bool) (shared.Access, error) {
 	loaded := float64(version) == ours.Version
 	onDisk, _ := installed(ours.UUID)
 	switch {
-	case loaded && state == C.TC_EXTENSION_ACTIVE:
+	case state == C.TC_EXTENSION_ACTIVE && float64(version) >= since:
 		return shared.AccessGranted, nil
 	case loaded && (state == C.TC_EXTENSION_ERROR || state == C.TC_EXTENSION_OUT_OF_DATE):
 		return shared.AccessDenied, fmt.Errorf("GNOME Shell can't run Tomoru's extension: %s", C.GoString(&why[0]))
@@ -130,11 +155,10 @@ func Access(request bool) (shared.Access, error) {
 	return shared.AccessUnknown, nil
 }
 
-func Watch(found func(text string, at image.Point), dismissed func(at image.Point)) error {
+func serve(start func(why *C.char, n C.int) C.int) error {
 	runtime.LockOSThread()
-	watching.found, watching.dismissed = found, dismissed
 	var why [256]C.char
-	if C.tc_gnome_start(&why[0], C.int(len(why))) == 0 {
+	if start(&why[0], C.int(len(why))) == 0 {
 		return fmt.Errorf("%w: %s", shared.ErrNoAccess, C.GoString(&why[0]))
 	}
 	for watching.ended == "" {
@@ -143,7 +167,19 @@ func Watch(found func(text string, at image.Point), dismissed func(at image.Poin
 	return fmt.Errorf("%w: %s", shared.ErrNoAccess, watching.ended)
 }
 
+func Watch(found func(text string, at image.Point), dismissed func(at image.Point)) error {
+	watching.found, watching.dismissed = found, dismissed
+	return serve(func(why *C.char, n C.int) C.int { return C.tc_gnome_start(why, n) })
+}
+
 func Stop() { C.tc_gnome_stop() }
+
+func Follow(moved func(at image.Point)) error {
+	watching.moved = moved
+	return serve(func(why *C.char, n C.int) C.int { return C.tc_gnome_follow(why, n) })
+}
+
+func Unfollow() { C.tc_gnome_unfollow() }
 
 //export tomoruGnomeFound
 func tomoruGnomeFound(text *C.char, x, y C.int) {
@@ -152,6 +188,9 @@ func tomoruGnomeFound(text *C.char, x, y C.int) {
 
 //export tomoruGnomeDismissed
 func tomoruGnomeDismissed(x, y C.int) { watching.dismissed(image.Pt(int(x), int(y))) }
+
+//export tomoruGnomeMoved
+func tomoruGnomeMoved(x, y C.int) { watching.moved(image.Pt(int(x), int(y))) }
 
 //export tomoruGnomeEnded
 func tomoruGnomeEnded(why *C.char) {

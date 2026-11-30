@@ -14,8 +14,10 @@ already say the rest.
 
 ## Decision
 
-1. `Prefs.GuideStep` (`app/internal/prefs/prefs.go`) keeps the first-run guide's page, to come back
-   to: System Settings quits the app to grant it a permission.
+1. `Prefs.GuidePage` (`app/internal/prefs/prefs.go`) keeps the first-run guide's page, to come back
+   to: System Settings quits the app to grant it a permission, and GNOME needs a new login to load
+   Tomoru's extension. It keeps the page's name, not its place, so a page added later doesn't move a
+   returning user; places saved before (`GuideStep`) map through the order they had.
 2. `atomicfile.Write` (`app/internal/atomicfile/atomicfile.go`) creates no directory: the caller
    owns the parent, and a missing one is reported, not hidden.
 3. `File.And` (`app/internal/applog/applog.go`) writes to the log and to the console, and reports

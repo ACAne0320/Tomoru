@@ -157,13 +157,13 @@ func (s *Settings) selections(c *ui.Context) {
 		}
 		if on && !core.AsksAccess() && k.SelectionAccess == core.PermissionUnknown {
 			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionExtension(), func() {
-				if kit.Button(c, kit.Plain, kit.Small, nil, locales.SelectionExtensionInstall()).Clicked() {
+				if kit.Button(c, kit.Plain, kit.Small, nil, locales.ExtensionInstall()).Clicked() {
 					k.RequestSelectionAccess()
 				}
 			})
 		}
 		if on && k.SelectionAccess == core.PermissionRelogin {
-			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionRelogin(), nil)
+			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.ExtensionRelogin(), nil)
 		}
 	})
 }

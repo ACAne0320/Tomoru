@@ -80,7 +80,7 @@ const ScreenPrimary = ""
 
 type Prefs struct {
 	Onboarded          bool
-	GuideStep          int
+	GuidePage          string
 	Src, Tgt           string
 	Source             string
 	SourceName         string
@@ -153,8 +153,11 @@ type Service struct {
 	Key   bool
 }
 
+var numberedGuidePages = []string{"welcome", "permission", "recognition", "translation", "try", "shortcuts", "picture", "ready"}
+
 type legacy struct {
-	ASRCloud *struct {
+	GuideStep int
+	ASRCloud  *struct {
 		Host  string
 		Model string
 		Key   bool
@@ -163,6 +166,9 @@ type legacy struct {
 }
 
 func (p *Prefs) migrate(old legacy) {
+	if p.GuidePage == "" && old.GuideStep > 0 && old.GuideStep < len(numberedGuidePages) {
+		p.GuidePage = numberedGuidePages[old.GuideStep]
+	}
 	if a := old.ASRCloud; a != nil {
 		if _, ok := p.API("qwen-cloud"); !ok && (a.Key || a.Host != "" || a.Model != "") {
 			p.ASRAPIs = append(p.ASRAPIs, Service{ID: "qwen-cloud", URL: a.Host, Model: a.Model, Key: a.Key})

@@ -3,7 +3,10 @@ package guide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -44,15 +47,15 @@ func TestSteps(t *testing.T) {
 		{stepSelection, locales.GuideSelectionIntro(), locales.Skip()},
 		{stepReady, shared.MacOr(locales.GuideReadyMenuBar(), locales.GuideReadyTray()), locales.Done()},
 	} {
-		if skipped(step.step) {
+		if g.skipped(step.step) {
 			continue
 		}
 		i := step.step
 		if !tt.HasText(step.want) {
 			t.Fatalf("step %d: no %q in %q", i, step.want, tt.Texts())
 		}
-		if k.Prefs.GuideStep != i {
-			t.Errorf("step %d kept as %d", i, k.Prefs.GuideStep)
+		if stepOf(k.Prefs.GuidePage) != i {
+			t.Errorf("step %d kept as %q", i, k.Prefs.GuidePage)
 		}
 		if err := tt.Click(step.next); err != nil {
 			t.Fatal(err)
@@ -97,7 +100,7 @@ func TestTry(t *testing.T) {
 
 func TestShortcuts(t *testing.T) {
 	k := coretest.New()
-	k.Prefs.GuideStep = stepShortcuts
+	k.Prefs.GuidePage = stepPages[stepShortcuts]
 	nav := &coretest.Nav{}
 	g := New(k, nav)
 	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
@@ -137,7 +140,7 @@ func TestSelect(t *testing.T) {
 			return nil, image.Rectangle{}, context.Canceled
 		}
 	})
-	k.Prefs.GuideStep = stepPicture
+	k.Prefs.GuidePage = stepPages[stepPicture]
 	k.Screen = "unknown"
 	g := New(k, &coretest.Nav{})
 	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
@@ -188,7 +191,7 @@ func TestSelectionExtension(t *testing.T) {
 		ran = coretest.Engine(d, map[string]string{"selection-access": "unknown", "request-selection-access": "relogin"})
 		d.Post = func(fn func()) { posted <- fn }
 	})
-	k.Prefs.GuideStep, k.Prefs.SelectionTranslate = stepSelection, true
+	k.Prefs.GuidePage, k.Prefs.SelectionTranslate = stepPages[stepSelection], true
 	tt := ui.NewTester(New(k, &coretest.Nav{}).View, ContentWidth, ContentHeight)
 	answer := func(cmd string) {
 		t.Helper()
@@ -215,18 +218,18 @@ func TestSelectionExtension(t *testing.T) {
 	if !tt.HasText(locales.SelectionExtension()) {
 		t.Fatalf("not set up: %q", tt.Texts())
 	}
-	if err := tt.Click(locales.SelectionExtensionInstall()); err != nil {
+	if err := tt.Click(locales.ExtensionInstall()); err != nil {
 		t.Fatal(err)
 	}
 	answer("request-selection-access")
-	if !tt.HasText(locales.SelectionRelogin()) || tt.HasText(locales.SelectionExtensionInstall()) {
+	if !tt.HasText(locales.ExtensionRelogin()) || tt.HasText(locales.ExtensionInstall()) {
 		t.Errorf("installed: %q", tt.Texts())
 	}
 }
 
 func TestSelectionStep(t *testing.T) {
 	k := coretest.New()
-	k.Prefs.GuideStep = stepSelection
+	k.Prefs.GuidePage = stepPages[stepSelection]
 	nav := &coretest.Nav{}
 	g := New(k, nav)
 	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
@@ -249,14 +252,14 @@ func TestSelectionStep(t *testing.T) {
 	if !tt.HasText(locales.GuideSelectionTry()) || tt.HasText(locales.OpenSystemSettings()) {
 		t.Errorf("granted: %q", tt.Texts())
 	}
-	if err := tt.Click(locales.Continue()); err != nil || k.Prefs.GuideStep != stepReady {
-		t.Errorf("continue: %v, step %d", err, k.Prefs.GuideStep)
+	if err := tt.Click(locales.Continue()); err != nil || k.Prefs.GuidePage != stepPages[stepReady] {
+		t.Errorf("continue: %v, step %q", err, k.Prefs.GuidePage)
 	}
 }
 
 func TestSelectionSample(t *testing.T) {
 	k := coretest.New()
-	k.Prefs.GuideStep, k.Prefs.Src = stepSelection, "ja"
+	k.Prefs.GuidePage, k.Prefs.Src = stepPages[stepSelection], "ja"
 	g := New(k, &coretest.Nav{})
 	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
 	tt.Advance(time.Second)
@@ -299,7 +302,7 @@ func TestAnsweredFocus(t *testing.T) {
 		t.Skip("the system asks no permission")
 	}
 	k := coretest.New()
-	k.Prefs.GuideStep = stepPermission
+	k.Prefs.GuidePage = stepPages[stepPermission]
 	nav := &coretest.Nav{}
 	g := New(k, nav)
 	k.Asking, k.Access = true, "unknown"
@@ -508,6 +511,122 @@ func TestHyMTRow(t *testing.T) {
 	for _, s := range tt.Texts() {
 		if strings.Contains(s, "Hy-MT Hy-MT") || strings.Contains(s, "· ·") || strings.Contains(s, "·  ·") {
 			t.Errorf("%q", s)
+		}
+	}
+}
+
+func TestExtensionStep(t *testing.T) {
+	var ran <-chan string
+	posted := make(chan func(), 16)
+	k := coretest.NewWith(func(d *core.Deps) {
+		ran = coretest.Engine(d, map[string]string{"pointer-access": "unknown", "request-pointer-access": "relogin"})
+		d.Post = func(fn func()) { posted <- fn }
+	})
+	answer := func(cmd string) {
+		t.Helper()
+		for deadline := time.After(2 * time.Second); ; {
+			select {
+			case got := <-ran:
+				if got != cmd {
+					continue
+				}
+				select {
+				case fn := <-posted:
+					fn()
+				case <-deadline:
+					t.Fatalf("no answer to %s", cmd)
+				}
+				return
+			case <-deadline:
+				t.Fatalf("did not run %s", cmd)
+			}
+		}
+	}
+	k.Prefs.GuidePage = stepPages[stepExtension]
+	if g := New(k, &coretest.Nav{}); g.Step != stepExtension+1 {
+		t.Fatalf("showed step %d with nothing to set up", g.Step)
+	}
+	k.FollowPointer()
+	answer("pointer-access")
+	g := New(k, &coretest.Nav{})
+	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
+	if !tt.HasText(locales.GuideExtensionIntro()) || !tt.HasText(locales.Skip()) || tt.HasText(locales.Continue()) {
+		t.Fatalf("not set up: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.ExtensionInstall()); err != nil {
+		t.Fatal(err)
+	}
+	answer("request-pointer-access")
+	tt.Frame()
+	if !tt.HasText(locales.ExtensionRelogin()) || tt.HasText(locales.ExtensionInstall()) {
+		t.Fatalf("installed: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.Continue()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if g.Step != stepRecognition || k.Prefs.GuidePage != stepPages[stepRecognition] {
+		t.Errorf("went to %d, kept %q", g.Step, k.Prefs.GuidePage)
+	}
+}
+
+func TestExtensionStepWaitsForCheck(t *testing.T) {
+	for state, want := range map[string]int{"granted": stepRecognition, "relogin": stepExtension} {
+		posted := make(chan func(), 16)
+		k := coretest.NewWith(func(d *core.Deps) {
+			coretest.Engine(d, map[string]string{"pointer-access": state})
+			d.Post = func(fn func()) { posted <- fn }
+		})
+		k.Prefs.GuidePage = stepPages[stepExtension]
+		k.FollowPointer()
+		g := New(k, &coretest.Nav{})
+		if g.Step != stepExtension {
+			t.Fatalf("%s: skipped to %d before the check answered", state, g.Step)
+		}
+		tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
+		select {
+		case fn := <-posted:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatalf("%s: no answer", state)
+		}
+		tt.Frame()
+		tt.Frame()
+		if g.Step != want {
+			t.Errorf("%s: at %d, want %d", state, g.Step, want)
+		}
+	}
+}
+
+func TestExtensionStepNotSkippedWhileChecking(t *testing.T) {
+	posted := make(chan func(), 16)
+	k := coretest.NewWith(func(d *core.Deps) {
+		coretest.Engine(d, map[string]string{"pointer-access": "granted"})
+		d.Post = func(fn func()) { posted <- fn }
+	})
+	k.FollowPointer()
+	g := New(k, &coretest.Nav{})
+	if next := g.after(stepPermission, 1); next != stepExtension {
+		t.Fatalf("skipped to %d before the check answered", next)
+	}
+	select {
+	case fn := <-posted:
+		fn()
+	case <-time.After(2 * time.Second):
+		t.Fatal("no answer")
+	}
+	if next := g.after(stepPermission, 1); next != stepRecognition {
+		t.Fatalf("went to %d with nothing to set up", next)
+	}
+}
+
+func TestNumberedGuideSteps(t *testing.T) {
+	for i, want := range []int{stepWelcome, stepPermission, stepRecognition, stepTranslation, stepTry, stepShortcuts, stepPicture, stepReady} {
+		path := filepath.Join(t.TempDir(), "settings.json")
+		os.WriteFile(path, fmt.Appendf(nil, `{"GuideStep": %d}`, i), 0o644)
+		p, err := prefs.Load(path, "en")
+		if err != nil || stepOf(p.GuidePage) != want {
+			t.Errorf("step %d came back as %q (%d), want %d: %v", i, p.GuidePage, stepOf(p.GuidePage), want, err)
 		}
 	}
 }
