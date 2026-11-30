@@ -72,6 +72,7 @@
 43. `foot`（`panel/panel.go`）把“退出”放在面板底栏，离顶栏的“暂停”远，免得误退出。
 44. `CloudName`（`shared/names.go`）是 “Index-Translate 35B”，和本地模型一样按大小命名，不写“云端”：它免费、默认，而且只在云端。它的其他大小会写云端（`locales.EngineCloudSize`），因为本地模型也有这些大小。
 45. `SourceMenu`（`shared/status.go`）是原生菜单，和 macOS 的弹出按钮一样：不会被窗口截断，应用多时可以滚动。
+46. 在 Linux 上，图片卡片、它的大图和划词翻译窗口是 `Transparent` 的，`PanelPaper`（`shared/panel.go`）在透明的底上画圆角纸面：MyGo 在 macOS 和 Windows 11 上会把窗口切成圆角，在 Linux 上不会（#196，egoist/mygo#2605）；这些窗口在 Linux 上没有阴影。
 
 ## 影响与取舍
 
