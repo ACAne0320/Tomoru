@@ -178,16 +178,24 @@ static char *receive(struct wl_proxy *offer) {
 	GString *text = g_string_new(NULL);
 	gint64 until = g_get_monotonic_time() + ANSWER_MS * G_TIME_SPAN_MILLISECOND;
 	char buf[4096];
+	ssize_t got = -1;
 	for (;;) {
 		int left = (int)((until - g_get_monotonic_time()) / G_TIME_SPAN_MILLISECOND);
 		struct pollfd p = {fds[0], POLLIN, 0};
-		if (left <= 0 || poll(&p, 1, left) <= 0) break;
-		ssize_t got = read(fds[0], buf, sizeof buf);
-		if (got <= 0 || text->len + got > MOST_TEXT) break;
+		if (left <= 0 || poll(&p, 1, left) <= 0) {
+			got = -1;
+			break;
+		}
+		got = read(fds[0], buf, sizeof buf);
+		if (got <= 0) break;
+		if (text->len + got > MOST_TEXT) {
+			got = -1;
+			break;
+		}
 		g_string_append_len(text, buf, got);
 	}
 	close(fds[0]);
-	if (text->len == 0 || !g_utf8_validate(text->str, text->len, NULL)) {
+	if (got != 0 || text->len == 0 || !g_utf8_validate(text->str, text->len, NULL)) {
 		g_string_free(text, TRUE);
 		return NULL;
 	}

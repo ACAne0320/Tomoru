@@ -123,7 +123,7 @@ static char *converted(XSelectionEvent *e) {
 	if (XGetWindowProperty(x.d, x.win, x.into, 0, MOST_LONGS, True, AnyPropertyType, &type, &format, &count, &after, &data) != Success)
 		return NULL;
 	char *text = NULL;
-	if (type == x.utf8 && format == 8 && count > 0 && g_utf8_validate((char *)data, (gssize)count, NULL))
+	if (type == x.utf8 && format == 8 && count > 0 && after == 0 && g_utf8_validate((char *)data, (gssize)count, NULL))
 		text = g_strndup((char *)data, count);
 	if (data) XFree(data);
 	return text;
