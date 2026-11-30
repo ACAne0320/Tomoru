@@ -28,6 +28,7 @@ tomoru-engine request-screen-access                  让系统向用户申请这
 tomoru-engine apps                                   可以单独收听的应用
 tomoru-engine select --out <png>                     让用户框选屏幕的一部分
 tomoru-engine selection-access                       引擎能否读取选中的文字（辅助功能）？
+tomoru-engine request-selection-access               装好读取它需要的东西（GNOME 的 Shell 扩展）
 tomoru-engine watch-selection                        发送用户选中的文字，直到 stdin 关闭
 ```
 
@@ -134,8 +135,8 @@ tomoru-engine watch-selection                        发送用户选中的文字
 - `apps` 对每个可以单独收听声音的应用发一个 `app` 对象：在程序坞里有图标的运行中应用（Windows 上是在任务栏上有窗口的），以及任何正在播放声音的应用（`playing`），正在播放的排在前面。然后退出。
 - Windows 收听播放的声音和截屏都不需要权限：几个权限命令都回答 `granted`。
 - `select` 让用户框选屏幕的一部分，写成 PNG 存到 `--out`，发送它的位置，以 0 退出：`{"type":"area","x":1298,"y":654,"width":328,"height":106}`，单位是 app 摆放窗口用的屏幕点（DIP），从主显示器左上角算起，所以 `x` 和 `y` 可以是负数。Windows 上引擎按 MyGo 的方式换算像素：每块显示器从它左上角的像素乘以 96 再除以所有显示器里最小的 DPI 开始，往后按它自己的 DPI 算。像素乘以缩放比例的写法在旁边有另一种缩放的显示器时会有歧义。app 把译文显示在它旁边。按 Esc 取消：什么都不写，也不发。Windows 上引擎在所有屏幕上方显示各屏幕变暗的画面，用户在上面拖动（右键也能取消），结束时让 app 拿到键盘。macOS 上它运行系统的 `screencapture -i`，后者不告诉选区在哪：引擎在它运行时看鼠标左键和指针。单击（按空格之后，在那里是选一个窗口）不发送位置：译文显示在菜单栏图标下。app 用 SIGTERM 结束框选（Windows 上直接结束引擎进程）：引擎结束它运行的程序后退出。
-- `selection-access` 用一个 `access` 对象回答能否读取其他 app 选中的文字：macOS 上是辅助功能权限，由用户在系统设置里打开（app 引导用户过去）；Windows 上总是 `granted`。Linux 引擎读不了选区：以 `internal` 失败。
-- `watch-selection` 一直运行到 stdin 关闭，然后以 0 退出。用户拖动或双击后松开左键时，它在引擎里读一次选中的文字（macOS：松开位置下面那个 app 的 AX `AXSelectedText`，或网页视图用的文本标记范围，这样在不拿焦点的窗口里拖动不会读到旧的选区；Windows：焦点元素的 UI Automation `TextPattern`），连同松开的位置一起发送，单位和 `area` 一样是点：`{"type":"selection","text":"チャプター7のボス戦","x":1280,"y":720}`。第一次什么都没读到时再读一次（刚变成活动的 app 常常回答得晚）；没有文字、是密码框、app 什么都不暴露，或者文字和这次点击第一次按下前选中的一样（比如拖动窗口标题栏）时不发送。它从不复制，也不碰剪贴板。任何按键按下和滚轮都会发送 `{"type":"dismiss","x":-1920,"y":40}`。没有权限时以 `no-permission` 失败。
+- `selection-access` 用一个 `access` 对象回答能否读取其他 app 选中的文字：macOS 上是辅助功能权限，由用户在系统设置里打开（app 引导用户过去）；Windows 上总是 `granted`。Linux 上读 PRIMARY 选区：X11 下回答 `granted`；Wayland 下，桌面共享选区（`ext_data_control_manager_v1`）并能告诉指针位置（KWin 脚本）时回答 `granted`；GNOME 上通过 Tomoru 的 Shell 扩展读取（见下）；别处回答 `denied`，原因写在日志里。GNOME 上，引擎自带的扩展在运行时回答 `granted`；还没装或被关掉时回答 `unknown`；装好了但 GNOME Shell 要到下次登录才加载时回答 `relogin`；用户扩展被关掉或 Shell 运行不了它时回答 `denied`。`request-selection-access` 先安装扩展（装进 `$XDG_DATA_HOME/gnome-shell/extensions`）并打开它，再同样回答；别处它和 `selection-access` 一样回答。
+- `watch-selection` 一直运行到 stdin 关闭，然后以 0 退出。用户拖动或双击后松开左键时，它在引擎里读一次选中的文字（macOS：松开位置下面那个 app 的 AX `AXSelectedText`，或网页视图用的文本标记范围，这样在不拿焦点的窗口里拖动不会读到旧的选区；Windows：焦点元素的 UI Automation `TextPattern`），连同松开的位置一起发送，单位和 `area` 一样是点：`{"type":"selection","text":"チャプター7のボス戦","x":1280,"y":720}`。第一次什么都没读到时再读一次（刚变成活动的 app 常常回答得晚）；没有文字、是密码框、app 什么都不暴露，或者文字和这次点击第一次按下前选中的一样（比如拖动窗口标题栏）时不发送。它从不复制，也不碰剪贴板。任何按键按下和滚轮都会发送 `{"type":"dismiss","x":-1920,"y":40}`。没有权限时以 `no-permission` 失败。Linux 上它读 PRIMARY，从不读剪贴板。X11 下和 Windows 一样，靠 XInput 2 的原始按键事件和指针位置，再除以桌面的缩放比例。Wayland 下它看不到按键：PRIMARY 300 ms 不再变化时发送文字，位置是 KWin 报告的指针；PRIMARY 变化或清空、或不属于父进程（app）的窗口变成活动时发送 `dismiss`。GNOME 上由扩展在 GNOME Shell 里做同样的事，并等左键松开；按钮显示期间，任何鼠标键按下也会发送 `dismiss`。它通过 D-Bus 只发给这个引擎，没有引擎在监听时什么都不读。扩展停止时，`watch-selection` 以 `no-permission` 失败。只由 `•` 或 `●` 组成的文字是密码框，会跳过；Chromium 会把密码框的明文放进 PRIMARY，所以那里跳不过。
 
 ## app → 引擎
 

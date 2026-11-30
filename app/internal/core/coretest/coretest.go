@@ -42,6 +42,21 @@ func NewWith(edit func(*core.Deps)) *core.Core {
 	return k
 }
 
+func Engine(d *core.Deps, access map[string]string) <-chan string {
+	ran := make(chan string, 16)
+	d.RunEngine = func(_ context.Context, _ string, args ...string) ([]engine.Event, error) {
+		select {
+		case ran <- args[0]:
+		default:
+		}
+		if state, ok := access[args[0]]; ok {
+			return []engine.Event{{Type: engine.EventAccess, State: engine.State(state)}}, nil
+		}
+		return nil, nil
+	}
+	return ran
+}
+
 type Secrets map[string][]byte
 
 func (s Secrets) Get(k string) ([]byte, error) {

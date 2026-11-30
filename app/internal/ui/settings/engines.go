@@ -130,9 +130,6 @@ func (s *Settings) pictures(c *ui.Context) {
 }
 
 func (s *Settings) selections(c *ui.Context) {
-	if !core.ReadsSelections() {
-		return
-	}
 	k := s.core
 	on := k.Preferences().SelectionTranslate
 	if on {
@@ -154,6 +151,19 @@ func (s *Settings) selections(c *ui.Context) {
 					s.nav.GuideAccessibility()
 				}
 			})
+		}
+		if on && !core.AsksAccess() && k.SelectionAccess == core.PermissionDenied {
+			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionDesktopNo(), nil)
+		}
+		if on && !core.AsksAccess() && k.SelectionAccess == core.PermissionUnknown {
+			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionExtension(), func() {
+				if kit.Button(c, kit.Plain, kit.Small, nil, locales.SelectionExtensionInstall()).Clicked() {
+					k.RequestSelectionAccess()
+				}
+			})
+		}
+		if on && k.SelectionAccess == core.PermissionRelogin {
+			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionRelogin(), nil)
 		}
 	})
 }

@@ -49,6 +49,7 @@ tomoru-engine request-screen-access                  have the system ask the use
 tomoru-engine apps                                   the apps that can be heard on their own
 tomoru-engine select --out <png>                     have the user select a part of the screen
 tomoru-engine selection-access                       may the engine read selected text (Accessibility)?
+tomoru-engine request-selection-access               set up what reading it needs (GNOME's Shell extension)
 tomoru-engine watch-selection                        send the text the user selects until stdin closes
 ```
 
@@ -214,8 +215,15 @@ whether to start again.
   selection with SIGTERM (on Windows it kills the engine): the engine ends what it runs and exits.
 - `selection-access` answers with one `access` object for reading other apps' selected text: on
   macOS the Accessibility permission, which the user turns on in System Settings (the app guides
-  them there); on Windows always `granted`. The Linux engine can't read selections: it fails with
-  `internal`.
+  them there); on Windows always `granted`. On Linux it reads the PRIMARY selection: `granted` under
+  X11, and under Wayland where the desktop shares it (`ext_data_control_manager_v1`) and tells
+  where the pointer is (KWin's scripting); on GNOME, through Tomoru's Shell extension (below);
+  elsewhere `denied`, with the reason in the log. On GNOME it answers `granted` while the extension
+  this engine carries runs, `unknown` before it is installed or while it is turned off, `relogin`
+  once it is installed but GNOME Shell will load it only at the next login, and `denied` when user
+  extensions are off or the Shell can't run it. `request-selection-access` answers the same way
+  after installing it (in `$XDG_DATA_HOME/gnome-shell/extensions`) and turning it on; elsewhere it
+  answers as `selection-access`.
 - `watch-selection` runs until stdin closes, then exits with 0. Each time the user releases the left
   button after a drag or a double click, it reads the selected text once, in the engine (macOS: AX
   `AXSelectedText`, or the text marker range web views use, of the app under the point where the
@@ -227,6 +235,16 @@ whether to start again.
   text is what was selected before the first press of the click (a window dragged by its title bar). It
   never copies or touches the clipboard. Any button going down, and the wheel, send
   `{"type":"dismiss","x":-1920,"y":40}`. Without the permission it fails with `no-permission`.
+  On Linux it reads PRIMARY, never the clipboard. Under X11 it works as on Windows, from XInput 2's
+  raw button events and the pointer, divided by the desktop's scale. Under Wayland it sees no
+  button: it sends the text once PRIMARY has stopped changing for 300 ms, at the pointer KWin
+  reports, and sends `dismiss` when PRIMARY changes or empties, or a window that isn't the app's
+  (its parent process's) becomes active. On GNOME the extension does the same inside GNOME Shell
+  and waits for the left button to go up; while the button shows it also sends `dismiss` when any
+  mouse button goes down. It sends to the engine alone, over D-Bus, and reads nothing while no
+  engine watches. When the extension stops, `watch-selection` fails with `no-permission`.
+  Text made only of `•` or `●` is a password field and is skipped; Chromium puts a password field's
+  plain text into PRIMARY, so there it is not.
 
 ## App → engine
 

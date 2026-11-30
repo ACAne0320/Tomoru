@@ -51,6 +51,7 @@ const (
 	AccessGranted    State = "granted"
 	AccessDenied     State = "denied"
 	AccessUnknown    State = "unknown"
+	AccessRelogin    State = "relogin"
 )
 
 type Event struct {

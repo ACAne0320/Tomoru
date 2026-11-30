@@ -19,6 +19,7 @@ must be resolved before publishing the affected binary.
 | FluidInference Core ML conversion | `b419383c55c110e2c9271fa6ee0ea83d03c70d96` | Exact model card carrying its MIT declaration and attribution |
 | llama.cpp / ggml | `b11960` (v0.8.0) and platform archive hashes | MIT and identified vendored component notices; upstream binary provenance review remains necessary |
 | LLVM OpenMP (Windows) | 20.1.8, `libomp.dll` in llama.cpp's Windows archive | Apache-2.0 with LLVM exception |
+| ext-data-control (Linux) | wayland-protocols 1.45, the interface tables in the Linux engine | The protocol's HPND-style copyright notice |
 
 The notice set is copied into both platforms' `licenses/` directories. It can
 include optional upstream features not used by Tomoru. macOS system frameworks

@@ -67,7 +67,7 @@ scripts/test.sh --race      # 开启 Go 的 race detector
 
 | | 部分 | 运行内容 |
 |---|---|---|
-| `check.sh` | `go` | 许可证清单、`gofmt`；app 针对 macOS、Windows 和 Linux、各引擎针对本平台和 Windows（Linux 引擎只在 Linux 上，需要 `apt install libpulse-dev libgtk-3-dev`）的 `go vet`、`.golangci.yml` 里的 linter 和没有调用方的函数（`deadcode`）（需要 mingw-w64：`brew install mingw-w64`，`apt install gcc-mingw-w64-x86-64`）；以及 app 的分层、平台和设计规则；还有不加新注释，每个文件的注释行数不超过 `app/comments.txt` 里的数（`app/comments_test.go`；在 `app/` 里运行 `go test -count=1 comments_test.go -update-comments` 调低）。linter 的版本写在脚本里，第一次运行时构建到 `~/.cache/tomoru-tools` |
+| `check.sh` | `go` | 许可证清单、`gofmt`；app 针对 macOS、Windows 和 Linux、各引擎针对本平台和 Windows（Linux 引擎只在 Linux 上，需要 `apt install libpulse-dev libgtk-3-dev`）的 `go vet`、`.golangci.yml` 里的 linter 和没有调用方的函数（`deadcode`；`//export` 列出的函数由 C 调用，算有调用方）（需要 mingw-w64：`brew install mingw-w64`，`apt install gcc-mingw-w64-x86-64`）；以及 app 的分层、平台和设计规则；还有不加新注释，每个文件的注释行数不超过 `app/comments.txt` 里的数（`app/comments_test.go`；在 `app/` 里运行 `go test -count=1 comments_test.go -update-comments` 调低）。linter 的版本写在脚本里，第一次运行时构建到 `~/.cache/tomoru-tools` |
 | | `swift` | Swift 引擎的类型检查，警告视为错误 |
 | `test.sh` | `go` | `app`、`engine/asr`、`engine/shared` 和 `engine/windows/display` 的测试，含 benchmark，不含 UI 和 `core/coretest` 桌面适配器 |
 | | `ui` | app 的 UI 测试 |

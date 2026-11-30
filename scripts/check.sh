@@ -44,6 +44,9 @@ analyze() {
     has_program || return 0
     unreachable=$("$deadcode" ./...)
     unreachable=$(echo "$unreachable" | grep -v "$test_adapters" || true)
+    for exported in $(grep -rhoE '^//export [A-Za-z0-9_]+' --include='*.go' . | cut -d' ' -f2); do
+        unreachable=$(echo "$unreachable" | grep -v "unreachable func: $exported\$" || true)
+    done
     if [ -n "$unreachable" ]; then
         echo "Nothing reaches these${GOOS:+ on $GOOS}: remove them, or move a test's helper to a _test.go file." >&2
         echo "$unreachable" >&2

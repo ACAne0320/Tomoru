@@ -7859,6 +7859,74 @@ func (msgs Messages) SelectionAccessOff() string {
 	return Catalog.Format(msgs.locale, "selectionAccessOff", nil)
 }
 
+// SelectionDesktopNo says "This desktop doesn't let Tomoru read selected text"
+// in the language the app shows.
+//
+// Under selectionAccess, and in the guide, on Linux desktops that don't let
+// apps read the selection (Wayland desktops other than Plasma and GNOME, or
+// GNOME with user extensions off); there is no button.
+func SelectionDesktopNo() string { return In(i18n.Locale()).SelectionDesktopNo() }
+
+// SelectionDesktopNo says "This desktop doesn't let Tomoru read selected text"
+// in the language of msgs.
+//
+// Under selectionAccess, and in the guide, on Linux desktops that don't let
+// apps read the selection (Wayland desktops other than Plasma and GNOME, or
+// GNOME with user extensions off); there is no button.
+func (msgs Messages) SelectionDesktopNo() string {
+	return Catalog.Format(msgs.locale, "selectionDesktopNo", nil)
+}
+
+// SelectionExtension says "Tomoru reads selected text here through a small GNOME Shell extension"
+// in the language the app shows.
+//
+// Under selectionAccess, and in the guide, on GNOME before Tomoru's Shell
+// extension is installed; the button beside it (selectionExtensionInstall)
+// installs it.
+func SelectionExtension() string { return In(i18n.Locale()).SelectionExtension() }
+
+// SelectionExtension says "Tomoru reads selected text here through a small GNOME Shell extension"
+// in the language of msgs.
+//
+// Under selectionAccess, and in the guide, on GNOME before Tomoru's Shell
+// extension is installed; the button beside it (selectionExtensionInstall)
+// installs it.
+func (msgs Messages) SelectionExtension() string {
+	return Catalog.Format(msgs.locale, "selectionExtension", nil)
+}
+
+// SelectionExtensionInstall says "Install extension"
+// in the language the app shows.
+//
+// Button beside selectionExtension: installs and turns on Tomoru's GNOME
+// Shell extension.
+func SelectionExtensionInstall() string { return In(i18n.Locale()).SelectionExtensionInstall() }
+
+// SelectionExtensionInstall says "Install extension"
+// in the language of msgs.
+//
+// Button beside selectionExtension: installs and turns on Tomoru's GNOME
+// Shell extension.
+func (msgs Messages) SelectionExtensionInstall() string {
+	return Catalog.Format(msgs.locale, "selectionExtensionInstall", nil)
+}
+
+// SelectionRelogin says "Log out and back in to finish installing the extension"
+// in the language the app shows.
+//
+// Under selectionAccess, and in the guide, on GNOME after the extension is
+// installed: GNOME loads it only at the next login.
+func SelectionRelogin() string { return In(i18n.Locale()).SelectionRelogin() }
+
+// SelectionRelogin says "Log out and back in to finish installing the extension"
+// in the language of msgs.
+//
+// Under selectionAccess, and in the guide, on GNOME after the extension is
+// installed: GNOME loads it only at the next login.
+func (msgs Messages) SelectionRelogin() string {
+	return Catalog.Format(msgs.locale, "selectionRelogin", nil)
+}
+
 // GuideSelectionIntro says "Select text in any app and a button shows beside it. Click it to translate; only then does the text go to your transl…"
 // in the language the app shows.
 //

@@ -49,9 +49,9 @@ your screen.
   your own chat API, Tomoru can learn new names from your subtitle history.
 - **Translate text on screen too**: unvoiced game dialogue, signs in a video, stream chat. Press
   `⌥⇧S` (`Alt+Shift+S` on Windows and Linux) and select part of the screen, or take a screenshot first and
-  press the shortcut, and the translation shows up. On macOS and Windows you can also turn on
-  selection translation: select text in a browser, a PDF or a game wiki, and click the button that
-  appears next to it.
+  press the shortcut, and the translation shows up. On macOS, Windows, and Linux with GNOME, KDE
+  Plasma or X11, you can also turn on selection translation: select text in a browser, a PDF or a
+  game wiki, and click the button that appears next to it.
 - In English, Simplified and Traditional Chinese, Japanese and Korean, light and dark.
 
 ## Download
@@ -107,7 +107,10 @@ irm https://github.com/ACAne0320/Tomoru/releases/latest/download/install.ps1 | i
   the cloud unless you choose a local model or your own API.
 - Selection translation is off by default. When it's on, Tomoru reads the selected text on your
   computer only to show the button, and sends it to your translation engine only when you click
-  it. It never copies, and leaves the clipboard alone; password fields are skipped.
+  it. It never copies, and leaves the clipboard alone; password fields are skipped, except in
+  Chromium on Linux, which hands their text to other apps like any selection. On GNOME it needs a
+  small Shell extension, which Tomoru installs when you click to and which reads nothing while
+  Tomoru isn't watching.
 
 ## Making bilingual videos
 

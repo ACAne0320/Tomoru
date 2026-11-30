@@ -1434,9 +1434,6 @@ func TestHyMTNotForPictures(t *testing.T) {
 }
 
 func TestSelectionTranslate(t *testing.T) {
-	if !core.ReadsSelections() {
-		t.Skip("no selection translation on this platform")
-	}
 	k := coretest.New()
 	nav := &coretest.Nav{}
 	s := New(k, nav)
@@ -1459,7 +1456,17 @@ func TestSelectionTranslate(t *testing.T) {
 	}
 	k.SelectionAccess = core.PermissionDenied
 	tt.Frame()
-	if tt.HasText(locales.SelectionAccess()) != core.AsksAccess() || tt.HasText(locales.SelectionAccessOff()) != core.AsksAccess() {
-		t.Errorf("no Accessibility: %q", tt.Texts())
+	if !tt.HasText(locales.SelectionAccess()) || tt.HasText(locales.SelectionAccessOff()) != core.AsksAccess() || tt.HasText(locales.SelectionDesktopNo()) == core.AsksAccess() {
+		t.Errorf("not allowed: %q", tt.Texts())
+	}
+	k.SelectionAccess = core.PermissionUnknown
+	tt.Frame()
+	if tt.HasText(locales.SelectionExtension()) == core.AsksAccess() || tt.HasText(locales.SelectionExtensionInstall()) == core.AsksAccess() {
+		t.Errorf("not set up: %q", tt.Texts())
+	}
+	k.SelectionAccess = core.PermissionRelogin
+	tt.Frame()
+	if !tt.HasText(locales.SelectionRelogin()) || tt.HasText(locales.SelectionExtensionInstall()) {
+		t.Errorf("to log in again: %q", tt.Texts())
 	}
 }

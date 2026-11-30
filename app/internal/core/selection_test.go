@@ -38,9 +38,6 @@ func (a *askedTranslator) Translate(_ context.Context, r translate.Request, _ fu
 }
 
 func selectionCore(t *testing.T) (*Core, *fake, *[]*fakeWatcher, *askedTranslator) {
-	was := readsSelections
-	readsSelections = true
-	t.Cleanup(func() { readsSelections = was })
 	var watchers []*fakeWatcher
 	tr := &askedTranslator{}
 	p := prefs.Default("zh-Hans")
@@ -111,11 +108,32 @@ func TestSelectionWatchLosesAccess(t *testing.T) {
 	c.SetSelectionTranslate(true)
 	f.flush(t, 1)
 	w := (*watchers)[0]
+	f.answers["selection-access"] = []engine.Event{{Type: engine.EventAccess, State: engine.AccessUnknown}}
 	w.err = &engine.Error{Code: "no-permission", Message: "off"}
 	close(w.done)
 	f.flush(t, 1)
 	if c.SelectionAccess != PermissionDenied || c.watcher != nil {
 		t.Fatalf("access %q, watcher %v", c.SelectionAccess, c.watcher)
+	}
+	f.flush(t, 1)
+	if c.SelectionAccess != PermissionUnknown || c.watcher != nil || len(*watchers) != 1 {
+		t.Fatalf("checked again: access %q, %d watchers", c.SelectionAccess, len(*watchers))
+	}
+}
+
+func TestRequestSelectionAccess(t *testing.T) {
+	c, f, watchers, _ := selectionCore(t)
+	f.answers["selection-access"] = []engine.Event{{Type: engine.EventAccess, State: engine.AccessUnknown}}
+	f.answers["request-selection-access"] = []engine.Event{{Type: engine.EventAccess, State: engine.AccessRelogin}}
+	c.SetSelectionTranslate(true)
+	f.flush(t, 1)
+	c.RequestSelectionAccess()
+	f.flush(t, 1)
+	if got := f.ran[len(f.ran)-1]; got != "request-selection-access" {
+		t.Fatalf("ran %v", f.ran)
+	}
+	if c.SelectionAccess != PermissionRelogin || len(*watchers) != 0 {
+		t.Fatalf("access %q, %d watchers", c.SelectionAccess, len(*watchers))
 	}
 }
 

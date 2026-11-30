@@ -67,11 +67,20 @@ func (c *Core) SetSelectionTranslate(on bool) {
 }
 
 func (c *Core) CheckSelectionAccess() {
-	if !c.Prefs.SelectionTranslate || !ReadsSelections() || c.selectionChecking || time.Since(c.selectionChecked) < RefreshEvery {
+	if !c.Prefs.SelectionTranslate || c.selectionChecking || time.Since(c.selectionChecked) < RefreshEvery {
 		return
 	}
 	c.selectionChecked, c.selectionChecking = time.Now(), true
 	c.ask(10*time.Second, func(evs []engine.Event) { c.selectionChecking = false; c.setSelectionAccess(evs) }, "selection-access")
+}
+
+func (c *Core) RequestSelectionAccess() {
+	if c.selectionChecking {
+		return
+	}
+	c.selectionChecking = true
+	c.changed()
+	c.ask(10*time.Second, func(evs []engine.Event) { c.selectionChecking = false; c.setSelectionAccess(evs) }, "request-selection-access")
 }
 
 func (c *Core) setSelectionAccess(evs []engine.Event) {
@@ -84,7 +93,7 @@ func (c *Core) setSelectionAccess(evs []engine.Event) {
 }
 
 func (c *Core) syncSelectionWatch() {
-	want := c.Prefs.SelectionTranslate && ReadsSelections() && c.SelectionAccess == PermissionGranted
+	want := c.Prefs.SelectionTranslate && c.SelectionAccess == PermissionGranted
 	switch {
 	case want && c.watcher == nil:
 		c.startSelectionWatch()
@@ -125,6 +134,8 @@ func (c *Core) startSelectionWatch() {
 			var stopped *engine.Error
 			if err := w.Err(); errors.As(err, &stopped) && stopped.Code == "no-permission" {
 				c.SelectionAccess = PermissionDenied
+				c.selectionChecked = time.Time{}
+				c.CheckSelectionAccess()
 			} else {
 				log.Println("selection: the watcher stopped:", err)
 				c.work.Go(func() {

@@ -11,7 +11,7 @@ Tomoru 的代码采用 GPL-3.0-or-later。第三方组件保留各自的许可�
 
 清单涵盖 Go 运行时、app 的 Go 依赖、MyGo 中源自 Ebitengine 的 shader 代码、Lucide 和 Feather
 图标、sherpa-onnx 及已识别的原生依赖、ONNX Runtime 完整的上游第三方声明、Silero VAD、
-FluidInference 模型声明、llama.cpp 中已识别的内嵌库，以及它在 Windows 上附带的 LLVM OpenMP 运行库。
+FluidInference 模型声明、llama.cpp 中已识别的内嵌库，它在 Windows 上附带的 LLVM OpenMP 运行库，以及 Linux 引擎据以编写接口表的 ext-data-control Wayland 协议。
 部分上游声明可能涵盖当前构建未启用的可选功能。
 
 各平台携带同一套声明，不根据链接器可能保留的对象文件猜测哪些版权信息可以省略。
