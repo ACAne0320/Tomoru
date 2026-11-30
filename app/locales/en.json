@@ -959,6 +959,10 @@
       }
     }
   },
+  "storageTitle": "Storage",
+  "@storageTitle": {
+    "description": "On the Speech & Translation page: the title of the group holding the model folder."
+  },
   "modelsFolder": "Model folder",
   "@modelsFolder": {
     "description": "On the Speech & Translation page: the title of the row saying where the local models are kept."
@@ -2645,11 +2649,11 @@
   },
   "selectionTitle": "Selection translation",
   "@selectionTitle": {
-    "description": "The title of the window that translates selected text, and of the group in Speech & Translation that turns it on."
+    "description": "The title of the window that translates selected text, and of the switch under Translation in Speech & Translation that turns it on."
   },
   "selectionDesc": "Select text in any app and a translate button shows beside it.",
   "@selectionDesc": {
-    "description": "Speech & translation, the Selection Translation group: under the switch that turns it on (off by default)."
+    "description": "Speech & translation, under Translation: under the Selection translation switch, which is off by default."
   },
   "selectionButton": "Translate",
   "@selectionButton": {
@@ -2657,7 +2661,7 @@
   },
   "selectionAccess": "Read selected text",
   "@selectionAccess": {
-    "description": "Speech & translation, the Selection Translation group, macOS: the row asking for Accessibility, which reads selected text."
+    "description": "Speech & translation, under the Selection translation switch, macOS: the row asking for Accessibility, which reads selected text."
   },
   "selectionAccessOff": "Needs Accessibility, which is off",
   "@selectionAccessOff": {

@@ -27,20 +27,24 @@ func (s *Settings) engines(c *ui.Context) {
 	p := kit.Colors(c)
 	ui.Text(c, locales.TabEngines()).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink)
 	s.kind(c, core.ASR)
-	s.kind(c, core.MT)
-	s.pictures(c)
-	s.selections(c)
-	kit.RowsCard(c).Children(func() {
-		kit.SettingRow(c, 0, locales.DraftLabel(), locales.DraftDesc(), func() {
-			draft := k.Preferences().Draft
-			if kit.Switch(c, &draft, locales.DraftLabel()).Changed() {
-				k.UpdatePrefs(func(p *prefs.Prefs) { p.Draft = draft })
-			}
+	ui.Column(c).Gap(kit.GroupGap).Children(func() {
+		s.kind(c, core.MT)
+		kit.RowsCard(c).Children(func() {
+			kit.SettingRow(c, 0, locales.DraftLabel(), locales.DraftDesc(), func() {
+				draft := k.Preferences().Draft
+				if kit.Switch(c, &draft, locales.DraftLabel()).Changed() {
+					k.UpdatePrefs(func(p *prefs.Prefs) { p.Draft = draft })
+				}
+			})
+			s.selections(c)
 		})
-		if dir := k.ModelsDir(); dir != "" {
-			s.modelsFolder(c, dir)
-		}
 	})
+	s.pictures(c)
+	if dir := k.ModelsDir(); dir != "" {
+		kit.Group(c, locales.StorageTitle(), nil, kit.RowsCard, func() {
+			s.modelsFolder(c, dir)
+		})
+	}
 }
 
 type enginesEdit struct {
@@ -136,36 +140,34 @@ func (s *Settings) selections(c *ui.Context) {
 		k.CheckSelectionAccess()
 		c.After(core.RefreshEvery)
 	}
-	kit.Group(c, locales.SelectionTitle(), nil, kit.RowsCard, func() {
-		kit.SettingRow(c, 0, locales.SelectionTitle(), locales.SelectionDesc(), func() {
-			if kit.Switch(c, &on, locales.SelectionTitle()).Changed() {
-				k.SetSelectionTranslate(on)
-				if on && core.AsksAccess() {
-					s.nav.GuideAccessibility()
-				}
+	kit.SettingRow(c, 1, locales.SelectionTitle(), locales.SelectionDesc(), func() {
+		if kit.Switch(c, &on, locales.SelectionTitle()).Changed() {
+			k.SetSelectionTranslate(on)
+			if on && core.AsksAccess() {
+				s.nav.GuideAccessibility()
 			}
-		})
-		if on && core.AsksAccess() && (k.SelectionAccess == core.PermissionDenied || k.SelectionAccess == core.PermissionUnknown) {
-			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionAccessOff(), func() {
-				if kit.Button(c, kit.Plain, kit.Small, nil, locales.OpenSystemSettings()).Clicked() {
-					s.nav.GuideAccessibility()
-				}
-			})
-		}
-		if on && !core.AsksAccess() && k.SelectionAccess == core.PermissionDenied {
-			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionDesktopNo(), nil)
-		}
-		if on && !core.AsksAccess() && k.SelectionAccess == core.PermissionUnknown {
-			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.SelectionExtension(), func() {
-				if kit.Button(c, kit.Plain, kit.Small, nil, locales.ExtensionInstall()).Clicked() {
-					k.RequestSelectionAccess()
-				}
-			})
-		}
-		if on && k.SelectionAccess == core.PermissionRelogin {
-			kit.SettingRow(c, 1, locales.SelectionAccess(), locales.ExtensionRelogin(), nil)
 		}
 	})
+	if on && core.AsksAccess() && (k.SelectionAccess == core.PermissionDenied || k.SelectionAccess == core.PermissionUnknown) {
+		kit.SettingRow(c, 2, locales.SelectionAccess(), locales.SelectionAccessOff(), func() {
+			if kit.Button(c, kit.Plain, kit.Small, nil, locales.OpenSystemSettings()).Clicked() {
+				s.nav.GuideAccessibility()
+			}
+		})
+	}
+	if on && !core.AsksAccess() && k.SelectionAccess == core.PermissionDenied {
+		kit.SettingRow(c, 2, locales.SelectionAccess(), locales.SelectionDesktopNo(), nil)
+	}
+	if on && !core.AsksAccess() && k.SelectionAccess == core.PermissionUnknown {
+		kit.SettingRow(c, 2, locales.SelectionAccess(), locales.SelectionExtension(), func() {
+			if kit.Button(c, kit.Plain, kit.Small, nil, locales.ExtensionInstall()).Clicked() {
+				k.RequestSelectionAccess()
+			}
+		})
+	}
+	if on && k.SelectionAccess == core.PermissionRelogin {
+		kit.SettingRow(c, 2, locales.SelectionAccess(), locales.ExtensionRelogin(), nil)
+	}
 }
 
 func (s *Settings) modelsFolder(c *ui.Context, dir string) {
@@ -186,7 +188,7 @@ func (s *Settings) modelsFolder(c *ui.Context, dir string) {
 		}
 		under = func() { kit.Warning(c, why) }
 	}
-	kit.SettingRowUnder(c, 1, locales.ModelsFolder(), dir, func() {
+	kit.SettingRowUnder(c, 0, locales.ModelsFolder(), dir, func() {
 		if mv.Active {
 			return
 		}
