@@ -222,6 +222,7 @@ var platformFiles = []string{
 	"internal/resource/vulkan_windows.go",
 	"internal/ui/kit/shortcut.go",
 	"internal/ui/overlay/fit_darwin.go",
+	"internal/ui/overlay/fit_linux.go",
 	"internal/ui/overlay/fit_other.go",
 	"internal/ui/overlay/glass_darwin.go",
 	"internal/ui/overlay/glass_other.go",

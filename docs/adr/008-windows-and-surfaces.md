@@ -74,10 +74,10 @@ repeated here.
 ### Overlay
 
 17. `windowOptions` (`overlay/overlay.go`) makes a window that covers the work area plus `below`,
-    and the subtitle block is laid out on that canvas. On macOS, `place` (`overlay/fit.go`) then
-    fits the window to what it draws: the column's width, from the topmost line, notice or toolbar
-    down to the block, its height in 40 pt steps so changing text rarely resizes it. With nothing
-    drawn its opacity is 0. The screenshot picker (⌘⇧5) takes a window wherever it has a layer
+    and the subtitle block is laid out on that canvas. On macOS and Linux, `place` (`overlay/fit.go`)
+    then fits the window to what it draws: the column's width, from the topmost line, notice or
+    toolbar down to the block, its height in 40 pt steps so changing text rarely resizes it. With
+    nothing drawn it stays around the block at opacity 0. The screenshot picker (⌘⇧5) takes a window wherever it has a layer
     under the pointer, transparent or not, and captures all of it; MyGo draws a window into one
     layer, so a window over the whole screen was picked on every click, and gave the whole screen,
     while a window at opacity 0 is passed over (2026-11-23). Hovering stays fitted, as the
@@ -91,7 +91,12 @@ repeated here.
     last one stays in place instead of stretching to it. The window holds still while it has a child window
     (the panel, a tooltip), which AppKit moves with it. It stays within the canvas, so many
     sentences can't make it taller than the screen, as a window sized to its text once did.
-    Windows and Linux keep the whole window: their screenshot tools were not measured.
+    On GNOME, mutter does not focus a new window that a window kept above covers by more than 60%
+    (`window_would_mostly_be_covered_by_always_above_window`, src/core/window.c), whatever its
+    type, and the shell posts "… is ready" instead: a window over the whole work area covered
+    every new window opened from another app (#185, 2026-11-30). On KWin, a layer surface taller
+    than the screen was centered on it, 40 px above where the subtitles were laid out. Windows
+    keeps the whole window: its screenshot tool was not measured.
 18. `windowOptions` sets `DisableFullScreen` with `SetVisibleOnAllWorkspaces`, which MyGo turns
     into an auxiliary of other apps' full-screen Spaces (egoist/mygo#309), the way macOS documents
     for showing over them.
@@ -104,11 +109,7 @@ repeated here.
 20. `toolWindow` (`overlay/window_linux.go`) calls `gtk_window_set_accept_focus(false)`: an X11
     window manager gives the keyboard to a window clicked in, or to the one left when another
     closes, so the subtitles would take it from the video and Tomoru's other windows would open
-    behind them. Clicks and drags still arrive. It also sets the type hint to `DOCK`: as an
-    ordinary application window, covering the whole work area, always on top and never focused,
-    the overlay made the compositor refuse the focus the windows opening around it asked for, and
-    the shell posted its "… is ready" notice instead (2026-11-30). A dock is screen furniture: it
-    stays above ordinary windows without taking part in focus.
+    behind them. Clicks and drags still arrive.
 21. `hasGlass` (`overlay/glass_darwin.go`) looks up `NSGlassEffectView` on first use behind a
     `sync.Once`, not at the program's start, when AppKit is not loaded yet. `holdGlass`
     (`overlay/overlay.go`) keeps a 1 pt clear glass at the window's corner from its first frame:

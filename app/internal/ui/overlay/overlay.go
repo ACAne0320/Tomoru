@@ -331,12 +331,8 @@ func (o *Overlay) View(c *ui.Context) {
 		o.mu.Unlock()
 	})
 	o.pointerOn.Store(column.Hovered())
-	if show || adjusting {
-		drawn.add(blockBottom-h, blockBottom)
-	}
-	if drawn.set {
-		o.reach = span{top: drawn.top - blockBottom, bottom: drawn.bottom - blockBottom, set: true}
-	}
+	drawn.add(blockBottom-h, blockBottom)
+	o.reach = span{top: drawn.top - blockBottom, bottom: drawn.bottom - blockBottom, set: true}
 	o.place(c, show || adjusting || hover || peek || note.title != "" || toast,
 		ui.Rect{X: canvasLeft, Y: drawn.top, W: width, H: drawn.bottom - drawn.top})
 	o.lastTop = winTop
