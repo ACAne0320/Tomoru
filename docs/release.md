@@ -73,7 +73,7 @@ The certificate and update key below are for official releases.
    from all sound. Windows arm64 has no test machine: its installer is published as the workflow
    builds it. Check that each finds its bundled engines and libraries and carry their [license texts and notices](third-party-licenses.md) in
    `licenses/`: the license check looks at the resources before packaging, not at the package.
-6. Publish the draft on GitHub only once every platform tried passed. When a platform's machine is
+6. Publish the draft on GitHub only once every platform above passed. When a platform's machine is
    not at hand, wait for it: what is published reaches installed apps within a day. Installed
    apps check soon after they launch, then once a day, and find it then. Within half an hour the
    website copies its installers to R2 and its download buttons give them
