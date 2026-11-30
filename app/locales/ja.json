@@ -204,6 +204,7 @@
   "endpointSaved": "{name} を保存しました",
   "undo": "取り消す",
   "modelDeleted": "{name} を削除しました",
+  "storageTitle": "保存先",
   "modelsFolder": "モデルの保存先",
   "modelsFolderChange": "変更…",
   "modelsMoving": "モデルを移動中… {done} / {size}",

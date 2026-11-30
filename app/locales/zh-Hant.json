@@ -204,6 +204,7 @@
   "endpointSaved": "已儲存 {name}",
   "undo": "復原",
   "modelDeleted": "已刪除 {name}",
+  "storageTitle": "儲存空間",
   "modelsFolder": "模型資料夾",
   "modelsFolderChange": "變更…",
   "modelsMoving": "正在移動模型… {done} / {size}",

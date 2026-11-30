@@ -3001,6 +3001,22 @@ func (msgs Messages) ModelDeleted(name string) string {
 	return Catalog.Format(msgs.locale, "modelDeleted", map[string]any{"name": name})
 }
 
+// StorageTitle says "Storage"
+// in the language the app shows.
+//
+// On the Speech & Translation page: the title of the group holding the
+// model folder.
+func StorageTitle() string { return In(i18n.Locale()).StorageTitle() }
+
+// StorageTitle says "Storage"
+// in the language of msgs.
+//
+// On the Speech & Translation page: the title of the group holding the
+// model folder.
+func (msgs Messages) StorageTitle() string {
+	return Catalog.Format(msgs.locale, "storageTitle", nil)
+}
+
 // ModelsFolder says "Model folder"
 // in the language the app shows.
 //
@@ -7782,15 +7798,15 @@ func (msgs Messages) FeedbackCopy() string {
 // SelectionTitle says "Selection translation"
 // in the language the app shows.
 //
-// The title of the window that translates selected text, and of the group
-// in Speech & Translation that turns it on.
+// The title of the window that translates selected text, and of the switch
+// under Translation in Speech & Translation that turns it on.
 func SelectionTitle() string { return In(i18n.Locale()).SelectionTitle() }
 
 // SelectionTitle says "Selection translation"
 // in the language of msgs.
 //
-// The title of the window that translates selected text, and of the group
-// in Speech & Translation that turns it on.
+// The title of the window that translates selected text, and of the switch
+// under Translation in Speech & Translation that turns it on.
 func (msgs Messages) SelectionTitle() string {
 	return Catalog.Format(msgs.locale, "selectionTitle", nil)
 }
@@ -7798,15 +7814,15 @@ func (msgs Messages) SelectionTitle() string {
 // SelectionDesc says "Select text in any app and a translate button shows beside it."
 // in the language the app shows.
 //
-// Speech & translation, the Selection Translation group: under the switch
-// that turns it on (off by default).
+// Speech & translation, under Translation: under the Selection translation
+// switch, which is off by default.
 func SelectionDesc() string { return In(i18n.Locale()).SelectionDesc() }
 
 // SelectionDesc says "Select text in any app and a translate button shows beside it."
 // in the language of msgs.
 //
-// Speech & translation, the Selection Translation group: under the switch
-// that turns it on (off by default).
+// Speech & translation, under Translation: under the Selection translation
+// switch, which is off by default.
 func (msgs Messages) SelectionDesc() string {
 	return Catalog.Format(msgs.locale, "selectionDesc", nil)
 }
@@ -7830,15 +7846,15 @@ func (msgs Messages) SelectionButton() string {
 // SelectionAccess says "Read selected text"
 // in the language the app shows.
 //
-// Speech & translation, the Selection Translation group, macOS: the row
-// asking for Accessibility, which reads selected text.
+// Speech & translation, under the Selection translation switch, macOS: the
+// row asking for Accessibility, which reads selected text.
 func SelectionAccess() string { return In(i18n.Locale()).SelectionAccess() }
 
 // SelectionAccess says "Read selected text"
 // in the language of msgs.
 //
-// Speech & translation, the Selection Translation group, macOS: the row
-// asking for Accessibility, which reads selected text.
+// Speech & translation, under the Selection translation switch, macOS: the
+// row asking for Accessibility, which reads selected text.
 func (msgs Messages) SelectionAccess() string {
 	return Catalog.Format(msgs.locale, "selectionAccess", nil)
 }
