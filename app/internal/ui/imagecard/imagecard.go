@@ -67,15 +67,13 @@ func New(k *core.Core, close func(), pick func()) *Card {
 
 func (d *Card) View(c *ui.Context) {
 	kit.Paper(c)
-	p := kit.Colors(c)
-	c.Root().Background(p.Paper)
 	if id := d.core.Image.ID(); id != d.pic {
 		d.pic, d.bitmap, d.scroll.Y = id, nil, 0
 		if b, err := ui.DecodeBitmap(d.core.Image.PNG); err == nil {
 			d.bitmap = b
 		}
 	}
-	ui.Column(c).Fill().Padding(0, kit.Space(4), kit.Space(4)).Gap(kit.Space(3)).Children(func() {
+	shared.PanelPaper(c).Padding(0, kit.Space(4), kit.Space(4)).Gap(kit.Space(3)).Children(func() {
 		d.head(c)
 		if d.core.Image.PNG == nil {
 			d.allow(c)

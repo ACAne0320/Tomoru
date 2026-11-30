@@ -30,10 +30,8 @@ func New(k *core.Core, close func()) *Window {
 
 func (d *Window) View(c *ui.Context) {
 	kit.Paper(c)
-	p := kit.Colors(c)
-	c.Root().Background(p.Paper)
 	c.OnWindowShortcut(0, ui.KeyEscape, d.close)
-	ui.Column(c).Fill().Padding(0, kit.Space(4), kit.Space(4)).Gap(kit.Space(3)).Children(func() {
+	shared.PanelPaper(c).Padding(0, kit.Space(4), kit.Space(4)).Gap(kit.Space(3)).Children(func() {
 		d.head(c)
 		if d.scroll.Y >= d.scroll.MaxY {
 			d.scroll.Y = math.MaxFloat32

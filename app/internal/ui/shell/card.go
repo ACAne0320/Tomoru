@@ -12,6 +12,7 @@ import (
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/imagecard"
 	"tomoru/internal/ui/kit"
+	"tomoru/internal/ui/shared"
 	"tomoru/locales"
 )
 
@@ -39,7 +40,7 @@ func (s *Shell) showImage() {
 	d.Peek = func() { s.peek(card) }
 	card = mygo.NewWindow(mygo.WindowOptions{Title: locales.ImageTitle(), X: x, Y: y, Width: w, Height: h,
 		MinWidth: imagecard.MinWidth, MinHeight: imagecard.MinHeight,
-		UseContentSize: true, Panel: true, TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
+		UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
 		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true,
 		Content: ui.View(d.View)})
 	s.image = card
@@ -114,16 +115,17 @@ func (s *Shell) peek(card *mygo.Window) {
 	r := pictureBounds(pic.Width, pic.Height, d)
 	var win *mygo.Window
 	win = mygo.NewWindow(mygo.WindowOptions{Title: locales.ImageTitle(), X: r.X, Y: r.Y, Width: r.Width, Height: r.Height,
-		MinWidth: 160, MinHeight: 100, UseContentSize: true, Panel: true, TitleBarStyle: mygo.TitleBarHidden,
+		MinWidth: 160, MinHeight: 100, UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, TitleBarStyle: mygo.TitleBarHidden,
 		HideWindowButtons: true, DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true,
 		Content: ui.View(func(c *ui.Context) {
-			c.Root().Background(kit.Colors(c).Paper)
-			pane := ui.Box(c).Fill().DragWindow()
-			pane.Children(func() {
-				ui.Image(c, bitmap).Fill().Fit(ui.Contain)
-				if kit.PictureClose(c, assets.Close, locales.Close(), pane.Hovered()).Absolute().Top(kit.Space(2)).Right(kit.Space(2)).Clicked() {
-					win.Close()
-				}
+			shared.PanelPaper(c).Children(func() {
+				pane := ui.Box(c).Fill().DragWindow()
+				pane.Children(func() {
+					ui.Image(c, bitmap).Fill().Fit(ui.Contain)
+					if kit.PictureClose(c, assets.Close, locales.Close(), pane.Hovered()).Absolute().Top(kit.Space(2)).Right(kit.Space(2)).Clicked() {
+						win.Close()
+					}
+				})
 			})
 		})})
 	s.picture = win

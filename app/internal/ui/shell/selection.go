@@ -106,7 +106,7 @@ func (s *Shell) openLookup(pt image.Point) {
 	var win *mygo.Window
 	d := lookup.New(s.core, func() { win.Close() })
 	win = mygo.NewWindow(mygo.WindowOptions{Title: locales.SelectionTitle(), X: x, Y: y, Width: lookup.Width, Height: lookup.Height,
-		UseContentSize: true, Panel: true, TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
+		UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
 		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true, Content: ui.View(d.View)})
 	s.lookup = win
 	win.OnBlur(func() {
