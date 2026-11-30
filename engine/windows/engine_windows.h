@@ -25,4 +25,6 @@ long tc_selection_start(void);
 int tc_selection_next(wchar_t **text, int *n, int *x, int *y);
 void tc_selection_free(wchar_t *text);
 
+void tc_display_at(int x, int y, int w, int h, int *ox, int *oy, int *dpi, int *least);
+
 #endif

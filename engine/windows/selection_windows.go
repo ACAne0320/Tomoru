@@ -19,13 +19,15 @@ func watchSelection(found func(text string, at image.Point), dismissed func(at i
 	for {
 		var text *C.wchar_t
 		var n, x, y C.int
-		switch C.tc_selection_next(&text, &n, &x, &y) {
+		next := C.tc_selection_next(&text, &n, &x, &y)
+		at := points(image.Rect(int(x), int(y), int(x), int(y))).Min
+		switch next {
 		case C.TC_SELECTION_FOUND:
 			s := windows.UTF16ToString(unsafe.Slice((*uint16)(unsafe.Pointer(text)), int(n)))
 			C.tc_selection_free(text)
-			found(s, image.Pt(int(x), int(y)))
+			found(s, at)
 		case C.TC_SELECTION_DISMISSED:
-			dismissed(image.Pt(int(x), int(y)))
+			dismissed(at)
 		default:
 			return nil
 		}

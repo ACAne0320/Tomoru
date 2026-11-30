@@ -39,5 +39,5 @@ func selectArea(path string) (image.Rectangle, error) {
 		os.Remove(path)
 		return image.Rectangle{}, err
 	}
-	return image.Rect(int(x), int(y), int(x+w), int(y+h)), f.Close()
+	return points(image.Rect(int(x), int(y), int(x+w), int(y+h))), f.Close()
 }

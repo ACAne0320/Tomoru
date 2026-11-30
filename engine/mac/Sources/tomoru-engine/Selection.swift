@@ -87,7 +87,7 @@ final class SelectionWatcher {
 
     private func dismiss(_ at: CGPoint) {
         released += 1
-        send(.dismiss(pixels(at)))
+        send(.dismiss(at))
     }
 
     private func read(_ at: CGPoint, _ release: Int, _ delays: [TimeInterval]) {
@@ -99,15 +99,10 @@ final class SelectionWatcher {
                 return
             }
             if text != before, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                send(.selection(text, pixels(at)))
+                send(.selection(text, at))
             }
         }
     }
-}
-
-func pixels(_ p: CGPoint) -> CGPoint {
-    let s = scale(at: p)
-    return CGPoint(x: (p.x * s).rounded(), y: (p.y * s).rounded())
 }
 
 func watchSelection() -> Never {

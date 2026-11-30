@@ -93,25 +93,8 @@ func cardPlace(at mygo.Rectangle, centered bool, w, h int, work mygo.Rectangle) 
 }
 
 func (s *Shell) selected() (mygo.Rectangle, bool) {
-	return toDIPs(s.core.Image.Area, mygo.Screen.Displays())
-}
-
-func toDIPs(px image.Rectangle, displays []mygo.Display) (mygo.Rectangle, bool) {
-	if px.Empty() {
-		return mygo.Rectangle{}, false
-	}
-	scale := 1.0
-	for _, d := range displays {
-		k := max(d.ScaleFactor, 1)
-		x, y := float64(px.Min.X)/k, float64(px.Min.Y)/k
-		b := d.Bounds
-		if x >= float64(b.X) && x < float64(b.X+b.Width) && y >= float64(b.Y) && y < float64(b.Y+b.Height) {
-			scale = k
-			break
-		}
-	}
-	dip := func(v int) int { return int(math.Round(float64(v) / scale)) }
-	return mygo.Rectangle{X: dip(px.Min.X), Y: dip(px.Min.Y), Width: dip(px.Dx()), Height: dip(px.Dy())}, true
+	a := s.core.Image.Area
+	return mygo.Rectangle{X: a.Min.X, Y: a.Min.Y, Width: a.Dx(), Height: a.Dy()}, !a.Empty()
 }
 
 func (s *Shell) peek(card *mygo.Window) {

@@ -69,7 +69,7 @@ scripts/test.sh --race      # 开启 Go 的 race detector
 |---|---|---|
 | `check.sh` | `go` | 许可证清单、`gofmt`；app 针对 macOS、Windows 和 Linux、各引擎针对本平台和 Windows（Linux 引擎只在 Linux 上，需要 `apt install libpulse-dev libgtk-3-dev`）的 `go vet`、`.golangci.yml` 里的 linter 和没有调用方的函数（`deadcode`）（需要 mingw-w64：`brew install mingw-w64`，`apt install gcc-mingw-w64-x86-64`）；以及 app 的分层、平台和设计规则；还有不加新注释，每个文件的注释行数不超过 `app/comments.txt` 里的数（`app/comments_test.go`；在 `app/` 里运行 `go test -count=1 comments_test.go -update-comments` 调低）。linter 的版本写在脚本里，第一次运行时构建到 `~/.cache/tomoru-tools` |
 | | `swift` | Swift 引擎的类型检查，警告视为错误 |
-| `test.sh` | `go` | `app`、`engine/asr` 和 `engine/shared` 的测试，含 benchmark，不含 UI 和 `core/coretest` 桌面适配器 |
+| `test.sh` | `go` | `app`、`engine/asr`、`engine/shared` 和 `engine/windows/display` 的测试，含 benchmark，不含 UI 和 `core/coretest` 桌面适配器 |
 | | `ui` | app 的 UI 测试 |
 | | `swift` | Swift 协议验证器（对照 `protocol/fixtures.json`），以及 `HearerContract.swift`：向生产收听器输入合成 PCM，验证静音限额和时间连续性，不启动采集或模型 |
 

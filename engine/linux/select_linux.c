@@ -337,12 +337,10 @@ enum tc_select_result tc_select(const char *app, const char *out, int *x, int *y
 		GdkPixbuf *part = gdk_pixbuf_new_subpixbuf(sel.shot, px, py, pw, ph);
 		GError *err = NULL;
 		if (gdk_pixbuf_save(part, out, "png", &err, NULL)) {
-			GdkMonitor *m = gdk_display_get_monitor_at_point(display, sel.at.x + r.x, sel.at.y + r.y);
-			int scale = m ? gdk_monitor_get_scale_factor(m) : 1;
-			*x = (sel.at.x + r.x) * scale;
-			*y = (sel.at.y + r.y) * scale;
-			*w = r.width * scale;
-			*h = r.height * scale;
+			*x = sel.at.x + r.x;
+			*y = sel.at.y + r.y;
+			*w = r.width;
+			*h = r.height;
 			result = TC_SELECTED;
 		} else {
 			snprintf(why, n, "save the selection: %s", err->message);
