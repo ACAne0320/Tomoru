@@ -333,8 +333,7 @@
     "licenses": "https://github.com/ACAne0320/Tomoru/blob/main/docs/third-party-licenses_zh.md",
     "helpInstall": "/help/install/",
     "helpOffline": "/help/offline/",
-    "helpLang": "zh-Hans",
-    "contributors": "/contributors/"
+    "helpLang": "zh-Hans"
   },
   "notFound": {
     "title": "找不到这一页 | Tomoru",

@@ -332,8 +332,7 @@
     "licenses": "https://github.com/ACAne0320/Tomoru/blob/main/docs/third-party-licenses.md",
     "helpInstall": "/ja/help/install/",
     "helpOffline": "/ja/help/offline/",
-    "helpLang": "ja",
-    "contributors": "/ja/contributors/"
+    "helpLang": "ja"
   },
   "notFound": {
     "title": "ページが見つかりません | Tomoru",

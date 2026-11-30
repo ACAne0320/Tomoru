@@ -103,11 +103,14 @@ const href = (lang, page) => home(lang) + page.path;
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const plain = (s) => s.replace(/<[^>]*>/g, '');
 
+const fallbackOf = (langs) => langs.find((l) => l.id === 'en') ?? langs[0];
+const pageIn = (lang, page) => (langsOf(page).includes(lang) ? lang : fallbackOf(langsOf(page)));
+const contributorsPage = pages.find((p) => p.src === 'contributors.html');
+
 function alternates(page) {
   const langs = langsOf(page);
   if (langs.length < 2) return [];
-  const fallback = langs.find((l) => l.id === 'en') ?? langs[0];
-  return [...langs.map((l) => [l.id, site + href(l, page)]), ['x-default', site + href(fallback, page)]];
+  return [...langs.map((l) => [l.id, site + href(l, page)]), ['x-default', site + href(fallbackOf(langs), page)]];
 }
 
 function vars(lang, page) {
@@ -117,6 +120,7 @@ function vars(lang, page) {
   return {
     site, lang: lang.id, og: lang.og, url: site + href(lang, page), home: home(lang), homeUrl: site + home(lang),
     version: appVersion, ...page.vars?.(texts.get(lang)),
+    contributors: href(pageIn(lang, contributorsPage), contributorsPage), contributorsLang: pageIn(lang, contributorsPage).id,
     alternates: links, name: lang.name, menu, single: langs.length < 2 ? ' hidden' : '',
   };
 }
