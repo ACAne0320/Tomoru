@@ -1,7 +1,7 @@
 {
-  "uuid": "selection@tomoru.acane.dev",
-  "name": "Tomoru Selection",
-  "description": "Tells Tomoru what text you select and where, so it can show its Translate button. It reads nothing while Tomoru isn't watching.",
+  "uuid": "tomoru@acane.dev",
+  "name": "Tomoru",
+  "description": "Lets Tomoru see what GNOME keeps from other apps: the text you select and where, for its Translate button. It reads nothing while Tomoru isn't asking.",
   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
   "url": "https://github.com/ACAne0320/Tomoru",
   "version": 1
