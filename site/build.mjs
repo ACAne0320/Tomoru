@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { credits, roll, people, svg } from './credits.mjs';
+import { credits, roll, people, banner } from './credits.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const site = 'https://tomoru.acane.dev';
@@ -148,7 +148,20 @@ const urls = pages.filter((p) => p.sitemap !== false).flatMap((page) => langsOf(
   const links = alternates(page).map(([id, url]) => `\n    <xhtml:link rel="alternate" hreflang="${id}" href="${url}"/>`).join('');
   return `  <url>\n    <loc>${site + href(lang, page)}</loc>${links}\n  </url>`;
 }));
-writeFileSync(join(root, 'public', 'contributors.svg'), svg(staff));
+const { files: staffFiles, html: staffHtml } = await banner(staff);
+rmSync(join(root, 'public', 'staff'), { recursive: true, force: true });
+mkdirSync(join(root, 'public', 'staff'));
+for (const [name, text] of staffFiles) writeFileSync(join(root, 'public', 'staff', name), text);
+for (const [name, heading, page] of [['README.md', 'Contributors', '/en/contributors/'], ['README_zh.md', '贡献者', '/contributors/']]) {
+  const file = join(root, '..', name), text = readFileSync(file, 'utf8');
+  const block = new RegExp(`(\n## ${heading}\n\n<p align="center">\n)[^\n]*\n`);
+  if (!block.test(text)) {
+    console.error(`${name}: no image line under "## ${heading}" for the contributors`);
+    process.exit(1);
+  }
+  const next = text.replace(block, (_, head) => `${head}  ${staffHtml(`${site}/staff`, site + page)}\n`);
+  if (next !== text) writeFileSync(file, next), console.log(`${name}: contributors updated`);
+}
 writeFileSync(join(root, 'public', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join('\n')}

@@ -22,10 +22,10 @@ export function credits(changelog) {
     const refs = { issues: [], prs: [], commits: [] }, people = [];
     for (const [, , kind, ref, login] of item.text.matchAll(link)) {
       refs[{ issues: 'issues', pull: 'prs', commit: 'commits' }[kind]].push(ref);
-      if (login) people.push({ login, id: `${login.toLowerCase()}-${ref}` });
+      if (login) people.push({ login, id: `${login.toLowerCase()}-${ref}`, reported: kind === 'issues' });
     }
-    for (const { login, id } of people) {
-      const c = byId.get(id) ?? { id, login, version: item.version, issues: [], prs: [], commits: [] };
+    for (const { login, id, reported } of people) {
+      const c = byId.get(id) ?? { id, login, reported, version: item.version, issues: [], prs: [], commits: [] };
       if (newer(c.version, item.version)) c.version = item.version;
       for (const k of ['issues', 'prs', 'commits']) for (const r of refs[k]) if (!c[k].includes(r)) c[k].push(r);
       byId.set(id, c);
@@ -63,43 +63,84 @@ export function people(list, t) {
           </li>`).join('\n          ');
 }
 
-export function svg(list) {
-  const rows = [];
-  for (const v of versions(list).slice(0, 8)) {
-    let line = [], first = true;
-    const flush = () => { rows.push({ v: first ? v : '', names: line }); first = false; line = []; };
-    for (const n of new Set(list.filter((c) => c.version === v).map((c) => c.login))) {
-      if (line.length && [...line, n].join('   ').length > 44) flush();
-      line.push(n);
-    }
-    flush();
+function ranked(list) {
+  const byLogin = new Map();
+  for (const c of list) {
+    const p = byLogin.get(c.login) ?? { login: c.login, issues: 0, changes: 0, version: c.version };
+    if (c.reported) p.issues++;
+    else p.changes++;
+    if (newer(c.version, p.version)) p.version = c.version;
+    byLogin.set(c.login, p);
   }
-  const w = 800, top = 112, step = 40, h = top + rows.length * step + 56;
-  const stars = [[60, 40], [150, 96], [262, 30], [380, 74], [520, 36], [618, 92], [700, 48], [752, 120], [96, 170], [724, 210]]
+  return [...byLogin.values()].sort((a, b) => b.issues + b.changes - a.issues - a.changes || (a.version === b.version ? 0 : newer(a.version, b.version) ? -1 : 1));
+}
+
+async function picture(login) {
+  try {
+    const res = await fetch(`https://avatars.githubusercontent.com/${login}?s=112`, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const type = res.headers.get('content-type') ?? 'image/png';
+    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`;
+  } catch (e) {
+    console.warn(`staff/: no avatar for @${login} (${e.message}), drawing initials`);
+    return null;
+  }
+}
+
+const font = `font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"`;
+const W = 800, tileW = 88, tileH = 124, topH = 84, bottomH = 60, perRow = 9, radius = 20, marksPerLine = 7;
+const mark = (kind, x, y) => kind === 'change'
+  ? `<circle cx="${x}" cy="${y}" r="3.5" fill="#f5a524"/>`
+  : `<circle cx="${x}" cy="${y}" r="2.9" fill="none" stroke="#d3cff6" stroke-width="1.5"/>`;
+
+export async function banner(list, max = 30) {
+  const all = ranked(list), shown = all.slice(0, max), more = all.length - shown.length;
+  const pictures = await Promise.all(shown.map((p) => picture(p.login)));
+  const cells = [...shown.map((p, i) => ({ ...p, picture: pictures[i] })), ...(more ? [{ more }] : [])];
+  const rowCount = Math.ceil(cells.length / perRow), inRow = Math.ceil(cells.length / rowCount);
+  const rows = Array.from({ length: rowCount }, (_, r) => cells.slice(r * inRow, (r + 1) * inRow));
+  const H = topH + rows.length * tileH + bottomH, size = 56;
+  const stars = [[60, 30], [150, 62], [262, 22], [352, 18], [520, 30], [618, 64], [700, 44], [752, 70]]
     .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1 : 1.4}" fill="#fff" opacity="${i % 2 ? 0.45 : 0.75}"/>`).join('');
-  const text = rows.map((r, i) => {
-    const y = top + i * step;
-    return (r.v ? `<text x="${w / 2 - 24}" y="${y}" text-anchor="end" class="v">${r.v}</text>` : '')
-      + `<text x="${w / 2 + 24}" y="${y}" class="n">${r.names.map(escape).join('\u2003\u2003')}</text>`;
-  }).join('\n  ');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13123a"/><stop offset="1" stop-color="#33215c"/></linearGradient>
-    <radialGradient id="glow" cx="50%" cy="112%" r="55%"><stop offset="0" stop-color="#f5a524" stop-opacity=".3"/><stop offset="1" stop-color="#f5a524" stop-opacity="0"/></radialGradient>
-    <style>
-      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
-      .e { font-size: 13px; font-weight: 800; letter-spacing: .3em; fill: #f5a524; }
-      .v { font-size: 14px; font-weight: 600; letter-spacing: .12em; fill: #d3cff6; opacity: .75; }
-      .n { font-size: 18px; font-weight: 700; fill: #fbf3e2; }
-      .u { font-size: 13px; fill: #d3cff6; opacity: .6; }
-    </style>
-  </defs>
-  <rect width="${w}" height="${h}" rx="20" fill="url(#sky)"/>
-  <rect width="${w}" height="${h}" rx="20" fill="url(#glow)"/>
-  ${stars}
-  <text x="${w / 2}" y="58" text-anchor="middle" class="e">STAFF</text>
-  ${text}
-  <text x="${w / 2}" y="${h - 28}" text-anchor="middle" class="u">tomoru.acane.dev/contributors</text>
-</svg>
-`;
+  const stage = `<defs><linearGradient id="s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop offset="0" stop-color="#13123a"/><stop offset="1" stop-color="#33215c"/></linearGradient><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${H * 1.1}" r="${H * 0.9}"><stop offset="0" stop-color="#f5a524" stop-opacity=".28"/><stop offset="1" stop-color="#f5a524" stop-opacity="0"/></radialGradient></defs>`
+    + `<rect width="${W}" height="${H}" rx="${radius}" fill="url(#s)"/><rect width="${W}" height="${H}" rx="${radius}" fill="url(#g)"/>${stars}`
+    + `<text x="${W / 2}" y="56" text-anchor="middle" ${font} font-size="13" font-weight="800" letter-spacing="3.9" fill="#f5a524">STAFF</text>`
+    + `${mark('change', W / 2 - 42, H - 34)}<text x="${W / 2 - 34}" y="${H - 30}" ${font} font-size="12" fill="#d3cff6" opacity=".8">PR</text>`
+    + `${mark('issue', W / 2 + 6, H - 34)}<text x="${W / 2 + 14}" y="${H - 30}" ${font} font-size="12" fill="#d3cff6" opacity=".8">Issue</text>`;
+  const svg = (x, y, w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${stage}${body}</svg>\n`;
+  const files = [], lines = [];
+  rows.forEach((row, ri) => {
+    const top = ri === 0 ? 0 : topH + ri * tileH, bottom = ri === rows.length - 1 ? H : topH + (ri + 1) * tileH, h = bottom - top;
+    const pad = (W - row.length * tileW) / 2, cy = topH + ri * tileH + 36;
+    files.push([`row-${ri}-left.svg`, svg(0, top, pad, h, '')], [`row-${ri}-right.svg`, svg(W - pad, top, pad, h, '')]);
+    const line = [{ file: `row-${ri}-left.svg`, w: pad }];
+    row.forEach((c, i) => {
+      const x0 = pad + i * tileW, cx = x0 + tileW / 2;
+      const ring = `<circle cx="${cx}" cy="${cy}" r="${size / 2}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"/>`;
+      if (c.more) {
+        files.push(['more.svg', svg(x0, top, tileW, h, `${ring}<text x="${cx}" y="${cy + 6}" text-anchor="middle" ${font} font-size="17" font-weight="700" fill="#d3cff6">+${c.more}</text>`)]);
+        line.push({ file: 'more.svg', w: tileW });
+        return;
+      }
+      const face = c.picture
+        ? `<clipPath id="a"><circle cx="${cx}" cy="${cy}" r="${size / 2}"/></clipPath><image href="${c.picture}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" clip-path="url(#a)"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="${size / 2}" fill="#4a3a7a"/><text x="${cx}" y="${cy + 8}" text-anchor="middle" ${font} font-size="22" font-weight="700" fill="#fbf3e2">${escape(c.login[0].toUpperCase())}</text>`;
+      const marks = [...Array(c.changes).fill('change'), ...Array(c.issues).fill('issue')].slice(0, marksPerLine * 2);
+      const dots = marks.map((m, k) => {
+        const at = Math.floor(k / marksPerLine), count = Math.min(marksPerLine, marks.length - at * marksPerLine);
+        return mark(m, cx + (k % marksPerLine - (count - 1) / 2) * 11, cy + 60 + at * 12);
+      }).join('');
+      const name = escape(c.login.length > 12 ? c.login.slice(0, 11) + '…' : c.login);
+      const file = `${c.login.toLowerCase()}.svg`;
+      files.push([file, svg(x0, top, tileW, h, `${face}${ring}<text x="${cx}" y="${cy + 46}" text-anchor="middle" ${font} font-size="11" font-weight="700" fill="#fbf3e2">${name}</text>${dots}`)]);
+      line.push({ file, w: tileW, login: c.login });
+    });
+    line.push({ file: `row-${ri}-right.svg`, w: pad });
+    lines.push(line);
+  });
+  const html = (base, page) => lines.map((line) => line.map((p) => {
+    const width = Math.floor((p.w / W) * 100000) / 1000;
+    return `<a href="${p.login ? `https://github.com/${p.login}` : page}"><img align="top" src="${base}/${p.file}" width="${width}%" alt="${p.login ?? ''}"></a>`;
+  }).join('')).join('<br>');
+  return { files, html };
 }

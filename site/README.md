@@ -55,7 +55,13 @@ one short sentence in `locales/contributors/<language>.json`, under `credits`, k
 `<login>-<number>` in lower case (`gboxer-172`); the build stops when the changelog credits
 someone with no sentence in zh-Hans, or a sentence credits no one. The roll scrolls in
 `contributors.js`; without it, or with reduced motion, it is a plain list. The build also writes
-`contributors.svg`, the names by version, which the README shows.
+`staff/`, the banner the README shows under Contributors: each person's avatar and name, most
+issues and pull requests first (then the most recent), with an amber dot per pull request and a
+ring per issue. GitHub gives an image in a README
+one link and loads nothing inside it, so the banner is cut into pieces, one per person linking to
+their profile and the rest to this page, with the avatars downloaded and embedded; one that fails
+to download becomes an initial. The build rewrites that line of `README.md` and `README_zh.md`;
+commit them with the release.
 
 ## Downloads
 
