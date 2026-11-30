@@ -34,6 +34,8 @@ through a small GNOME Shell extension that Tomoru installs, after one re-login.
   [#188](https://github.com/ACAne0320/Tomoru/pull/188) by @TARS-snail)
 - With displays of different scales, the picture card and the selection's button show on the
   display you selected on. ([#184](https://github.com/ACAne0320/Tomoru/issues/184), [#186](https://github.com/ACAne0320/Tomoru/pull/186))
+- On Linux, the picture card and its full picture have round corners, as on macOS and Windows.
+  ([#196](https://github.com/ACAne0320/Tomoru/issues/196), [#197](https://github.com/ACAne0320/Tomoru/pull/197))
 
 ## 0.2.5
 
