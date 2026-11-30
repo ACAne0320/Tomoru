@@ -43,6 +43,7 @@ if [ "$go" = 1 ]; then
     for m in engine/asr engine/shared; do
         (cd "$root/$m" && go test -count=1 $race ./...)
     done
+    (cd "$root/engine/windows" && go test -count=1 $race ./display/)
 fi
 
 if [ "$ui" = 1 ]; then

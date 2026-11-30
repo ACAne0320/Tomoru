@@ -109,7 +109,7 @@ Each takes the parts to run; with none it runs all this platform can (`ui` and `
 |---|---|---|
 | `check.sh` | `go` | The license inventory, `gofmt`; `go vet`, the linters of `.golangci.yml` and functions nothing reaches (`deadcode`) of the app for macOS, Windows and Linux and of the engines for this platform and Windows (mingw-w64 needed: `brew install mingw-w64`, `apt install gcc-mingw-w64-x86-64`), the Linux engine on Linux only (`apt install libpulse-dev libgtk-3-dev`); the app's layering, platform and design rules; and no new comments, each file held to its count in `app/comments.txt` (`app/comments_test.go`, `go test -count=1 comments_test.go -update-comments` in `app/` lowers it). The linters are pinned in the script and built the first time into `~/.cache/tomoru-tools` |
 | | `swift` | A type check of the Swift engine, warnings as errors |
-| `test.sh` | `go` | The tests of `app`, `engine/asr` and `engine/shared` but the UI's and the `core/coretest` desktop adapter, the benchmark's included |
+| `test.sh` | `go` | The tests of `app`, `engine/asr`, `engine/shared` and `engine/windows/display` but the UI's and the `core/coretest` desktop adapter, the benchmark's included |
 | | `ui` | The app's UI tests |
 | | `swift` | The Swift protocol checker against `protocol/fixtures.json`, and `HearerContract.swift`, which feeds synthetic PCM to the production hearer to check the silence limit and continuous timestamps without starting capture or a model |
 
