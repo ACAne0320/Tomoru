@@ -166,7 +166,7 @@ type keysShown struct {
 func (g *Guide) works(s core.Shortcut) bool { return g.core.PressedSince(s, g.keysShown.since) }
 
 func skipped(s int) bool {
-	return s == stepPermission && !core.AsksAccess() || s == stepSelection && !core.ReadsSelections()
+	return s == stepPermission && !core.AsksAccess()
 }
 
 func after(s, dir int) int {

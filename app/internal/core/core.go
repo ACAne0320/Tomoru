@@ -22,6 +22,7 @@ const (
 	PermissionGranted   Permission = Permission(engine.AccessGranted)
 	PermissionDenied    Permission = Permission(engine.AccessDenied)
 	PermissionUnknown   Permission = Permission(engine.AccessUnknown)
+	PermissionRelogin   Permission = Permission(engine.AccessRelogin)
 )
 
 type ASRState string

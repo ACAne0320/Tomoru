@@ -17,6 +17,7 @@ Tomoru 的 GPL-3.0-or-later 许可覆盖自身代码。依赖、图标和下载�
 | FluidInference Core ML 转换 | `b419383c55c110e2c9271fa6ee0ea83d03c70d96` | 该修订的完整模型卡，含 MIT 声明和作者信息 |
 | llama.cpp / ggml | `b11960`（v0.8.0）和各平台归档哈希 | MIT 及已识别的内嵌组件许可；仍需审核上游二进制的完整来源 |
 | LLVM OpenMP（Windows） | 20.1.8，llama.cpp Windows 归档中的 `libomp.dll` | Apache-2.0 附 LLVM 例外 |
+| ext-data-control（Linux） | wayland-protocols 1.45，Linux 引擎里的接口表 | 协议自带的 HPND 式版权声明 |
 
 同一份许可集会复制到两个平台的 `licenses/` 目录，其中可能包含 Tomoru 未使用的上游可选功能。
 脚本没有捆绑 macOS 系统框架或 Windows 系统已安装的 DLL。系统组件和额外复制进 app 的运行库，

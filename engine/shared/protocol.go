@@ -119,6 +119,7 @@ const (
 	AccessGranted Access = "granted"
 	AccessDenied  Access = "denied"
 	AccessUnknown Access = "unknown"
+	AccessRelogin Access = "relogin"
 )
 
 func readCommands(r io.Reader, apply func(Command)) error {

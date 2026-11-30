@@ -74,15 +74,27 @@ func (g *Guide) selection(c *ui.Context) {
 			note(c, locales.GuideSelectionLater())
 			return
 		}
-		granted := k.SelectionAccess == core.PermissionGranted
-		denied := core.AsksAccess() && (k.SelectionAccess == core.PermissionDenied || k.SelectionAccess == core.PermissionUnknown)
+		access := k.SelectionAccess
+		denied := core.AsksAccess() && (access == core.PermissionDenied || access == core.PermissionUnknown)
+		refused := !core.AsksAccess() && access == core.PermissionDenied
+		setUp := !core.AsksAccess() && access == core.PermissionUnknown
 		detail := locales.GuideSelectionTry()
-		if denied {
+		switch {
+		case denied:
 			detail = locales.SelectionAccessOff()
+		case refused:
+			detail = locales.SelectionDesktopNo()
+		case setUp:
+			detail = locales.SelectionExtension()
+		case access == core.PermissionRelogin:
+			detail = locales.SelectionRelogin()
 		}
-		check(c, granted, !granted && !denied, false, locales.GuideSelectionOn(), detail)
+		check(c, access == core.PermissionGranted, access == core.PermissionUnchecked, refused, locales.GuideSelectionOn(), detail)
 		if denied && kit.Button(c, kit.Plain, kit.Small, nil, locales.OpenSystemSettings()).AlignSelf(ui.Start).Margin(0, 0, 0, kit.Space(7)).Clicked() {
 			g.nav.GuideAccessibility()
+		}
+		if setUp && kit.Button(c, kit.Plain, kit.Small, nil, locales.SelectionExtensionInstall()).AlignSelf(ui.Start).Margin(0, 0, 0, kit.Space(7)).Clicked() {
+			k.RequestSelectionAccess()
 		}
 	})
 }

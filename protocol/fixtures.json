@@ -124,6 +124,10 @@
       "type": "dismiss",
       "x": -1920,
       "y": 40
+    },
+    {
+      "type": "access",
+      "state": "relogin"
     }
   ],
   "streams": [

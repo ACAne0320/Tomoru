@@ -2663,6 +2663,22 @@
   "@selectionAccessOff": {
     "description": "Under selectionAccess while Accessibility is off for Tomoru; the button beside it opens System Settings."
   },
+  "selectionDesktopNo": "This desktop doesn't let Tomoru read selected text",
+  "@selectionDesktopNo": {
+    "description": "Under selectionAccess, and in the guide, on Linux desktops that don't let apps read the selection (Wayland desktops other than Plasma and GNOME, or GNOME with user extensions off); there is no button."
+  },
+  "selectionExtension": "Tomoru reads selected text here through a small GNOME Shell extension",
+  "@selectionExtension": {
+    "description": "Under selectionAccess, and in the guide, on GNOME before Tomoru's Shell extension is installed; the button beside it (selectionExtensionInstall) installs it."
+  },
+  "selectionExtensionInstall": "Install extension",
+  "@selectionExtensionInstall": {
+    "description": "Button beside selectionExtension: installs and turns on Tomoru's GNOME Shell extension."
+  },
+  "selectionRelogin": "Log out and back in to finish installing the extension",
+  "@selectionRelogin": {
+    "description": "Under selectionAccess, and in the guide, on GNOME after the extension is installed: GNOME loads it only at the next login."
+  },
   "guideSelectionIntro": "Select text in any app and a button shows beside it. Click it to translate; only then does the text go to your translation engine.",
   "@guideSelectionIntro": {
     "description": "The first-run guide, the Selection Translation step: what it does, under the title."

@@ -15,7 +15,8 @@ The inventory includes the Go runtime, the app's Go dependencies, MyGo's
 Ebitengine-derived shader code, Lucide and Feather icons, sherpa-onnx and its
 identified native dependencies, ONNX Runtime's complete upstream third-party
 notices, Silero VAD, the FluidInference model declaration, llama.cpp's
-identified bundled libraries, and the LLVM OpenMP runtime it ships on Windows. Optional upstream components may appear in these
+identified bundled libraries, the LLVM OpenMP runtime it ships on Windows, and the
+ext-data-control Wayland protocol the Linux engine's interface tables are written from. Optional upstream components may appear in these
 notice sets even when the selected build does not use them.
 
 The same notice set accompanies every platform, so source attribution remains

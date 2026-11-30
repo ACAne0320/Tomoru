@@ -22,10 +22,15 @@ type Platform struct {
 	Select       func(path string) (image.Rectangle, error)
 	ScreenAccess func(request bool) Access
 
-	WatchSelection func(found func(text string, at image.Point), dismissed func(at image.Point)) error
+	SelectionAccess func(request bool) Access
+	WatchSelection  func(found func(text string, at image.Point), dismissed func(at image.Point)) error
+	StopWatching    func()
 }
 
-var ErrCancelled = errors.New("cancelled")
+var (
+	ErrCancelled = errors.New("cancelled")
+	ErrNoAccess  = errors.New("no access")
+)
 
 func noScreenPermission(bool) Access { return AccessGranted }
 
@@ -34,7 +39,7 @@ func Run(p Platform) {
 	log.SetPrefix("[engine] ")
 	Send(Event{Type: "hello", Protocol: 1, Engine: p.Engine, Version: version})
 	usage := func() {
-		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | screen-access | request-screen-access | apps | selection-access | watch-selection\n", p.App)
+		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | screen-access | request-screen-access | apps | selection-access | request-selection-access | watch-selection\n", p.App)
 		os.Exit(2)
 	}
 	if len(os.Args) < 2 {
@@ -51,18 +56,26 @@ func Run(p Platform) {
 	case "access", "request-access":
 		Send(Event{Type: "access", State: string(AccessGranted)})
 
-	case "selection-access":
+	case "selection-access", "request-selection-access":
 		if p.WatchSelection == nil {
 			Fail("internal", "reading selected text is not supported on %s", p.System)
 		}
-		Send(Event{Type: "access", State: string(AccessGranted)})
+		state := AccessGranted
+		if p.SelectionAccess != nil {
+			state = p.SelectionAccess(cmd == "request-selection-access")
+		}
+		Send(Event{Type: "access", State: string(state)})
 
 	case "watch-selection":
 		if p.WatchSelection == nil {
 			Fail("internal", "reading selected text is not supported on %s", p.System)
 		}
 		go func() {
-			if err := readCommands(os.Stdin, func(Command) {}); err != nil {
+			err := readCommands(os.Stdin, func(Command) {})
+			if p.StopWatching != nil {
+				p.StopWatching()
+			}
+			if err != nil {
 				Fail("internal", "stdin: %v", err)
 			}
 			os.Exit(0)
@@ -74,6 +87,9 @@ func Run(p Platform) {
 		}, func(at image.Point) {
 			Send(Event{Type: "dismiss", X: at.X, Y: at.Y})
 		})
+		if errors.Is(err, ErrNoAccess) {
+			Fail("no-permission", "%v", err)
+		}
 		Fail("internal", "watching selections stopped: %v", err)
 
 	case "apps":

@@ -4,6 +4,7 @@ coder-websocket.txt	github.com/coder/websocket	v1.8.14	ISC	https://github.com/co
 darts-clone.txt	Darts clone	v0.7	BSD-2-Clause	https://github.com/pkufool/simple-sentencepiece/blob/v0.7/ssentencepiece/csrc/darts.h	Complete license comment extracted verbatim from the upstream header.
 eigen.txt	Eigen	5.0.1	MPL-2.0	https://gitlab.com/libeigen/eigen/-/blob/5.0.1/COPYING.MPL2	Complete upstream file.
 espeak-ng.txt	eSpeak NG	ed530aa113046142eb5115cf2fc9157854d0ffe1	GPL-3.0-or-later	https://github.com/csukuangfj/espeak-ng/blob/ed530aa113046142eb5115cf2fc9157854d0ffe1/COPYING	Complete upstream file.
+ext-data-control.txt	ext-data-control protocol (wayland-protocols)	1.45	HPND-sell-variant	https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/1.45/staging/ext-data-control/ext-data-control-v1.xml	Copyright block extracted verbatim from the protocol XML; the Linux engine's interface tables are written from it.
 feather.txt	Feather portions of Lucide	v4.29.2	MIT	https://github.com/feathericons/feather/blob/v4.29.2/LICENSE	Complete upstream file.
 fluidinference-model-card.md	FluidInference Core ML conversion	b419383c55c110e2c9271fa6ee0ea83d03c70d96	MIT (model declaration)	https://huggingface.co/FluidInference/silero-vad-coreml/blob/b419383c55c110e2c9271fa6ee0ea83d03c70d96/README.md	Complete pinned model card. No separate LICENSE in this revision; see REVIEW.md.
 go.txt	Go runtime	go1.27.3	BSD-3-Clause	https://github.com/golang/go/blob/go1.27.3/LICENSE	Complete upstream file.

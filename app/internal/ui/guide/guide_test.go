@@ -178,10 +178,53 @@ func TestSelect(t *testing.T) {
 	}
 }
 
-func TestSelectionStep(t *testing.T) {
-	if !core.ReadsSelections() {
-		t.Skip("no selection translation on this platform")
+func TestSelectionExtension(t *testing.T) {
+	if core.AsksAccess() {
+		t.Skip("this system asks for access in its settings")
 	}
+	var ran <-chan string
+	posted := make(chan func(), 16)
+	k := coretest.NewWith(func(d *core.Deps) {
+		ran = coretest.Engine(d, map[string]string{"selection-access": "unknown", "request-selection-access": "relogin"})
+		d.Post = func(fn func()) { posted <- fn }
+	})
+	k.Prefs.GuideStep, k.Prefs.SelectionTranslate = stepSelection, true
+	tt := ui.NewTester(New(k, &coretest.Nav{}).View, ContentWidth, ContentHeight)
+	answer := func(cmd string) {
+		t.Helper()
+		for deadline := time.After(2 * time.Second); ; {
+			select {
+			case got := <-ran:
+				if got != cmd {
+					continue
+				}
+				select {
+				case fn := <-posted:
+					fn()
+				case <-deadline:
+					t.Fatalf("no answer to %s", cmd)
+				}
+				tt.Frame()
+				return
+			case <-deadline:
+				t.Fatalf("did not run %s", cmd)
+			}
+		}
+	}
+	answer("selection-access")
+	if !tt.HasText(locales.SelectionExtension()) {
+		t.Fatalf("not set up: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.SelectionExtensionInstall()); err != nil {
+		t.Fatal(err)
+	}
+	answer("request-selection-access")
+	if !tt.HasText(locales.SelectionRelogin()) || tt.HasText(locales.SelectionExtensionInstall()) {
+		t.Errorf("installed: %q", tt.Texts())
+	}
+}
+
+func TestSelectionStep(t *testing.T) {
 	k := coretest.New()
 	k.Prefs.GuideStep = stepSelection
 	nav := &coretest.Nav{}
@@ -198,7 +241,7 @@ func TestSelectionStep(t *testing.T) {
 	}
 	k.SelectionAccess = core.PermissionDenied
 	tt.Frame()
-	if !tt.HasText(locales.GuideSelectionOn()) || tt.HasText(locales.SelectionAccessOff()) != core.AsksAccess() || !tt.HasText(locales.Continue()) {
+	if !tt.HasText(locales.GuideSelectionOn()) || tt.HasText(locales.SelectionAccessOff()) != core.AsksAccess() || tt.HasText(locales.SelectionDesktopNo()) == core.AsksAccess() || !tt.HasText(locales.Continue()) {
 		t.Errorf("denied: %q", tt.Texts())
 	}
 	k.SelectionAccess = core.PermissionGranted
@@ -212,9 +255,6 @@ func TestSelectionStep(t *testing.T) {
 }
 
 func TestSelectionSample(t *testing.T) {
-	if !core.ReadsSelections() {
-		t.Skip("no selection translation on this platform")
-	}
 	k := coretest.New()
 	k.Prefs.GuideStep, k.Prefs.Src = stepSelection, "ja"
 	g := New(k, &coretest.Nav{})
