@@ -22,10 +22,12 @@ llama.cpp `b9840` 从 Visual Studio 的 `debug_nonredist` 目录复制 `libomp14
 
 ## 需要保留的模型和原生库来源
 
-- **ONNX Runtime：** sherpa-onnx v1.13.8 提供的三个平台动态库都标识为 1.28.2，与其固定的
+- **ONNX Runtime：** sherpa-onnx v1.13.8 提供的五个平台动态库都标识为 1.28.2，与其固定的
   [macOS](https://github.com/k2-fsa/sherpa-onnx/blob/11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf/cmake/onnxruntime-osx-arm64.cmake)、
-  [Windows](https://github.com/k2-fsa/sherpa-onnx/blob/11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf/cmake/onnxruntime-win-x64.cmake)
-  和 [Linux](https://github.com/k2-fsa/sherpa-onnx/blob/11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf/cmake/onnxruntime-linux-x86_64.cmake)
+  [Windows x64](https://github.com/k2-fsa/sherpa-onnx/blob/11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf/cmake/onnxruntime-win-x64.cmake)、
+  [Windows arm64](https://github.com/k2-fsa/sherpa-onnx/blob/11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf/cmake/onnxruntime-win-arm64.cmake)、
+  [Linux x64](https://github.com/k2-fsa/sherpa-onnx/blob/11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf/cmake/onnxruntime-linux-x86_64.cmake)
+  和 [Linux arm64](https://github.com/k2-fsa/sherpa-onnx/blob/11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf/cmake/onnxruntime-linux-aarch64.cmake)
   构建文件一致。清单保存了 1.28.2 完整的上游第三方声明。
 - **Silero ONNX：** 用 `scripts/fetch-vad.sh` 的 SHA-256 标识该文件；sherpa-onnx
   `asr-models` 的发布资产元数据也给出这一哈希。不要因为另一份 Core ML 模型基于 v6，就把此

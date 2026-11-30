@@ -65,8 +65,8 @@ commit them with the release.
 
 ## Downloads
 
-`/download/mac`, `/download/windows` and `/download/linux` give the latest installer for the system
-(on Linux, the Debian package). Visitors in
+`/download/mac`, `/download/windows`, `/download/windows-arm64`, `/download/linux` and
+`/download/linux-arm64` give the latest installer for the system (on Linux, the Debian package). Visitors in
 mainland China, where GitHub is often slow, get it from the R2 bucket `tomoru-releases`; others
 are sent to the GitHub release. `?from=github` or `?from=cloudflare` picks the source, for the
 line under the download buttons. `main.js` points the buttons at the visitor's system; without

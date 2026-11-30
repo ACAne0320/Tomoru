@@ -16,12 +16,12 @@ every platform. The app runs the engine as a child process and talks to it in JS
 The macOS engine is `engine/mac` (Swift: Core Audio tap + SpeechAnalyzer), built as
 `tomoru-engine` into `app/resources/darwin-arm64/bin/`. The Windows engine is `engine/windows`
 (Go, its calls into Windows in C: WASAPI's endpoint and process loopback, waveOut playback, and a window of its own to select
-a part of the screen), built as `tomoru-engine.exe` into `app/resources/windows-amd64/bin/` by
+a part of the screen), built as `tomoru-engine.exe` into `app/resources/windows-<arch>/bin/` by
 `scripts/build-engine-windows.sh`. The Linux engine is `engine/linux` (Go, its calls into
 PulseAudio's API and GTK in C: the default output's monitor, which PipeWire serves too, playback for sample speech, and a
 window of its own to select a part of the screen, over a screenshot that the Screenshot portal
 takes under Wayland and the engine under X11), built as `tomoru-engine` into
-`app/resources/linux-amd64/bin/` by `scripts/build-engine-linux.sh`; it does not list
+`app/resources/linux-<arch>/bin/` by `scripts/build-engine-linux.sh`; it does not list
 apps yet. The two Go engines share `engine/shared`: the protocol, the
 command line, hearing and voice detection. Windows and Linux have no speech recognition for apps,
 so their engines only hear: `listen` needs `--asr none`, and `prepare` fails with

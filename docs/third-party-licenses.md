@@ -14,14 +14,14 @@ must be resolved before publishing the affected binary.
 | MyGo | `v0.9.2` | MIT; Apache notice for its Ebitengine-derived shader code; PermissionFlow's MIT notice for its permission guide |
 | Lucide / Feather | lucide-static 0.469.0, SVG subset | Original ISC notice and Feather MIT notice |
 | sherpa-onnx | v1.13.8 | Apache-2.0 plus identified native component notices, including GPL eSpeak NG |
-| ONNX Runtime | 1.28.2, verified against both bundled libraries and sherpa's build files | MIT and the complete upstream `ThirdPartyNotices.txt` |
+| ONNX Runtime | 1.28.2, verified against every platform's bundled library and sherpa's build files | MIT and the complete upstream `ThirdPartyNotices.txt` |
 | Silero VAD | Core ML model based on v6; ONNX asset identified by its pinned hash | Silero MIT |
 | FluidInference Core ML conversion | `b419383c55c110e2c9271fa6ee0ea83d03c70d96` | Exact model card carrying its MIT declaration and attribution |
 | llama.cpp / ggml | `b11960` (v0.8.0) and platform archive hashes | MIT and identified vendored component notices; upstream binary provenance review remains necessary |
 | LLVM OpenMP (Windows) | 20.1.8, `libomp.dll` in llama.cpp's Windows archive | Apache-2.0 with LLVM exception |
 | ext-data-control (Linux) | wayland-protocols 1.45, the interface tables in the Linux engine | The protocol's HPND-style copyright notice |
 
-The notice set is copied into both platforms' `licenses/` directories. It can
+The notice set is copied into every platform's `licenses/` directory. It can
 include optional upstream features not used by Tomoru. macOS system frameworks
 and Windows system-installed DLLs are not bundled by these scripts. In
 particular, a system DLL and an extra runtime copied into the app must not be

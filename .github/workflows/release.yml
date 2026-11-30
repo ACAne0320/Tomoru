@@ -31,9 +31,11 @@ jobs:
           fi
           releases="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
           tarball="tomoru-$version-linux-amd64.tar.gz"
+          tarball_arm="tomoru-$version-linux-arm64.tar.gz"
           deb="tomoru_$(printf %s "$version" | tr -- '-+' '..')_amd64.deb"
+          deb_arm="tomoru_$(printf %s "$version" | tr -- '-+' '..')_arm64.deb"
           case "$GITHUB_REF_NAME" in
-          *-*) linux="On any Linux distribution, download [$tarball]($releases/$tarball) and [install.sh]($releases/install.sh), and run \`sh install.sh $tarball\` where they are: it installs this prerelease without root, and that install updates itself to the next release; the Debian package does not." ;;
+          *-*) linux="On any Linux distribution, download [$tarball]($releases/$tarball) or on arm64 [$tarball_arm]($releases/$tarball_arm), and [install.sh]($releases/install.sh), and run \`sh install.sh <archive>\` where they are: it installs this prerelease without root, and that install updates itself to the next release; the Debian package does not." ;;
           *) linux="On any Linux distribution, \`curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | sh\` installs the latest release without root, and that install updates itself; the Debian package does not." ;;
           esac
           cat >> "$RUNNER_TEMP/notes.md" <<NOTES
@@ -44,7 +46,9 @@ jobs:
           |---|---|---|
           | macOS (Apple silicon) | [tomoru-$version-arm64.dmg]($releases/tomoru-$version-arm64.dmg) | [tomoru.acane.dev/download/mac](https://tomoru.acane.dev/download/mac?from=cloudflare) |
           | Windows 11 x64 | [tomoru-setup-$version-amd64.exe]($releases/tomoru-setup-$version-amd64.exe) | [tomoru.acane.dev/download/windows](https://tomoru.acane.dev/download/windows?from=cloudflare) |
+          | Windows 11 arm64 | [tomoru-setup-$version-arm64.exe]($releases/tomoru-setup-$version-arm64.exe) | [tomoru.acane.dev/download/windows-arm64](https://tomoru.acane.dev/download/windows-arm64?from=cloudflare) |
           | Linux x64 (Debian, Ubuntu) | [$deb]($releases/$deb) | [tomoru.acane.dev/download/linux](https://tomoru.acane.dev/download/linux?from=cloudflare) |
+          | Linux arm64 (Debian, Ubuntu) | [$deb_arm]($releases/$deb_arm) | [tomoru.acane.dev/download/linux-arm64](https://tomoru.acane.dev/download/linux-arm64?from=cloudflare) |
 
           The mainland China links give the latest release, half an hour at most after it is published.
           $linux
@@ -138,8 +142,45 @@ jobs:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -upload
 
-  linux:
+  windows-arm64:
     needs: [draft, windows]
+    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    runs-on: windows-11-arm
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Check out files as they are, with LF line ends, for MSYS2's shell and the license check
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: |
+            app/go.sum
+            engine/asr/go.sum
+            engine/shared/go.sum
+            engine/windows/go.sum
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          path-type: inherit
+          install: mingw-w64-clang-aarch64-clang unzip diffutils
+      - name: Build what the app ships, and check its licenses
+        run: |
+          scripts/setup.sh windows-arm64
+          scripts/package-licenses.sh --release-check windows-arm64
+      - name: Build and upload
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: go tool mygo build -upload
+
+  linux:
+    needs: [draft, windows-arm64]
     if: ${{ !cancelled() && needs.draft.result == 'success' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 60
@@ -159,6 +200,34 @@ jobs:
         run: |
           scripts/setup.sh linux-amd64
           scripts/package-licenses.sh --release-check linux-amd64
+      - name: Build and upload
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: go tool mygo build -upload
+
+  linux-arm64:
+    needs: [draft, linux]
+    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: |
+            app/go.sum
+            engine/asr/go.sum
+            engine/shared/go.sum
+            engine/linux/go.sum
+      - name: Install libpulse's and GTK 3's headers and patchelf, for the engine
+        run: sudo apt-get update && sudo apt-get install -y libpulse-dev libgtk-3-dev patchelf
+      - name: Build what the app ships, and check its licenses
+        run: |
+          scripts/setup.sh linux-arm64
+          scripts/package-licenses.sh --release-check linux-arm64
       - name: Build and upload
         working-directory: app
         env:

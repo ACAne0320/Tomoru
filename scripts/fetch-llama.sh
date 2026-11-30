@@ -7,11 +7,19 @@ darwin-arm64)
 	SHA256=58e5a5e1d7c2bf66cedd9c29e0323f3e570660a70a1e2156d32eed08f4cc1e3c
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-macos-arm64.tar.gz ;;
 windows-amd64)
+	mingw=x86_64-w64-mingw32
 	SHA256=bac6914b5e83523eb008c6789eaa12669f93fbc196c3b9e8237b6672323b33e9
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-win-vulkan-x64.zip ;;
+windows-arm64)
+	mingw=aarch64-w64-mingw32
+	SHA256=cd375e330452496aadf8a872cde6d48c92e51d598088e5575a32a0d43bc0c9f0
+	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-win-vulkan-arm64.zip ;;
 linux-amd64)
 	SHA256=164199e978304bb32a8a6c24b8efa015528ddf286821596eab676c90b375feac
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-ubuntu-vulkan-x64.tar.gz ;;
+linux-arm64)
+	SHA256=22d1f852055a95a5c969b90326a2b68b4618eca6c54638bae27b4ee603031d53
+	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-ubuntu-vulkan-arm64.tar.gz ;;
 *)
 	echo "unknown platform $platform" >&2
 	exit 2 ;;
@@ -32,7 +40,7 @@ if [ -f "$fetched" ]; then
 	while read -r f; do rm -f "$res/bin/$f"; done <"$fetched"
 fi
 
-if [ "$platform" = linux-amd64 ]; then
+if [ "${platform%-*}" = linux ]; then
 	tar -xzf "$tmp/llama" -C "$tmp/x"
 	src="$tmp/x/llama-$TAG"
 	need="llama-server"
@@ -54,10 +62,10 @@ if [ "$platform" = linux-amd64 ]; then
 	for f in $need; do
 		cp -L "$src/$f" "$res/bin/"
 	done
-elif [ "$platform" = windows-amd64 ]; then
+elif [ "${platform%-*}" = windows ]; then
 	unzip -q "$tmp/llama" -d "$tmp/x"
 	src="$tmp/x"
-	objdump=$(command -v x86_64-w64-mingw32-objdump || command -v objdump) || {
+	objdump=$(command -v "$mingw-objdump" || command -v objdump) || {
 		echo "needs mingw-w64's objdump" >&2
 		exit 1
 	}
@@ -74,7 +82,7 @@ elif [ "$platform" = windows-amd64 ]; then
 		done
 		todo=$next
 	done
-	for f in "$src"/ggml-cpu-*.dll "$src"/ggml-vulkan.dll; do
+	for f in "$src"/ggml-cpu*.dll "$src"/ggml-vulkan.dll; do
 		need="$need $(basename "$f")"
 	done
 	for f in $need; do
