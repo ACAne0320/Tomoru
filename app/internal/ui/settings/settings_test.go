@@ -1088,7 +1088,7 @@ func TestSizeOff(t *testing.T) {
 
 func TestRerunGuide(t *testing.T) {
 	k := coretest.New()
-	k.Prefs.Onboarded, k.Prefs.GuideStep = true, 3
+	k.Prefs.Onboarded, k.Prefs.GuidePage = true, "translation"
 	nav := &coretest.Nav{}
 	s := New(k, nav)
 	s.Tab = "about"
@@ -1096,8 +1096,8 @@ func TestRerunGuide(t *testing.T) {
 	if err := tt.Click(locales.AboutRerun()); err != nil {
 		t.Fatal(err)
 	}
-	if k.Prefs.Onboarded || k.Prefs.GuideStep != 0 || !slices.Contains(nav.Went, "guide") {
-		t.Errorf("onboarded %v, step %d, went %q", k.Prefs.Onboarded, k.Prefs.GuideStep, nav.Went)
+	if k.Prefs.Onboarded || k.Prefs.GuidePage != "" || !slices.Contains(nav.Went, "guide") {
+		t.Errorf("onboarded %v, page %q, went %q", k.Prefs.Onboarded, k.Prefs.GuidePage, nav.Went)
 	}
 }
 
@@ -1461,12 +1461,37 @@ func TestSelectionTranslate(t *testing.T) {
 	}
 	k.SelectionAccess = core.PermissionUnknown
 	tt.Frame()
-	if tt.HasText(locales.SelectionExtension()) == core.AsksAccess() || tt.HasText(locales.SelectionExtensionInstall()) == core.AsksAccess() {
+	if tt.HasText(locales.SelectionExtension()) == core.AsksAccess() || tt.HasText(locales.ExtensionInstall()) == core.AsksAccess() {
 		t.Errorf("not set up: %q", tt.Texts())
 	}
 	k.SelectionAccess = core.PermissionRelogin
 	tt.Frame()
-	if !tt.HasText(locales.SelectionRelogin()) || tt.HasText(locales.SelectionExtensionInstall()) {
+	if !tt.HasText(locales.ExtensionRelogin()) || tt.HasText(locales.ExtensionInstall()) {
 		t.Errorf("to log in again: %q", tt.Texts())
+	}
+}
+
+func TestPointerExtension(t *testing.T) {
+	k := coretest.New()
+	s := New(k, &coretest.Nav{})
+	s.Tab = shared.PageSubtitles
+	tt := ui.NewTester(s.View, Width, 2000)
+	if tt.HasText(locales.ExtensionName()) {
+		t.Fatalf("offered the extension with nothing to set up: %q", tt.Texts())
+	}
+	k.PointerAccess = core.PermissionUnknown
+	tt.Frame()
+	if !tt.HasText(locales.ExtensionWhat()) || !tt.HasText(locales.ExtensionInstall()) {
+		t.Errorf("not set up: %q", tt.Texts())
+	}
+	k.PointerAccess = core.PermissionRelogin
+	tt.Frame()
+	if !tt.HasText(locales.ExtensionRelogin()) || tt.HasText(locales.ExtensionInstall()) {
+		t.Errorf("to log in again: %q", tt.Texts())
+	}
+	k.PointerAccess = core.PermissionGranted
+	tt.Frame()
+	if tt.HasText(locales.ExtensionName()) {
+		t.Errorf("still offered once it works: %q", tt.Texts())
 	}
 }

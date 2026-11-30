@@ -116,6 +116,21 @@ func TestASRCloud(t *testing.T) {
 	}
 }
 
+func TestNumberedGuideStep(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(path, []byte(`{"Onboarded": false, "GuideStep": 7}`), 0o644)
+	p, err := Load(path, "en")
+	if err != nil || p.GuidePage != "ready" {
+		t.Fatalf("page %q, %v", p.GuidePage, err)
+	}
+	if err := Save(path, p); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); strings.Contains(string(b), `"GuideStep"`) {
+		t.Error("saved the old field")
+	}
+}
+
 func TestDisplay(t *testing.T) {
 	for in, want := range map[string]Display{`{"Display":2}`: DisplaySrc, `{"Display":1}`: DisplayTgt, `{"Display":7}`: DisplayBoth, `{"Display":-1}`: DisplayBoth} {
 		path := filepath.Join(t.TempDir(), "settings.json")

@@ -27,12 +27,16 @@ func usable(check func() error) func(bool) (shared.Access, error) {
 	}
 }
 
+func gnomeAccess(since float64) func(bool) (shared.Access, error) {
+	return func(request bool) (shared.Access, error) { return gnome.Access(request, since) }
+}
+
 func current() desktop {
 	switch {
 	case os.Getenv("WAYLAND_DISPLAY") == "":
 		return desktop{access: usable(x11.Usable), watch: x11.Watch}
 	case gnome.Present():
-		return desktop{access: gnome.Access, watch: gnome.Watch, stop: gnome.Stop}
+		return desktop{access: gnomeAccess(gnome.SelectionSince), watch: gnome.Watch, stop: gnome.Stop}
 	}
 	return desktop{access: usable(plasma.Usable), watch: plasma.Watch, stop: plasma.Stop}
 }

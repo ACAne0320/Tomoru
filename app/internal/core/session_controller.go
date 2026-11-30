@@ -27,6 +27,7 @@ type SessionController struct {
 	now          func() time.Time
 	hideAfter    func() time.Duration
 	onState      func(live.State)
+	onStarted    func()
 	onStopped    func()
 	session      Session
 	prepare      context.CancelFunc
@@ -61,6 +62,7 @@ func (s *SessionController) start(r sessionRequest) {
 	}
 	ctx, cancel := context.WithCancel(s.work.ctx)
 	s.prepare, s.Running = cancel, true
+	s.onStarted()
 	reports := &sessionReports{}
 	s.reports = reports
 	r.Config.Context = ctx

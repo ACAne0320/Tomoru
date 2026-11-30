@@ -12,6 +12,7 @@ Read [architecture](docs/architecture.md) and [development](docs/development.md)
 ## Product
 
 - It works out of the box: pick a default that works and measure it, rather than adding a setting.
+- Every platform works the same way: when one can't, fix that at its cause instead of giving it another path.
 - Data goes only to the engine the user chose; when it fails, say why instead of falling back to another service.
 
 ## Code

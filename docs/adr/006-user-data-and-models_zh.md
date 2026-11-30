@@ -10,7 +10,7 @@
 
 ## 决策
 
-1. `Prefs.GuideStep`（`app/internal/prefs/prefs.go`）记住首次引导所在的页面，以便回到那里：系统设置在授予权限时会退出应用。
+1. `Prefs.GuidePage`（`app/internal/prefs/prefs.go`）记住首次引导所在的页面，以便回到那里：系统设置在授予权限时会退出应用，GNOME 要重新登录才会加载 Tomoru 的扩展。它记的是页面的名字，不是位置，所以以后加了页面，回来的用户也不会错位；之前按位置保存的（`GuideStep`）按当时的顺序换算。
 2. `atomicfile.Write`（`app/internal/atomicfile/atomicfile.go`）不创建目录：父目录由调用方负责，缺失时报告错误，而不是悄悄建出来。
 3. `File.And`（`app/internal/applog/applog.go`）同时写日志和控制台，只报告日志的错误：从 Windows 资源管理器启动的应用没有控制台，每次写入都会失败，日志照常继续。
 4. `Writer.create`（`app/internal/history/history.go`）从不让新会话使用已删除会话（`.deleted`）的名字，否则撤销会把旧会话恢复到它上面；它改用下一个空闲的名字。

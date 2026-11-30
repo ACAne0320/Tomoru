@@ -2671,13 +2671,33 @@
   "@selectionExtension": {
     "description": "Under selectionAccess, and in the guide, on GNOME before Tomoru's Shell extension is installed; the button beside it (selectionExtensionInstall) installs it."
   },
-  "selectionExtensionInstall": "Install extension",
-  "@selectionExtensionInstall": {
-    "description": "Button beside selectionExtension: installs and turns on Tomoru's GNOME Shell extension."
+  "extensionInstall": "Install extension",
+  "@extensionInstall": {
+    "description": "Button beside selectionExtension and extensionName, and the guide's extension step: installs and turns on Tomoru's GNOME Shell extension."
   },
-  "selectionRelogin": "Log out and back in to finish installing the extension",
-  "@selectionRelogin": {
-    "description": "Under selectionAccess, and in the guide, on GNOME after the extension is installed: GNOME loads it only at the next login."
+  "extensionRelogin": "Log out and back in to finish installing the extension",
+  "@extensionRelogin": {
+    "description": "Under selectionAccess and extensionName, and in the guide, on GNOME after the extension is installed or updated: GNOME loads it only at the next login."
+  },
+  "guideExtensionTitle": "Add Tomoru's GNOME extension",
+  "@guideExtensionTitle": {
+    "description": "Title of the first-run guide's step on GNOME under Wayland that installs Tomoru's GNOME Shell extension."
+  },
+  "guideExtensionIntro": "GNOME doesn't tell apps where the pointer is over other windows. A small GNOME Shell extension tells Tomoru, so pointing at the subtitles over a video shows their toolbar, or their lock once they are locked.",
+  "@guideExtensionIntro": {
+    "description": "Under guideExtensionTitle: why Tomoru needs its GNOME Shell extension."
+  },
+  "extensionName": "Tomoru's GNOME extension",
+  "@extensionName": {
+    "description": "Name of Tomoru's GNOME Shell extension, in the guide's step and in Subtitle style on GNOME before it works."
+  },
+  "extensionWhat": "Tells Tomoru where the pointer is and what text you select, only while Tomoru asks",
+  "@extensionWhat": {
+    "description": "Under extensionName: what the extension does."
+  },
+  "extensionDenied": "GNOME didn't turn the extension on. Check that extensions are allowed in GNOME's Extensions app.",
+  "@extensionDenied": {
+    "description": "In the guide's extension step, when GNOME refuses the extension (user extensions turned off, or a GNOME version it doesn't list)."
   },
   "guideSelectionIntro": "Select text in any app and a button shows beside it. Click it to translate; only then does the text go to your translation engine.",
   "@guideSelectionIntro": {

@@ -61,6 +61,7 @@ type Deps struct {
 	ImageEndpoint       *translate.Endpoint
 	Select              func(ctx context.Context) ([]byte, image.Rectangle, error)
 	WatchSelection      func(bin string, onEvent func(engine.Event)) (Watcher, error)
+	WatchPointer        func(bin string, onEvent func(engine.Event)) (Watcher, error)
 	Login               LoginItem
 	Models              Models
 	Server              Server
@@ -106,6 +107,7 @@ type Core struct {
 	*LearningService
 	*ImageService
 	*SelectionService
+	*PointerService
 	*SessionController
 	*EngineService
 	Pressed map[Shortcut]time.Time
@@ -168,6 +170,11 @@ func New(p prefs.Prefs, d Deps) *Core {
 			return engine.WatchSelection(bin, onEvent)
 		}
 	}
+	if d.WatchPointer == nil {
+		d.WatchPointer = func(bin string, onEvent func(engine.Event)) (Watcher, error) {
+			return engine.WatchPointer(bin, onEvent)
+		}
+	}
 	c := &Core{PreferencesService: &PreferencesService{Prefs: p.Clone(), saved: p.Clone()}, SceneService: &SceneService{}, deps: d, ASR: map[string]ASRState{},
 		Pressed: map[Shortcut]time.Time{}, held: map[Shortcut]bool{}}
 	c.work = newTasks(d.Context, d.Post)
@@ -178,6 +185,7 @@ func New(p prefs.Prefs, d Deps) *Core {
 	c.HistoryService = &HistoryService{work: c.work, changed: c.changed, finished: &c.finished}
 	c.ImageService = &ImageService{work: c.work, endpoint: d.ImageEndpoint, selectPicture: d.Select, changed: c.changed, translated: c.imageTranslated, release: c.releaseServer}
 	c.SelectionService = &SelectionService{watch: d.WatchSelection}
+	c.PointerService = &PointerService{follow: d.WatchPointer}
 	c.LearningService = &LearningService{work: c.work, changed: c.changed, rewritten: func() {
 		c.histChanged()
 		if c.History.Shown != "" {
@@ -191,7 +199,9 @@ func New(p prefs.Prefs, d Deps) *Core {
 				c.ASR[c.Prefs.Src] = ASRReady
 			}
 		},
+		onStarted: c.syncPointerFollow,
 		onStopped: func() {
+			c.stopPointerFollow()
 			c.HistoryService.drain()
 			c.closeHistory()
 			c.endRun()

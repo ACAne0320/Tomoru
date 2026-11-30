@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"tomoru/internal/core"
 	"tomoru/internal/prefs"
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
@@ -151,6 +152,19 @@ func (s *Settings) styleShow(c *ui.Context, p *prefs.Prefs) {
 		kit.SettingRow(c, i, locales.HideWait(), "", func() {
 			kit.Stepper(c, &p.HideAfterSeconds, 2, 10, locales.HideWaitLess(), locales.HideWaitMore())
 		})
+		i++
+	}
+	if k := s.core; k.PointerNeedsSetUp() {
+		k.CheckPointerAccess()
+		if k.PointerAccess == core.PermissionRelogin {
+			kit.SettingRow(c, i, locales.ExtensionName(), locales.ExtensionRelogin(), nil)
+		} else {
+			kit.SettingRow(c, i, locales.ExtensionName(), locales.ExtensionWhat(), func() {
+				if kit.Button(c, kit.Plain, kit.Small, nil, locales.ExtensionInstall()).Clicked() {
+					k.RequestPointerAccess()
+				}
+			})
+		}
 		i++
 	}
 	if !shared.HidesFromCapture {

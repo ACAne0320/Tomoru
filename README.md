@@ -74,7 +74,8 @@ Tomoru isn't notarized by Apple or signed for Windows yet, so the first launch n
 On Linux, install with the script below: it needs no root, works on any distribution, and what it
 installs updates itself. The release also has a Debian package, which doesn't update itself. The
 tray icon needs `libayatana-appindicator3`, and on GNOME the AppIndicator extension (Ubuntu ships
-it). Outside GNOME, the subtitles stay over other windows with `libgtk-layer-shell0`, which the
+it). On GNOME, the first-run guide also installs Tomoru's own small Shell extension, so the
+subtitles answer the pointer over other apps; it takes one log out and back in. Outside GNOME, the subtitles stay over other windows with `libgtk-layer-shell0`, which the
 Debian package installs. Linux hears all system sound, not one app alone yet; on Wayland, selecting part of the screen
 asks once for permission to take screenshots.
 

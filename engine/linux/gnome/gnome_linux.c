@@ -17,7 +17,12 @@ enum { ANSWER_MS = 1000 };
 static struct {
 	GDBusConnection *bus;
 	char *owner;
+	guint signals;
+	const char *method;
+	GVariant *args;
+	int gone;
 	int watching;
+	int following;
 } gn;
 
 static int connect_bus(char *why, int n) {
@@ -160,30 +165,75 @@ static void on_signal(GDBusConnection *bus, const char *sender, const char *path
 		int x, y;
 		g_variant_get(params, "(ii)", &x, &y);
 		tomoruGnomeDismissed(x, y);
+	} else if (strcmp(name, "Moved") == 0 && g_variant_is_of_type(params, G_VARIANT_TYPE("(ii)"))) {
+		int x, y;
+		g_variant_get(params, "(ii)", &x, &y);
+		tomoruGnomeMoved(x, y);
 	}
+}
+
+static void subscribe(void) {
+	if (gn.signals) g_dbus_connection_signal_unsubscribe(gn.bus, gn.signals);
+	gn.signals = g_dbus_connection_signal_subscribe(gn.bus, gn.owner, IFACE, NULL, OBJECT, NULL, G_DBUS_SIGNAL_FLAGS_NONE,
+		on_signal, NULL, NULL);
 }
 
 static void vanished(GDBusConnection *bus, const char *name, gpointer data) {
 	(void)bus, (void)name, (void)data;
-	tomoruGnomeEnded("Tomoru's GNOME Shell extension stopped");
+	gn.gone = 1;
+}
+
+static void appeared(GDBusConnection *bus, const char *name, const char *owner, gpointer data) {
+	(void)bus, (void)name, (void)data;
+	if (!gn.gone) return;
+	gn.gone = 0;
+	if (g_strcmp0(gn.owner, owner) != 0) {
+		g_free(gn.owner);
+		gn.owner = g_strdup(owner);
+		subscribe();
+	}
+	char why[256];
+	GVariant *r = call(gn.owner, OBJECT, IFACE, gn.method, gn.args, NULL, why, sizeof why);
+	if (r) g_variant_unref(r);
+	else tomoruGnomeEnded(why);
+}
+
+static int ask(const char *method, GVariant *args, char *why, int n) {
+	if (!connect_bus(why, n) || !(gn.owner = owner(NAME, why, n))) return 0;
+	gn.method = method;
+	gn.args = args ? g_variant_ref_sink(args) : NULL;
+	subscribe();
+	g_bus_watch_name_on_connection(gn.bus, NAME, G_BUS_NAME_WATCHER_FLAGS_NONE, appeared, vanished, NULL, NULL);
+	GVariant *r = call(gn.owner, OBJECT, IFACE, method, gn.args, NULL, why, n);
+	if (!r) return 0;
+	g_variant_unref(r);
+	return 1;
+}
+
+static void tell(const char *method) {
+	char why[256];
+	GVariant *r = call(gn.owner, OBJECT, IFACE, method, NULL, NULL, why, sizeof why);
+	if (r) g_variant_unref(r);
 }
 
 int tc_gnome_start(char *why, int n) {
-	if (!connect_bus(why, n) || !(gn.owner = owner(NAME, why, n))) return 0;
-	g_dbus_connection_signal_subscribe(gn.bus, gn.owner, IFACE, NULL, OBJECT, NULL, G_DBUS_SIGNAL_FLAGS_NONE,
-		on_signal, NULL, NULL);
-	g_bus_watch_name_on_connection(gn.bus, NAME, G_BUS_NAME_WATCHER_FLAGS_NONE, NULL, vanished, NULL, NULL);
-	GVariant *r = call(gn.owner, OBJECT, IFACE, "Watch", g_variant_new("(u)", (guint32)getppid()), NULL, why, n);
-	if (!r) return 0;
-	g_variant_unref(r);
-	gn.watching = 1;
-	return 1;
+	gn.watching = ask("Watch", g_variant_new("(u)", (guint32)getppid()), why, n);
+	return gn.watching;
 }
 
 void tc_gnome_stop(void) {
 	if (!gn.watching) return;
 	gn.watching = 0;
-	char why[256];
-	GVariant *r = call(gn.owner, OBJECT, IFACE, "Unwatch", NULL, NULL, why, sizeof why);
-	if (r) g_variant_unref(r);
+	tell("Unwatch");
+}
+
+int tc_gnome_follow(char *why, int n) {
+	gn.following = ask("Follow", NULL, why, n);
+	return gn.following;
+}
+
+void tc_gnome_unfollow(void) {
+	if (!gn.following) return;
+	gn.following = 0;
+	tell("Unfollow");
 }

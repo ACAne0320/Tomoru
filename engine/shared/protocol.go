@@ -67,7 +67,7 @@ func (e Event) MarshalJSON() ([]byte, error) {
 			X    int    `json:"x"`
 			Y    int    `json:"y"`
 		}{e.Type, e.Text, e.X, e.Y})
-	case "dismiss":
+	case "dismiss", "pointer":
 		return json.Marshal(struct {
 			Type string `json:"type"`
 			X    int    `json:"x"`

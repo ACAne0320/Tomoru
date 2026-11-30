@@ -68,6 +68,8 @@ func (g *Guide) stage(c *ui.Context) {
 				g.welcomeStage(c)
 			case stepPermission:
 				g.permissionStage(c)
+			case stepExtension:
+				g.extensionStage(c)
 			case stepRecognition:
 				g.enginesStage(c, core.ASR)
 			case stepTranslation:

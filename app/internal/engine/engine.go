@@ -36,6 +36,7 @@ const (
 	EventDecoded   EventType = "decoded"
 	EventSelection EventType = "selection"
 	EventDismiss   EventType = "dismiss"
+	EventPointer   EventType = "pointer"
 	EventSlow      EventType = "slow"
 	EventLag       EventType = "lag"
 	EventStall     EventType = "stall"
@@ -163,6 +164,10 @@ func Serve(bin, dir, lang string, onEvent func(Event)) (*Process, error) {
 
 func WatchSelection(bin string, onEvent func(Event)) (*Process, error) {
 	return start(bin, []string{"watch-selection"}, onEvent)
+}
+
+func WatchPointer(bin string, onEvent func(Event)) (*Process, error) {
+	return start(bin, []string{"watch-pointer"}, onEvent)
 }
 
 func start(bin string, args []string, onEvent func(Event)) (*Process, error) {

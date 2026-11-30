@@ -63,7 +63,10 @@ password fields.
    Shell (uuid `tomoru@acane.dev`, called Tomoru in GNOME's Extensions app), and installs it into the user's extensions when the
    user clicks to, not through extensions.gnome.org: it ships and updates with Tomoru. GNOME loads a
    new extension only at login, hence one re-login; its metadata `version` tells an old one from
-   the one this engine carries. The extension watches PRIMARY only while an engine asks it to,
+   the one this engine carries. An older copy that is turned on is replaced on the next access
+   check, and each use asks for the version that first had it, so selections go on from the old
+   copy until the next login loads the new one (version 2 follows the pointer, ADR 008 item 22).
+   The extension watches PRIMARY only while an engine asks it to,
    shows the button as the Plasma path does once the left button is up, and polls the buttons
    (GNOME Shell sees no events aimed at app windows) only while the button shows, until the first
    press. It sends selections to the engine that asked, not to the whole bus.

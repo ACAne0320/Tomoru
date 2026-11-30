@@ -9,15 +9,17 @@
 
 #define KWIN "org.kde.KWin"
 #define SCRIPTING "org.kde.kwin.Scripting"
-#define OBJECT "/dev/acane/Tomoru/Selection"
-#define IFACE "dev.acane.Tomoru.Selection"
+#define OBJECT "/dev/acane/Tomoru/KWin"
+#define IFACE "dev.acane.Tomoru.KWin"
 #define WATCH "tomoru-selection-watch"
 #define POINTER "tomoru-selection-pointer"
+#define FOLLOW "tomoru-pointer-follow"
 
 static const char introspection[] =
 	"<node><interface name='" IFACE "'>"
 	"<method name='Pointer'><arg type='i' direction='in'/><arg type='i' direction='in'/></method>"
 	"<method name='Activated'><arg type='i' direction='in'/><arg type='i' direction='in'/></method>"
+	"<method name='Moved'><arg type='i' direction='in'/><arg type='i' direction='in'/></method>"
 	"</interface></node>";
 
 static const char watch_script[] =
@@ -31,6 +33,32 @@ static const char pointer_script[] =
 	"var p = workspace.cursorPos;\n"
 	"callDBus(\"%s\", \"" OBJECT "\", \"" IFACE "\", \"Pointer\", p.x, p.y);\n";
 
+static const char follow_script[] =
+	"var pace = new QTimer();\n"
+	"var late = false;\n"
+	"pace.singleShot = true;\n"
+	"pace.interval = 50;\n"
+	"function report() {\n"
+	"\tvar p = workspace.cursorPos;\n"
+	"\tcallDBus(\"%s\", \"" OBJECT "\", \"" IFACE "\", \"Moved\", p.x, p.y);\n"
+	"}\n"
+	"function moved() {\n"
+	"\tif (pace.active) {\n"
+	"\t\tlate = true;\n"
+	"\t\treturn;\n"
+	"\t}\n"
+	"\treport();\n"
+	"\tpace.start();\n"
+	"}\n"
+	"pace.timeout.connect(function () {\n"
+	"\tif (late) {\n"
+	"\t\tlate = false;\n"
+	"\t\tmoved();\n"
+	"\t}\n"
+	"});\n"
+	"workspace.cursorPosChanged.connect(moved);\n"
+	"report();\n";
+
 struct waiter {
 	tc_pointed done;
 	void *data;
@@ -42,6 +70,7 @@ static struct {
 	char *dir;
 	guint object;
 	int watching;
+	int following;
 	GQueue waiters;
 	int asking;
 	guint timeout;
@@ -100,6 +129,13 @@ static void unload(const char *plugin) {
 	if (r) g_variant_unref(r);
 }
 
+static void drop(const char *plugin) {
+	unload(plugin);
+	char *file = g_strdup_printf("%s/%s.js", kwin.dir, plugin);
+	g_remove(file);
+	g_free(file);
+}
+
 static int load(const char *plugin, char *text, char *why, int n) {
 	unload(plugin);
 	char *file = g_strdup_printf("%s/%s.js", kwin.dir, plugin);
@@ -135,7 +171,7 @@ static void answered(int ok, int x, int y) {
 	kwin.asking = 0;
 	if (kwin.timeout) g_source_remove(kwin.timeout);
 	kwin.timeout = 0;
-	unload(POINTER);
+	drop(POINTER);
 	struct waiter *w;
 	while ((w = g_queue_pop_head(&kwin.waiters))) {
 		w->done(ok, x, y, w->data);
@@ -152,13 +188,21 @@ static void method(GDBusConnection *bus, const char *sender, const char *path, c
 	g_variant_get(params, "(ii)", &x, &y);
 	if (strcmp(name, "Activated") == 0)
 		tc_data_control_activated(x, y);
+	else if (strcmp(name, "Moved") == 0)
+		tomoruPlasmaMoved(x, y);
 	else
 		answered(1, x, y);
 }
 
 static const GDBusInterfaceVTable vtable = {method, NULL, NULL, {0}};
 
-int tc_kwin_start(char *why, int n) {
+static void kwin_vanished(GDBusConnection *bus, const char *name, gpointer data) {
+	(void)bus, (void)name, (void)data;
+	tomoruPlasmaEnded("KWin stopped");
+}
+
+static int prepare(char *why, int n) {
+	if (kwin.object) return 1;
 	if (!connect_bus(why, n) || !(kwin.owner = owner(why, n))) return 0;
 	kwin.dir = g_build_filename(g_get_user_runtime_dir(), "tomoru-kwin", NULL);
 	if (g_mkdir_with_parents(kwin.dir, 0700) != 0) {
@@ -170,10 +214,22 @@ int tc_kwin_start(char *why, int n) {
 	kwin.object = g_dbus_connection_register_object(kwin.bus, OBJECT, info->interfaces[0], &vtable, NULL, NULL, &err);
 	g_dbus_node_info_unref(info);
 	if (!kwin.object) {
-		snprintf(why, n, "selection object: %s", err->message);
+		snprintf(why, n, "KWin's object: %s", err->message);
 		g_error_free(err);
 		return 0;
 	}
+	return 1;
+}
+
+int tc_kwin_follow(char *why, int n) {
+	if (!prepare(why, n)) return 0;
+	g_bus_watch_name_on_connection(kwin.bus, KWIN, G_BUS_NAME_WATCHER_FLAGS_NONE, NULL, kwin_vanished, NULL, NULL);
+	kwin.following = load(FOLLOW, g_strdup_printf(follow_script, g_dbus_connection_get_unique_name(kwin.bus)), why, n);
+	return kwin.following;
+}
+
+int tc_kwin_start(char *why, int n) {
+	if (!prepare(why, n)) return 0;
 	kwin.watching = load(WATCH, g_strdup_printf(watch_script, (int)getppid(), g_dbus_connection_get_unique_name(kwin.bus)), why, n);
 	return kwin.watching;
 }
@@ -202,17 +258,9 @@ void tc_kwin_pointer(tc_pointed done, void *data) {
 }
 
 void tc_kwin_stop(void) {
-	if (kwin.watching) unload(WATCH);
-	if (kwin.asking) unload(POINTER);
-	kwin.watching = kwin.asking = 0;
-	if (kwin.dir) {
-		char *file;
-		file = g_strdup_printf("%s/%s.js", kwin.dir, WATCH);
-		g_remove(file);
-		g_free(file);
-		file = g_strdup_printf("%s/%s.js", kwin.dir, POINTER);
-		g_remove(file);
-		g_free(file);
-		g_rmdir(kwin.dir);
-	}
+	if (kwin.watching) drop(WATCH);
+	if (kwin.asking) drop(POINTER);
+	if (kwin.following) drop(FOLLOW);
+	kwin.watching = kwin.asking = kwin.following = 0;
+	if (kwin.dir) g_rmdir(kwin.dir);
 }

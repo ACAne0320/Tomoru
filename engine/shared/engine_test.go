@@ -37,6 +37,7 @@ func TestSharedProtocolFixtures(t *testing.T) {
 		17: {Type: "selection", Text: "チャプター7のボス戦", X: 1280, Y: 720},
 		18: {Type: "dismiss", X: -1920, Y: 40},
 		19: {Type: "access", State: "relogin"},
+		20: {Type: "pointer", X: -1280, Y: 900},
 	}
 	for index, event := range produced {
 		encoded, err := json.Marshal(event)

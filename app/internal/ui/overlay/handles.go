@@ -33,14 +33,18 @@ func (o *Overlay) watchPointer() {
 		case <-o.woken:
 		case <-ticker.C:
 		}
-		p := mygo.Screen.CursorScreenPoint()
+		at, followed := o.core.PointerAt()
+		p, seen := mygo.Point{X: at.X, Y: at.Y}, followed || !pointerUnseen
+		if !followed {
+			p = mygo.Screen.CursorScreenPoint()
+		}
 		b, lock := o.blockRect(o.win.Bounds())
 		locked, grabbable := o.locked.Load(), o.grabbable.Load()
 		over := within(p, b)
 		if p != lastP {
 			lastP, movedAt = p, time.Now()
 		}
-		if pointerUnseen && !locked {
+		if !seen && !locked {
 			over = o.pointerOn.Load() && time.Since(movedAt) < peekFor
 		}
 		in := over && (hover || peek || grabbable)
@@ -77,7 +81,7 @@ func (o *Overlay) watchPointer() {
 				ticker.Reset(tick)
 			}
 		}
-		region := inputRegion(h || pointerUnseen && !locked && grabbable, pk, o)
+		region := inputRegion(h || !seen && !locked && grabbable, pk, o)
 		if h != hover || pk != peek || park != parked || !slices.Equal(region, taking) {
 			woke := parked && !park
 			hover, peek, parked, taking = h, pk, park, region
