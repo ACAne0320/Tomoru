@@ -10,7 +10,8 @@ installed. On macOS, a screenshot can pick the subtitles alone, or the window un
 - On Windows, the local models run where screen recorders, game overlays and game tools such as
   OBS, Heybox or GamePP are installed: the Vulkan layers they add to every app could crash the
   model as it loaded. When a recognition model can't run, Tomoru now says so, instead of naming the
-  translation model. ([#174](https://github.com/ACAne0320/Tomoru/pull/174))
+  translation model. ([#172](https://github.com/ACAne0320/Tomoru/issues/172) by @GBoxer,
+  [#174](https://github.com/ACAne0320/Tomoru/pull/174))
 - A Qwen3-ASR download paused before 0.2.4 and resumed after it starts over, instead of running to
   the end and then failing as damaged. ([#171](https://github.com/ACAne0320/Tomoru/pull/171))
 - On macOS, the screenshot tool's window picker passes over the subtitles while none show, so the
@@ -32,7 +33,7 @@ Qwen3-ASR downloads again on systems in Chinese.
 - Each scene can choose its own recognition and translation in Settings › Scenes, say a local
   model for a game and the cloud for a stream. A scene that chooses nothing follows Speech &
   translation, and one whose choice can't run now uses it and says so.
-  ([#167](https://github.com/ACAne0320/Tomoru/pull/167))
+  ([#165](https://github.com/ACAne0320/Tomoru/issues/165) by @elviscai, [#167](https://github.com/ACAne0320/Tomoru/pull/167))
 
 ### Improved
 
@@ -47,7 +48,7 @@ Qwen3-ASR downloads again on systems in Chinese.
 - Qwen3-ASR downloads again where ModelScope comes first: since its files were updated, the
   download stopped near the end with "416 Requested Range Not Satisfiable" and started over. It
   now downloads the latest files, and files downloaded before keep working.
-  ([#170](https://github.com/ACAne0320/Tomoru/pull/170))
+  ([#169](https://github.com/ACAne0320/Tomoru/issues/169) by @Axianixx, [#170](https://github.com/ACAne0320/Tomoru/pull/170))
 
 ## 0.2.3
 
@@ -136,12 +137,12 @@ subtitles to lay over a recording of it. On a Mac, the subtitles show over a vid
 
 - History › Export: a session as text, each line with its time and translation; as SRT subtitles,
   timed by when each line was said; or copied, ready to paste.
-  ([#69](https://github.com/ACAne0320/Tomoru/pull/69))
+  ([#67](https://github.com/ACAne0320/Tomoru/issues/67) by @yihanglee-cn, [#69](https://github.com/ACAne0320/Tomoru/pull/69))
 
 ### Fixed
 
 - On macOS, the subtitles show over a video in full screen, not on the desktop behind it.
-  ([#65](https://github.com/ACAne0320/Tomoru/pull/65))
+  ([#65](https://github.com/ACAne0320/Tomoru/pull/65) by @7Mrlan)
 - A picture translation API tested while it was briefly down (502–504) is no longer taken as one
   that reads no pictures. ([#66](https://github.com/ACAne0320/Tomoru/pull/66))
 
@@ -166,7 +167,7 @@ selecting part of the screen asks once for permission to take screenshots.
 - The language spoken can be Auto-detect with SenseVoice and Qwen3-ASR: each line is translated from
   the language it was said in, as when a streamer goes from Chinese to Korean to English. A line
   already in the language translated into shows once, in the translation's style.
-  ([#61](https://github.com/ACAne0320/Tomoru/pull/61))
+  ([#56](https://github.com/ACAne0320/Tomoru/issues/56) by @Miser117, [#61](https://github.com/ACAne0320/Tomoru/pull/61))
 - Subtitle style › Font › More fonts…: any font installed, found by name, each previewed in the
   subtitles' language. ([#47](https://github.com/ACAne0320/Tomoru/pull/47))
 - Subtitle style has sliders for the opacity of the text, of the box, and of earlier lines.
@@ -224,7 +225,7 @@ its call audio on affected systems.
 - On Windows, all system audio captures the default playback device, including Teams call
   audio, and reconnects when the default output changes. Apps routed to other outputs are
   not captured in this mode. Selected-app capture still uses process loopback.
-  ([#37](https://github.com/ACAne0320/Tomoru/pull/37))
+  ([#28](https://github.com/ACAne0320/Tomoru/issues/28) by @atiati123, [#37](https://github.com/ACAne0320/Tomoru/pull/37))
 
 ## 0.1.8
 
@@ -264,7 +265,8 @@ is translated then. Scenes and History keep their details in sight in a narrow w
 - Subtitle style › Show › Original only: the subtitles show what is said, and nothing is
   translated. No request goes out and no translation model loads, so it starts even with no
   translation engine set up. Home, the menu bar panel and the subtitles say "Start subtitles"
-  and "Showing subtitles" then, not translating. ([#25](https://github.com/ACAne0320/Tomoru/pull/25))
+  and "Showing subtitles" then, not translating. ([#24](https://github.com/ACAne0320/Tomoru/issues/24) by @N0rth-W1nd,
+  [#25](https://github.com/ACAne0320/Tomoru/pull/25))
 
 ### Improved
 
@@ -344,7 +346,7 @@ recognition that falls behind stops instead of freezing.
 - Hy-MT2, Tencent's translation model: 1.8B and 7B download to translate on your device; on
   Tencent Cloud it translates with your TokenHub API key (Plus, Pro or Lite); and an API of yours
   can be prompted as Hy-MT2 (Add API › Prompt). It reads no pictures, so it isn't offered for
-  picture translation. ([#7](https://github.com/ACAne0320/Tomoru/pull/7))
+  picture translation. ([#5](https://github.com/ACAne0320/Tomoru/issues/5) by @Hao4Wang, [#7](https://github.com/ACAne0320/Tomoru/pull/7))
 - Index-Translate in the cloud, free from the bilibili team, comes in 9B and 2B too. In our tests
   both translated closer to the human subtitles than 35B, and sooner; 35B stays the default, and
   the one that translates pictures. ([968ccda](https://github.com/ACAne0320/Tomoru/commit/968ccda))
@@ -358,7 +360,7 @@ recognition that falls behind stops instead of freezing.
   [60f4cd2](https://github.com/ACAne0320/Tomoru/commit/60f4cd2))
 - The on-device models can live in a folder you choose, on another drive if the system one is
   full: Speech & translation › Model folder › Change… moves them into a "Tomoru Models" folder
-  there. ([#5](https://github.com/ACAne0320/Tomoru/issues/5),
+  there. ([#5](https://github.com/ACAne0320/Tomoru/issues/5) by @Hao4Wang,
   [dd36f5e](https://github.com/ACAne0320/Tomoru/commit/dd36f5e))
 
 ### Improved
