@@ -90,7 +90,7 @@ cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
-On Windows 11 x64, in MSYS2's MINGW64 shell with the tools the [README](../README.md#windows)
+On Windows 11 x64, in MSYS2's MINGW64 shell with the tools the [development guide](development.md#windows)
 lists and `diffutils` (`pacman -S diffutils`); MyGo downloads NSIS for the installer the first
 time:
 

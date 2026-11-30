@@ -27,6 +27,7 @@ Read [architecture](docs/architecture.md) and [development](docs/development.md)
 - Documents come in pairs, `name.md` and `name_zh.md`; change both. `app/CHANGELOG.md` is English only.
 - New UI text goes into all five catalogs in `app/locales/`, then run `go tool mygo generate` in `app/`.
 - User-facing copy: plain and short, no over-explaining, real anime or game examples, no list of models.
+- Keep `README.md` and `README_zh.md` short and user-facing; put platform quirks, privacy details and build steps in `docs/` instead of expanding the README.
 
 ## Checks
 
@@ -45,4 +46,5 @@ Read [architecture](docs/architecture.md) and [development](docs/development.md)
 - Organize a commit message by intention groups: one group per thing the change sets out to do, not one per file.
 - Never commit secrets, API keys or recordings of copyrighted media.
 - Issue titles start with `[Bug]` or `[Feature]`; issues we open are in English, users write in theirs.
+- When opening an issue or pull request with AI assistance, append a short disclosure line at the end of the body naming the model and harness used (for example, `AI disclosure: <Model> via <Harness>`).
 - Merge pull requests by squashing (`gh pr merge --squash`), with the PR's title, so `main` gets one commit for each.

@@ -11,7 +11,7 @@
 <p align="center">
   <a href="app/go.mod"><img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-fbf6ec?logo=go&amp;logoColor=white&amp;labelColor=1f1e4e"></a>
   <a href="https://github.com/egoist/mygo"><img alt="MyGo 0.9.2" src="https://img.shields.io/badge/MyGo-0.9.2-fbf6ec?labelColor=1f1e4e"></a>
-  <a href="https://github.com/bilibili/Index-Translate"><img alt="Translation: Index-Translate" src="https://img.shields.io/badge/translation-Index--Translate-fbf6ec?labelColor=1f1e4e"></a>
+  <a href="https://github.com/bilibili/Index-Translate"><img alt="Translation: Index-Translate and Hy-MT" src="https://img.shields.io/badge/translation-Index--Translate_%7C_Hy--MT-fbf6ec?labelColor=1f1e4e"></a>
   <a href="https://github.com/QwenAudio/SenseVoice"><img alt="Speech recognition: SenseVoice, Qwen-ASR and Apple" src="https://img.shields.io/badge/ASR-SenseVoice_%7C_Qwen--ASR_%7C_Apple-fbf6ec?labelColor=1f1e4e"></a>
 </p>
 
@@ -38,21 +38,23 @@
 
 ## 下载
 
-从 [Releases](https://github.com/ACAne0320/Tomoru/releases) 下载最新版本。之后 app 会自动更新。
-
 | 平台 | 要求 |
 |---|---|
 | macOS | macOS 26 或更新，Apple 芯片 |
 | Windows | Windows 11，x64 |
-| Linux | x64，Ubuntu 22.04 或同样新的发行版；GNOME 或 KDE 桌面 |
+| Linux | x64，Ubuntu 22.04 或同样新的发行版（GNOME 或 KDE） |
 
-Tomoru 目前没有经过 Apple 公证，Windows 版也没有签名，所以第一次打开要多一步：
-- **macOS**：打开 Tomoru。macOS 提示无法验证它时，打开 系统设置 › 隐私与安全性，点 Tomoru 旁边的「仍要打开」。之后 Tomoru 只申请「仅系统录音」权限，用来听播放的声音。
-- **Windows**：SmartScreen 警告时，点「更多信息」，再点「仍要运行」。
+### 安装包
 
-Linux 上用下面的脚本安装：不需要 root，各发行版都能用，装好后会自动更新。Release 里也有 Debian 包，它不会自动更新。托盘图标要用 `libayatana-appindicator3`，GNOME 上还要有 AppIndicator 扩展（Ubuntu 自带）。GNOME 上首次运行引导还会装上 Tomoru 自己的小 Shell 扩展，让字幕在其他应用上方也能响应指针；装好后要注销并重新登录一次。GNOME 以外的桌面要装 `libgtk-layer-shell0`，字幕才能留在其他窗口之上，Debian 包会自动装上。Linux 上听的是全部系统声音，还不能只听一个应用；在 Wayland 上，框选屏幕前桌面会问一次是否允许截图。
+从 [Releases](https://github.com/ACAne0320/Tomoru/releases) 下载最新版本，安装后会自动更新。
 
-也可以在终端里安装：脚本会下载最新版本，校验无误后安装。在 Mac 上装到「应用程序」，在 Linux 上装到 `~/.local/tomoru.app`。这样装，打开时不用再点「仍要打开」或「仍要运行」。
+- **macOS**：打开 `.dmg` 并将 Tomoru 拖入「应用程序」。首次打开若提示无法验证（尚未经 Apple 公证），前往 系统设置 › 隐私与安全性，点击 **仍要打开**。
+- **Windows**：运行安装程序。若 SmartScreen 警告，点击 **更多信息** › **仍要运行**。
+- **Linux**：建议使用下方终端命令安装（适用各发行版且支持自动更新）。Releases 中也提供 `.deb` 安装包，但不支持自动更新。
+
+### 终端安装
+
+自动下载、校验并安装最新版本（macOS 和 Windows 无需上述首次打开步骤，Linux 支持自动更新）：
 
 ```sh
 # macOS 和 Linux
@@ -66,58 +68,20 @@ irm https://github.com/ACAne0320/Tomoru/releases/latest/download/install.ps1 | i
 
 ## 隐私
 
-- Tomoru 听的是电脑播放的声音，不使用麦克风。
-- Windows 的「全部系统声音」捕获默认播放设备，并跟随默认输出切换。Teams 等通话在指定应用模式下没有字幕时，改选「全部系统声音」，并把通话的扬声器设为同一设备。
-- 声音和文字发到哪里，取决于你选的引擎：本地识别和本地翻译都留在你的电脑上。云端识别发送到对应的云端服务。
-- 字幕记录默认关闭。打开后，可以保留听/翻译过的内容，原文和译文只存在你的电脑上，可以随时删除。
-- 翻译屏幕上的文字时，只翻译你框选的那一块，图片和译文都不保存。图片只发给你为图片选的引擎：默认是 Index-Translate 云端，也可以选本地模型或你自己的接口。
-- 划词翻译默认关闭。打开后，Tomoru 只在本机读取选中的文字来决定是否显示按钮，点了按钮才把它发给你的翻译引擎。它不模拟复制，也不碰剪贴板；密码框里不读取，只有 Linux 上的 Chromium 例外，它像普通选区一样把密码框的文字交给其他 app。GNOME 上需要一个小小的 Shell 扩展，你点击后由 Tomoru 安装；Tomoru 不监听时它什么都不读。
+- **不使用麦克风**：Tomoru 只听电脑播放的声音，不接触麦克风。
+- **本地或云端由你决定**：选择本地引擎时，声音和文字都不会离开你的电脑；选择云端引擎时，数据只发给你选定的服务。
+- **默认不保存记录**：字幕记录默认关闭，开启后也只存在你的电脑上，可随时删除；屏幕翻译和划词翻译不保存图片与译文。
+- **划词翻译默认关闭**：不碰剪贴板，只在你点击翻译按钮后才把选中文字发给翻译引擎。
+
+各功能的权限与数据处理详情见 [隐私与数据说明](docs/privacy_zh.md)。
 
 ## 制作双语视频
 
 Tomoru 是用来边看边翻译的。如果你要制作双语字幕视频，对字幕质量有要求，可以试试我的另一个项目 [OpenBBQ](https://github.com/ACAne0320/OpenBBQ)：把视频链接或本地文件交给 AI Agent，就能得到可编辑的双语字幕（ASS）和烧录好字幕的成片。它从一位创作者的视频里学到的名字，会沿用到这位创作者之后的视频。发布前你还可以在它的校对界面或 Aegisub 里逐句精修。
 
-## 构建
+## 开发
 
-### macOS
-
-需要 Apple 芯片的 macOS 26、Go 1.27.3 或更新版本，以及 Xcode 26 或它的命令行工具（`xcode-select --install`）。
-
-```sh
-scripts/setup.sh              # 引擎、本机识别、人声检测和 llama-server
-cd app
-go tool mygo dev              # 运行；改代码后自动重新构建并重启
-go test ./...                 # 测试
-go tool mygo build -sign -    # 打包到 app/build/darwin-arm64/
-```
-
-### Windows
-
-需要 Windows 11 x64、Go 1.27.3 或更新版本，以及 [MSYS2](https://www.msys2.org) 和它的 MinGW-w64 编译器（`pacman -S mingw-w64-x86_64-gcc unzip`）。在 MSYS2 的 MINGW64 终端里运行：
-
-```sh
-export PATH="$PATH:/c/Program Files/Go/bin"   # MSYS2 默认找不到 Go
-scripts/setup.sh                              # 引擎、本机识别、人声检测和 llama-server
-cd app
-go tool mygo dev                              # 运行；改代码后自动重新构建并重启
-go test ./...                                 # 测试
-go tool mygo build                            # 打包到 app/build/windows-amd64/
-```
-
-### Linux
-
-需要 Linux x64（Ubuntu 22.04 或更新，或同样新的发行版）、Go 1.27.3 或更新版本、C 编译器、pkg-config、libpulse 和 GTK 3 的头文件以及 patchelf。在 Debian 和 Ubuntu 上：
-
-```sh
-sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf libayatana-appindicator3-1 libgtk-layer-shell0
-scripts/setup.sh              # 引擎、本机识别、人声检测和 llama-server
-cd app
-go tool mygo dev              # 运行；改代码后自动重新构建并重启
-go test ./...                 # 测试
-go tool mygo build            # 打包到 app/build/linux-amd64/
-```
-
-检查和测试见 [开发指南](docs/development_zh.md)，代码在哪里见 [架构](docs/architecture_zh.md)。
+从源码构建、运行检查与测试见 [开发指南](docs/development_zh.md)，代码结构见 [架构说明](docs/architecture_zh.md)。
 
 想要参与贡献？见 [贡献指南](CONTRIBUTING_zh.md)。安全问题请按 [安全策略](SECURITY_zh.md) 报告。
 
@@ -127,7 +91,6 @@ go tool mygo build            # 打包到 app/build/linux-amd64/
 |---|---|---|
 | 翻译（免费云端接口 2B / 9B / 35B、本机 2B / 9B 模型） | [Index-Translate](https://github.com/bilibili/Index-Translate) | [哔哩哔哩 Index 团队](https://huggingface.co/IndexTeam) |
 | 翻译（本机 1.8B / 7B 模型） | [Hy-MT3](https://github.com/Tencent-Hunyuan/Hy-MT3) | [腾讯混元](https://github.com/Tencent-Hunyuan) |
-| 翻译（以前下载过的本机 1.8B / 7B 模型） | [Hy-MT2](https://github.com/Tencent-Hunyuan/Hy-MT2) | [腾讯混元](https://github.com/Tencent-Hunyuan) |
 | 语音识别 | [SenseVoice](https://github.com/QwenAudio/SenseVoice) | [阿里千问语音团队](https://github.com/QwenAudio) |
 | 语音识别 | [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR) | [阿里千问团队](https://github.com/QwenLM) |
 | 语音识别（macOS） | [Apple 语音识别](https://developer.apple.com/documentation/speech/speechanalyzer) | [Apple](https://www.apple.com.cn) |
@@ -156,6 +119,14 @@ app 的名字来自看板娘 Tomoru（ともる），一个提着纸灯笼的女
 
 > 才、才没有 neta Mygo 中的 [Tomorin](https://zh.wikipedia.org/wiki/%E9%AB%98%E6%9D%BE%E7%87%88) 呢！
 
+## 贡献者
+
+<p align="center">
+  <a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-left.svg" width="22.5%" alt=""></a><a href="https://github.com/elviscai"><img align="top" src="https://tomoru.acane.dev/staff/elviscai.svg" width="11%" alt="elviscai"></a><a href="https://github.com/TARS-snail"><img align="top" src="https://tomoru.acane.dev/staff/tars-snail.svg" width="11%" alt="TARS-snail"></a><a href="https://github.com/GBoxer"><img align="top" src="https://tomoru.acane.dev/staff/gboxer.svg" width="11%" alt="GBoxer"></a><a href="https://github.com/Axianixx"><img align="top" src="https://tomoru.acane.dev/staff/axianixx.svg" width="11%" alt="Axianixx"></a><a href="https://github.com/yihanglee-cn"><img align="top" src="https://tomoru.acane.dev/staff/yihanglee-cn.svg" width="11%" alt="yihanglee-cn"></a><a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-right.svg" width="22.5%" alt=""></a><br><a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-left.svg" width="22.5%" alt=""></a><a href="https://github.com/7Mrlan"><img align="top" src="https://tomoru.acane.dev/staff/7mrlan.svg" width="11%" alt="7Mrlan"></a><a href="https://github.com/Miser117"><img align="top" src="https://tomoru.acane.dev/staff/miser117.svg" width="11%" alt="Miser117"></a><a href="https://github.com/atiati123"><img align="top" src="https://tomoru.acane.dev/staff/atiati123.svg" width="11%" alt="atiati123"></a><a href="https://github.com/N0rth-W1nd"><img align="top" src="https://tomoru.acane.dev/staff/n0rth-w1nd.svg" width="11%" alt="N0rth-W1nd"></a><a href="https://github.com/Hao4Wang"><img align="top" src="https://tomoru.acane.dev/staff/hao4wang.svg" width="11%" alt="Hao4Wang"></a><a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-right.svg" width="22.5%" alt=""></a>
+</p>
+
+<p align="center"><a href="https://tomoru.acane.dev/contributors/">看看每个人做了什么</a></p>
+
 ## Star 历史
 
 <p align="center">
@@ -167,14 +138,6 @@ app 的名字来自看板娘 Tomoru（ともる），一个提着纸灯笼的女
     </picture>
   </a>
 </p>
-
-## 贡献者
-
-<p align="center">
-  <a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-left.svg" width="22.5%" alt=""></a><a href="https://github.com/elviscai"><img align="top" src="https://tomoru.acane.dev/staff/elviscai.svg" width="11%" alt="elviscai"></a><a href="https://github.com/TARS-snail"><img align="top" src="https://tomoru.acane.dev/staff/tars-snail.svg" width="11%" alt="TARS-snail"></a><a href="https://github.com/GBoxer"><img align="top" src="https://tomoru.acane.dev/staff/gboxer.svg" width="11%" alt="GBoxer"></a><a href="https://github.com/Axianixx"><img align="top" src="https://tomoru.acane.dev/staff/axianixx.svg" width="11%" alt="Axianixx"></a><a href="https://github.com/yihanglee-cn"><img align="top" src="https://tomoru.acane.dev/staff/yihanglee-cn.svg" width="11%" alt="yihanglee-cn"></a><a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-right.svg" width="22.5%" alt=""></a><br><a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-left.svg" width="22.5%" alt=""></a><a href="https://github.com/7Mrlan"><img align="top" src="https://tomoru.acane.dev/staff/7mrlan.svg" width="11%" alt="7Mrlan"></a><a href="https://github.com/Miser117"><img align="top" src="https://tomoru.acane.dev/staff/miser117.svg" width="11%" alt="Miser117"></a><a href="https://github.com/atiati123"><img align="top" src="https://tomoru.acane.dev/staff/atiati123.svg" width="11%" alt="atiati123"></a><a href="https://github.com/N0rth-W1nd"><img align="top" src="https://tomoru.acane.dev/staff/n0rth-w1nd.svg" width="11%" alt="N0rth-W1nd"></a><a href="https://github.com/Hao4Wang"><img align="top" src="https://tomoru.acane.dev/staff/hao4wang.svg" width="11%" alt="Hao4Wang"></a><a href="https://tomoru.acane.dev/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-right.svg" width="22.5%" alt=""></a>
-</p>
-
-<p align="center"><a href="https://tomoru.acane.dev/contributors/">看看每个人做了什么</a></p>
 
 ## 许可证
 

@@ -45,7 +45,7 @@ cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
-在 Windows 11 x64 上，用 MSYS2 的 MINGW64 终端，工具见 [README](../README_zh.md#windows)，另需 `diffutils`（`pacman -S diffutils`）；安装包用的 NSIS 由 MyGo 第一次构建时自己下载：
+在 Windows 11 x64 上，用 MSYS2 的 MINGW64 终端，工具见 [开发指南](development_zh.md#windows)，另需 `diffutils`（`pacman -S diffutils`）；安装包用的 NSIS 由 MyGo 第一次构建时自己下载：
 
 ```sh
 export PATH="$PATH:/c/Program Files/Go/bin"

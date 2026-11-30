@@ -8,8 +8,10 @@ product's and UI's rules are in the [design system](design-system.md).
 
 ## Tools and running
 
+### macOS
+
 Desktop development needs Apple silicon, macOS 26, Go 1.27.3 (as the `go.mod` files say) and
-Xcode 26 or its Command Line Tools (Swift 6.2 or later). Downloading Go dependencies and preparing the bundled resources for
+Xcode 26 or its Command Line Tools (`xcode-select --install`, Swift 6.2 or later). Downloading Go dependencies and preparing the bundled resources for
 the first time needs a network connection.
 
 From the repository root:
@@ -38,10 +40,22 @@ certificate with `-sign "Your certificate name"`; see MyGo's [build flags](https
 Official releases use the existing certificate and update key, as described in the
 [release guide](release.md).
 
-The Windows version is built on Windows itself, in MSYS2's MINGW64 shell, as the
-[README](../README.md#windows) says; `go tool mygo dev` runs it there as on a Mac. The modules of
-the engine and tomoru-asr load the sherpa-onnx libraries from beside them, so their tests need
-those on the `PATH`:
+### Windows
+
+Needs Windows 11 x64, Go 1.27.3 or later and [MSYS2](https://www.msys2.org) with its MinGW-w64
+compiler (`pacman -S mingw-w64-x86_64-gcc unzip`). Run these in MSYS2's MINGW64 shell:
+
+```sh
+export PATH="$PATH:/c/Program Files/Go/bin"   # MSYS2 doesn't see Go by itself
+scripts/setup.sh                              # the engine, local recognition, voice detector and llama-server
+cd app
+go tool mygo dev                              # run it; it rebuilds and restarts as you edit
+go test ./...                                 # test it
+go tool mygo build                            # package it into app/build/windows-amd64/
+```
+
+The modules of the engine and tomoru-asr load the sherpa-onnx libraries from beside them, so their
+tests need those on the `PATH`:
 
 ```sh
 export PATH="$PATH:/c/Program Files/Go/bin:$PWD/app/resources/windows-amd64/bin"
@@ -70,17 +84,22 @@ The process-loopback API requires
 [Windows build 20348 or later](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_activation_params),
 so Windows 10 is not supported.
 
+### Linux
+
 The supported Linux platform is x64, Ubuntu 22.04 or a distribution as new, with GNOME or KDE and
 PipeWire or PulseAudio. It hears all system sound, which is what the default output plays, not
-one app alone. Its engine and tomoru-asr are built on Linux x64, which needs a C compiler,
-pkg-config, libpulse's and GTK 3's headers and patchelf; running the app needs `libayatana-appindicator3-1`
-for its tray icon, and outside GNOME `libgtk-layer-shell0` for the subtitles to stay over other
-windows under Wayland (on GNOME its windows go through XWayland):
+one app alone. Its engine and tomoru-asr are built on Linux x64, which needs Go 1.27.3 or later,
+a C compiler, pkg-config, libpulse's and GTK 3's headers and patchelf; running the app needs
+`libayatana-appindicator3-1` for its tray icon, and outside GNOME `libgtk-layer-shell0` for the
+subtitles to stay over other windows under Wayland (on GNOME its windows go through XWayland):
 
 ```sh
 sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf libayatana-appindicator3-1 libgtk-layer-shell0
 scripts/setup.sh                 # linux-amd64: tomoru-engine, tomoru-asr, the voice detector, llama-server
-cd app && go tool mygo build -platform linux/amd64
+cd app
+go tool mygo dev                 # run it; it rebuilds and restarts as you edit
+go test ./...                    # test it
+go tool mygo build -platform linux/amd64
 ```
 
 The output is in `app/build/linux-amd64/`: `tomoru` with `bin/`, `vad/` and `licenses/` beside it,

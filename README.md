@@ -11,7 +11,7 @@
 <p align="center">
   <a href="app/go.mod"><img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-fbf6ec?logo=go&amp;logoColor=white&amp;labelColor=1f1e4e"></a>
   <a href="https://github.com/egoist/mygo"><img alt="MyGo 0.9.2" src="https://img.shields.io/badge/MyGo-0.9.2-fbf6ec?labelColor=1f1e4e"></a>
-  <a href="https://github.com/bilibili/Index-Translate"><img alt="Translation: Index-Translate" src="https://img.shields.io/badge/translation-Index--Translate-fbf6ec?labelColor=1f1e4e"></a>
+  <a href="https://github.com/bilibili/Index-Translate"><img alt="Translation: Index-Translate and Hy-MT" src="https://img.shields.io/badge/translation-Index--Translate_%7C_Hy--MT-fbf6ec?labelColor=1f1e4e"></a>
   <a href="https://github.com/QwenAudio/SenseVoice"><img alt="Speech recognition: SenseVoice, Qwen-ASR and Apple" src="https://img.shields.io/badge/ASR-SenseVoice_%7C_Qwen--ASR_%7C_Apple-fbf6ec?labelColor=1f1e4e"></a>
 </p>
 
@@ -56,32 +56,23 @@ your screen.
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/ACAne0320/Tomoru/releases). The app
-updates itself after that.
-
-| Platform | Needs |
+| Platform | Requirements |
 |---|---|
 | macOS | macOS 26 or later, Apple silicon |
 | Windows | Windows 11, x64 |
-| Linux | x64, Ubuntu 22.04 or a distribution as new; GNOME or KDE |
+| Linux | x64, Ubuntu 22.04 or newer (GNOME or KDE) |
 
-Tomoru isn't notarized by Apple or signed for Windows yet, so the first launch needs one extra step:
-- **macOS**: open Tomoru. When macOS says it can't verify it, open System Settings › Privacy &
-  Security, and click "Open Anyway" next to Tomoru. After that, Tomoru asks only for System Audio
-  Recording, to hear what plays.
-- **Windows**: when SmartScreen warns, click "More info", then "Run anyway".
+### Install from Releases
 
-On Linux, install with the script below: it needs no root, works on any distribution, and what it
-installs updates itself. The release also has a Debian package, which doesn't update itself. The
-tray icon needs `libayatana-appindicator3`, and on GNOME the AppIndicator extension (Ubuntu ships
-it). On GNOME, the first-run guide also installs Tomoru's own small Shell extension, so the
-subtitles answer the pointer over other apps; it takes one log out and back in. Outside GNOME, the subtitles stay over other windows with `libgtk-layer-shell0`, which the
-Debian package installs. Linux hears all system sound, not one app alone yet; on Wayland, selecting part of the screen
-asks once for permission to take screenshots.
+Download the latest installer from [Releases](https://github.com/ACAne0320/Tomoru/releases). Tomoru updates itself after installation.
 
-Or install from a terminal: the script downloads the latest version, checks it, and
-installs it. On a Mac it goes in /Applications, on Linux in `~/.local/tomoru.app`. Either way it opens without the "Open Anyway" or
-SmartScreen step.
+- **macOS**: Open the `.dmg` and drag Tomoru to Applications. On first launch, allow it in System Settings › Privacy & Security › **Open Anyway** (not yet notarized by Apple).
+- **Windows**: Run the setup installer. When SmartScreen warns, click **More info**, then **Run anyway**.
+- **Linux**: Use the terminal command below for auto-updates across distributions. A `.deb` package is also in Releases (without auto-updates).
+
+### Install from terminal
+
+Downloads, verifies, and installs the latest version (no first-launch warning on macOS or Windows; auto-updates on Linux):
 
 ```sh
 # macOS and Linux
@@ -95,23 +86,12 @@ irm https://github.com/ACAne0320/Tomoru/releases/latest/download/install.ps1 | i
 
 ## Privacy
 
-- Tomoru listens to what your computer plays, not your microphone.
-- On Windows, all system audio hears the default playback device and follows output changes.
-  For Teams or other calls that are silent in app capture, use all system audio and set the
-  call's speaker to that same device.
-- Where your audio and text go depends on the engines you pick: local recognition and local
-  translation stay on your computer. Cloud recognition sends audio to that cloud service.
-- The subtitle history is off by default. Turn it on to keep what was heard and translated; the
-  originals and translations stay on your computer, and you can delete them any time.
-- Translating text on screen translates only the part you select, and keeps neither the picture
-  nor its translation. The picture goes to the engine you pick for pictures: Index-Translate in
-  the cloud unless you choose a local model or your own API.
-- Selection translation is off by default. When it's on, Tomoru reads the selected text on your
-  computer only to show the button, and sends it to your translation engine only when you click
-  it. It never copies, and leaves the clipboard alone; password fields are skipped, except in
-  Chromium on Linux, which hands their text to other apps like any selection. On GNOME it needs a
-  small Shell extension, which Tomoru installs when you click to and which reads nothing while
-  Tomoru isn't watching.
+- **No microphone**: Tomoru listens only to what your computer plays, never your microphone.
+- **Local or cloud, your choice**: Local engines keep audio and text on your computer. Cloud engines send data only to the service you pick.
+- **Nothing saved unless you want it**: Subtitle history is off by default and stays on your computer when turned on. Screen and selection translations are not saved.
+- **Selection translation is opt-in**: Off by default, never touches your clipboard, and translates text only when you click the button.
+
+For details on permissions, audio capture, and how each feature handles data, see [docs/privacy.md](docs/privacy.md).
 
 ## Making bilingual videos
 
@@ -121,51 +101,10 @@ agent a video link or file, and you get bilingual subtitles you can edit (ASS) a
 them burned in. Names it learns from one creator's videos carry over to their next ones, and you
 can polish every line in its review view or in Aegisub before you publish.
 
-## Build
+## Development
 
-### macOS
-
-Needs macOS 26 on Apple silicon, Go 1.27.3 or later and Xcode 26 or its Command Line Tools
-(`xcode-select --install`).
-
-```sh
-scripts/setup.sh              # the engine, local recognition, voice detector and llama-server
-cd app
-go tool mygo dev              # run it; it rebuilds and restarts as you edit
-go test ./...                 # test it
-go tool mygo build -sign -    # package it into app/build/darwin-arm64/
-```
-
-### Windows
-
-Needs Windows 11 x64, Go 1.27.3 or later and [MSYS2](https://www.msys2.org) with its MinGW-w64
-compiler (`pacman -S mingw-w64-x86_64-gcc unzip`). Run these in MSYS2's MINGW64 shell:
-
-```sh
-export PATH="$PATH:/c/Program Files/Go/bin"   # MSYS2 doesn't see Go by itself
-scripts/setup.sh                              # the engine, local recognition, voice detector and llama-server
-cd app
-go tool mygo dev                              # run it; it rebuilds and restarts as you edit
-go test ./...                                 # test it
-go tool mygo build                            # package it into app/build/windows-amd64/
-```
-
-### Linux
-
-Needs Linux x64 (Ubuntu 22.04 or later, or a distribution as new), Go 1.27.3 or later, a C
-compiler, pkg-config, the headers of libpulse and GTK 3, and patchelf. On Debian and Ubuntu:
-
-```sh
-sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf libayatana-appindicator3-1 libgtk-layer-shell0
-scripts/setup.sh              # the engine, local recognition, voice detector and llama-server
-cd app
-go tool mygo dev              # run it; it rebuilds and restarts as you edit
-go test ./...                 # test it
-go tool mygo build            # package it into app/build/linux-amd64/
-```
-
-The [development guide](docs/development.md) has the checks and tests, and the
-[architecture](docs/architecture.md) says where the code lives.
+To build from source, run checks, or explore the codebase, see the
+[development guide](docs/development.md) and [architecture](docs/architecture.md).
 
 Want to contribute? See [CONTRIBUTING](CONTRIBUTING.md). Report security issues as
 [SECURITY](SECURITY.md) says.
@@ -176,7 +115,6 @@ Want to contribute? See [CONTRIBUTING](CONTRIBUTING.md). Report security issues 
 |---|---|---|
 | Translation (the free cloud API, 2B / 9B / 35B; the on-device 2B / 9B models) | [Index-Translate](https://github.com/bilibili/Index-Translate) | [bilibili's Index team](https://huggingface.co/IndexTeam) |
 | Translation (the on-device 1.8B / 7B models) | [Hy-MT3](https://github.com/Tencent-Hunyuan/Hy-MT3) | [Tencent Hunyuan](https://github.com/Tencent-Hunyuan) |
-| Translation (the on-device 1.8B / 7B models downloaded before) | [Hy-MT2](https://github.com/Tencent-Hunyuan/Hy-MT2) | [Tencent Hunyuan](https://github.com/Tencent-Hunyuan) |
 | Speech recognition | [SenseVoice](https://github.com/QwenAudio/SenseVoice) | [Alibaba's Qwen Audio team](https://github.com/QwenAudio) |
 | Speech recognition | [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR) | [Alibaba's Qwen team](https://github.com/QwenLM) |
 | Speech recognition on macOS | [Apple speech recognition](https://developer.apple.com/documentation/speech/speechanalyzer) | [Apple](https://www.apple.com) |
@@ -211,6 +149,14 @@ starts.
 > I-it's not a nod to MyGO!!!!!'s [Tomorin](https://en.wikipedia.org/wiki/Tomori_Takamatsu) or
 > anything!
 
+## Contributors
+
+<p align="center">
+  <a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-left.svg" width="22.5%" alt=""></a><a href="https://github.com/elviscai"><img align="top" src="https://tomoru.acane.dev/staff/elviscai.svg" width="11%" alt="elviscai"></a><a href="https://github.com/TARS-snail"><img align="top" src="https://tomoru.acane.dev/staff/tars-snail.svg" width="11%" alt="TARS-snail"></a><a href="https://github.com/GBoxer"><img align="top" src="https://tomoru.acane.dev/staff/gboxer.svg" width="11%" alt="GBoxer"></a><a href="https://github.com/Axianixx"><img align="top" src="https://tomoru.acane.dev/staff/axianixx.svg" width="11%" alt="Axianixx"></a><a href="https://github.com/yihanglee-cn"><img align="top" src="https://tomoru.acane.dev/staff/yihanglee-cn.svg" width="11%" alt="yihanglee-cn"></a><a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-right.svg" width="22.5%" alt=""></a><br><a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-left.svg" width="22.5%" alt=""></a><a href="https://github.com/7Mrlan"><img align="top" src="https://tomoru.acane.dev/staff/7mrlan.svg" width="11%" alt="7Mrlan"></a><a href="https://github.com/Miser117"><img align="top" src="https://tomoru.acane.dev/staff/miser117.svg" width="11%" alt="Miser117"></a><a href="https://github.com/atiati123"><img align="top" src="https://tomoru.acane.dev/staff/atiati123.svg" width="11%" alt="atiati123"></a><a href="https://github.com/N0rth-W1nd"><img align="top" src="https://tomoru.acane.dev/staff/n0rth-w1nd.svg" width="11%" alt="N0rth-W1nd"></a><a href="https://github.com/Hao4Wang"><img align="top" src="https://tomoru.acane.dev/staff/hao4wang.svg" width="11%" alt="Hao4Wang"></a><a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-right.svg" width="22.5%" alt=""></a>
+</p>
+
+<p align="center"><a href="https://tomoru.acane.dev/en/contributors/">See what each of them did</a></p>
+
 ## Star history
 
 <p align="center">
@@ -222,14 +168,6 @@ starts.
     </picture>
   </a>
 </p>
-
-## Contributors
-
-<p align="center">
-  <a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-left.svg" width="22.5%" alt=""></a><a href="https://github.com/elviscai"><img align="top" src="https://tomoru.acane.dev/staff/elviscai.svg" width="11%" alt="elviscai"></a><a href="https://github.com/TARS-snail"><img align="top" src="https://tomoru.acane.dev/staff/tars-snail.svg" width="11%" alt="TARS-snail"></a><a href="https://github.com/GBoxer"><img align="top" src="https://tomoru.acane.dev/staff/gboxer.svg" width="11%" alt="GBoxer"></a><a href="https://github.com/Axianixx"><img align="top" src="https://tomoru.acane.dev/staff/axianixx.svg" width="11%" alt="Axianixx"></a><a href="https://github.com/yihanglee-cn"><img align="top" src="https://tomoru.acane.dev/staff/yihanglee-cn.svg" width="11%" alt="yihanglee-cn"></a><a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-0-right.svg" width="22.5%" alt=""></a><br><a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-left.svg" width="22.5%" alt=""></a><a href="https://github.com/7Mrlan"><img align="top" src="https://tomoru.acane.dev/staff/7mrlan.svg" width="11%" alt="7Mrlan"></a><a href="https://github.com/Miser117"><img align="top" src="https://tomoru.acane.dev/staff/miser117.svg" width="11%" alt="Miser117"></a><a href="https://github.com/atiati123"><img align="top" src="https://tomoru.acane.dev/staff/atiati123.svg" width="11%" alt="atiati123"></a><a href="https://github.com/N0rth-W1nd"><img align="top" src="https://tomoru.acane.dev/staff/n0rth-w1nd.svg" width="11%" alt="N0rth-W1nd"></a><a href="https://github.com/Hao4Wang"><img align="top" src="https://tomoru.acane.dev/staff/hao4wang.svg" width="11%" alt="Hao4Wang"></a><a href="https://tomoru.acane.dev/en/contributors/"><img align="top" src="https://tomoru.acane.dev/staff/row-1-right.svg" width="22.5%" alt=""></a>
-</p>
-
-<p align="center"><a href="https://tomoru.acane.dev/en/contributors/">See what each of them did</a></p>
 
 ## License
 

@@ -6,7 +6,9 @@
 
 ## 工具与启动
 
-桌面开发需要 Apple silicon、macOS 26、Go 1.27.3（以各 `go.mod` 为准）及 Xcode 26 或它的命令行工具（Swift 6.2 或更新版本）。Go 下载依赖和首次准备随包资源需要联网。
+### macOS
+
+桌面开发需要 Apple silicon、macOS 26、Go 1.27.3（以各 `go.mod` 为准）及 Xcode 26 或它的命令行工具（`xcode-select --install`，Swift 6.2 或更新版本）。Go 下载依赖和首次准备随包资源需要联网。
 
 从仓库根目录执行：
 
@@ -22,7 +24,20 @@ go tool mygo build -sign -    # 本机测试用的包，在 app/build/darwin-arm
 
 `-sign -` 使用 ad-hoc 临时签名，供本机测试，产物在 `app/build/darwin-arm64/`。它只为这次命令覆盖 `macos.signingIdentity`，贡献者无需持有发布证书，也无需修改 `app/mygo.json`。`go tool mygo dev` 默认也使用临时签名。若要用固定身份测试权限，可以传入自己的证书：`-sign "你的证书名称"`，见 MyGo 的 [构建参数](https://github.com/egoist/mygo/blob/main/docs/cli.md#mygo-build)。正式发布仍使用现有证书和更新密钥，见 [发布指南](release_zh.md)。
 
-Windows 版在 Windows 上用 MSYS2 的 MINGW64 终端构建，步骤见 [README](../README_zh.md#windows)；`go tool mygo dev` 在那里和在 Mac 上一样用。引擎和 tomoru-asr 从自己旁边加载 sherpa-onnx 的库，所以它们的测试要把这些库放进 `PATH`：
+### Windows
+
+需要 Windows 11 x64、Go 1.27.3 或更新版本，以及 [MSYS2](https://www.msys2.org) 和它的 MinGW-w64 编译器（`pacman -S mingw-w64-x86_64-gcc unzip`）。在 MSYS2 的 MINGW64 终端里运行：
+
+```sh
+export PATH="$PATH:/c/Program Files/Go/bin"   # MSYS2 默认找不到 Go
+scripts/setup.sh                              # 引擎、本机识别、人声检测和 llama-server
+cd app
+go tool mygo dev                              # 运行；改代码后自动重新构建并重启
+go test ./...                                 # 测试
+go tool mygo build                            # 打包到 app/build/windows-amd64/
+```
+
+引擎和 tomoru-asr 从自己旁边加载 sherpa-onnx 的库，所以它们的测试要把这些库放进 `PATH`：
 
 ```sh
 export PATH="$PATH:/c/Program Files/Go/bin:$PWD/app/resources/windows-amd64/bin"
@@ -41,12 +56,17 @@ cd app && go tool mygo build -platform windows/amd64
 
 产物在 `app/build/windows-amd64/`（`Tomoru.exe` 与旁边的 `bin/`、`vad/`、`licenses/`），另有安装包 `tomoru-setup-<version>-amd64.exe`：在 Windows 上 MyGo 第一次会自己下载 NSIS；在 Mac 上要先装 NSIS（`brew install makensis`）。Windows 支持范围为 Windows 11 x64。「全部系统声音」用设备环回捕获默认播放设备，默认设备变化后会重新连接；单独输出到其他设备的应用不在捕获范围内。指定应用仍用进程环回，可能漏掉通信音频；遇到这种情况，把应用输出设为系统默认播放设备，并选择「全部系统声音」。进程环回 API 要求 [Windows build 20348 或更新](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_activation_params)，因此不支持 Windows 10。
 
-Linux 支持范围为 x64、Ubuntu 22.04 或同样新的发行版，GNOME 或 KDE 桌面，PipeWire 或 PulseAudio。它收听全部系统声音，也就是默认输出设备播放的声音，不能只听一个应用。它的引擎和 tomoru-asr 在 Linux x64 上构建，需要 C 编译器、pkg-config、libpulse 和 GTK 3 的头文件以及 patchelf；运行 app 需要 `libayatana-appindicator3-1` 来显示托盘图标；GNOME 以外的桌面在 Wayland 下还需要 `libgtk-layer-shell0`，字幕才能留在其他窗口之上（GNOME 上窗口走 XWayland）：
+### Linux
+
+Linux 支持范围为 x64、Ubuntu 22.04 或同样新的发行版，GNOME 或 KDE 桌面，PipeWire 或 PulseAudio。它收听全部系统声音，也就是默认输出设备播放的声音，不能只听一个应用。它的引擎和 tomoru-asr 在 Linux x64 上构建，需要 Go 1.27.3 或更新版本、C 编译器、pkg-config、libpulse 和 GTK 3 的头文件以及 patchelf；运行 app 需要 `libayatana-appindicator3-1` 来显示托盘图标；GNOME 以外的桌面在 Wayland 下还需要 `libgtk-layer-shell0`，字幕才能留在其他窗口之上（GNOME 上窗口走 XWayland）：
 
 ```sh
 sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf libayatana-appindicator3-1 libgtk-layer-shell0
 scripts/setup.sh                 # linux-amd64：tomoru-engine、tomoru-asr、人声检测和 llama-server
-cd app && go tool mygo build -platform linux/amd64
+cd app
+go tool mygo dev                 # 运行；改代码后自动重新构建并重启
+go test ./...                    # 测试
+go tool mygo build -platform linux/amd64
 ```
 
 产物在 `app/build/linux-amd64/`：`tomoru` 与旁边的 `bin/`、`vad/`、`licenses/`，另有 Debian 包和带 `install.sh` 的 `tar.gz`。Linux 上点击托盘图标打开它的菜单，菜单第一项打开面板。
