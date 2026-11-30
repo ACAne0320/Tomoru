@@ -111,7 +111,11 @@ class Watcher {
 
     _focused() {
         const w = global.display.focus_window;
-        if (this._shown && !(w && w.get_pid() === this._app))
+        if (w && w.get_pid() === this._app)
+            return;
+        this._gen++;
+        this._clear();
+        if (this._shown)
             this._dismiss();
     }
 }

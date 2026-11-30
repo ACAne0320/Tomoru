@@ -220,6 +220,14 @@ static gboolean settled(gpointer data) {
 	return G_SOURCE_REMOVE;
 }
 
+void tc_data_control_activated(int x, int y) {
+	wl.gen++;
+	if (wl.settle) g_source_remove(wl.settle);
+	wl.settle = 0;
+	wl.shown = 0;
+	tomoruPlasmaDismissed(x, y);
+}
+
 static void primary_selection(void *data, struct wl_proxy *device, struct wl_proxy *offer) {
 	(void)data, (void)device;
 	drop(wl.primary);

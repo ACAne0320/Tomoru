@@ -151,7 +151,7 @@ static void method(GDBusConnection *bus, const char *sender, const char *path, c
 	int x, y;
 	g_variant_get(params, "(ii)", &x, &y);
 	if (strcmp(name, "Activated") == 0)
-		tomoruPlasmaDismissed(x, y);
+		tc_data_control_activated(x, y);
 	else
 		answered(1, x, y);
 }

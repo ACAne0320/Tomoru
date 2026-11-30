@@ -19,5 +19,6 @@ void tc_kwin_stop(void);
 
 int tc_data_control_usable(struct wl_display *d, char *why, int n);
 int tc_data_control_start(struct wl_display *d, char *why, int n);
+void tc_data_control_activated(int x, int y);
 
 #endif

@@ -48,6 +48,9 @@ func TestSharedProtocolFixtures(t *testing.T) {
 	if s, d := fixture.Events[17], fixture.Events[18]; s.Type != EventSelection || s.Selected != "チャプター7のボス戦" || s.X != 1280 || s.Y != 720 || d.Type != EventDismiss || d.X != -1920 || d.Y != 40 {
 		t.Fatal("selection events changed")
 	}
+	if a := fixture.Events[19]; a.Type != EventAccess || a.State != AccessRelogin {
+		t.Fatal("relogin access changed")
+	}
 }
 
 func TestEngineChild(t *testing.T) {
