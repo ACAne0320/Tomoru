@@ -2,8 +2,8 @@
 
 [中文](release_zh.md)
 
-How to build a release of Tomoru for macOS, Windows 11 x64 and Linux x64 and publish it, so that
-installed apps update to it.
+How to build a release of Tomoru for macOS, Windows 11 (x64 and arm64) and Linux (x64 and arm64)
+and publish it, so that installed apps update to it.
 
 For local contributor builds, use the [development signing instructions](development.md#tools-and-running).
 The certificate and update key below are for official releases.
@@ -56,7 +56,7 @@ The certificate and update key below are for official releases.
    The Release workflow checks that the tag is the version and that the changelog has its
    section, creates a draft release with that section as its notes, followed by the installers'
    links (on GitHub, and the website's for mainland China), and builds on macOS, on
-   Windows (MSYS2) and on Linux (Ubuntu 22.04), one after the other: `scripts/setup.sh`, the license release check, then
+   Windows x64 and arm64 (MSYS2) and on Linux x64 (Ubuntu 22.04) and arm64 (Ubuntu 24.04), one after the other: `scripts/setup.sh`, the license release check, then
    `go tool mygo build -upload`, which signs the apps and their updates and uploads them to the
    draft. A tag with a hyphen (`v0.2.0-beta.1`) makes a prerelease. "Re-run failed jobs" builds a
    failed platform again into the same draft.
@@ -68,10 +68,12 @@ The certificate and update key below are for official releases.
    a local translation model, and quitting while translating. On Linux x64, on GNOME and on KDE,
    the install by `install.sh` and `tomoru_<version>_amd64.deb`: the guide from the start, all
    sound, the tray's menu and its panel, the shortcuts, selecting a part of the screen, a local
-   translation model, and quitting while translating. Check that all three find their bundled
-   engines and libraries and carry their [license texts and notices](third-party-licenses.md) in
+   translation model, and quitting while translating. On Linux arm64, an arm64 machine or VM: the
+   install by `install.sh` and `tomoru_<version>_arm64.deb`, the guide from the start and subtitles
+   from all sound. Windows arm64 has no test machine: its installer is published as the workflow
+   builds it. Check that each finds its bundled engines and libraries and carry their [license texts and notices](third-party-licenses.md) in
    `licenses/`: the license check looks at the resources before packaging, not at the package.
-6. Publish the draft on GitHub only once all three platforms passed. When a platform's machine is
+6. Publish the draft on GitHub only once every platform above passed. When a platform's machine is
    not at hand, wait for it: what is published reaches installed apps within a day. Installed
    apps check soon after they launch, then once a day, and find it then. Within half an hour the
    website copies its installers to R2 and its download buttons give them
@@ -90,31 +92,32 @@ cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
-On Windows 11 x64, in MSYS2's MINGW64 shell with the tools the [development guide](development.md#windows)
-lists and `diffutils` (`pacman -S diffutils`); MyGo downloads NSIS for the installer the first
+On Windows 11, in MSYS2's MINGW64 shell (CLANGARM64 on arm64) with the tools the
+[development guide](development.md#windows) lists and `diffutils` (`pacman -S diffutils`); MyGo downloads NSIS for the installer the first
 time:
 
 ```sh
 export PATH="$PATH:/c/Program Files/Go/bin"
 scripts/setup.sh
-scripts/package-licenses.sh --release-check windows-amd64
+scripts/package-licenses.sh --release-check windows-amd64   # or windows-arm64
 cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
-On Linux x64, on Ubuntu 22.04 so that the build runs there and on anything newer, with the tools
+On Linux x64, on Ubuntu 22.04 so that the build runs there and on anything newer (on arm64, Ubuntu
+24.04, which llama.cpp's arm64 build needs), with the tools
 the [development guide](development.md#tools-and-running) lists:
 
 ```sh
 scripts/setup.sh
-scripts/package-licenses.sh --release-check linux-amd64
+scripts/package-licenses.sh --release-check linux-amd64     # or linux-arm64
 cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
 `build/darwin-arm64/` then holds the app, the disk image, the update archive, deltas from earlier
-versions, `update-darwin-arm64.json` and `install.sh`; `build/windows-amd64/` holds `Tomoru.exe`
-with `bin/`, `vad/` and `licenses/` beside it, and the installer; `build/linux-amd64/` holds `tomoru`
+versions, `update-darwin-arm64.json` and `install.sh`; `build/windows-<arch>/` holds `Tomoru.exe`
+with `bin/`, `vad/` and `licenses/` beside it, and the installer; `build/linux-<arch>/` holds `tomoru`
 with the same beside it, its `tar.gz`, which `install.sh` and the updater install, and the Debian
 package. The Windows app is not signed: SmartScreen warns on its first launch ("More info", then
 "Run anyway").

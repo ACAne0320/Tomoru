@@ -2,7 +2,7 @@
 
 [English](release.md)
 
-怎样为 macOS、Windows 11 x64 和 Linux x64 构建并发布 Tomoru 的一个版本，让已安装的 app 更新到它。
+怎样为 macOS、Windows 11（x64 和 arm64）和 Linux（x64 和 arm64）构建并发布 Tomoru 的一个版本，让已安装的 app 更新到它。
 
 贡献者在本机打包时，使用 [开发签名方式](development_zh.md#工具与启动)。下文的证书和更新密钥用于正式发布。
 
@@ -30,9 +30,9 @@
    git push origin v0.1.1
    ```
 
-   Release workflow 检查 tag 和版本号一致、changelog 里有这一节，用这一节加上安装包的下载链接（GitHub 的，以及给中国大陆用的官网链接）作说明创建草稿 release，然后依次在 macOS、Windows（MSYS2）和 Linux（Ubuntu 22.04）上构建：`scripts/setup.sh`、许可证发布检查，再 `go tool mygo build -upload`，签名 app 和更新包并上传到草稿。带连字符的 tag（`v0.2.0-beta.1`）发成预发布版。某个平台失败时，点「Re-run failed jobs」重新构建它，上传到同一个草稿。
-5. 发布前先试用草稿里的文件。在 Mac 上用 `tomoru-<version>-arm64.dmg`：首次运行的权限、用 Apple 和本地识别听真实的声音、换语言和场景、快捷键、字幕位置、慢翻译之后的字幕记录、重开后的设置，以及工作中途退出。在 Windows 11 x64 上用 `tomoru-setup-<version>-amd64.exe`：从头走一遍引导、收听全部声音和单个应用、托盘的面板、快捷键、框选翻译、本地翻译模型，以及翻译中途退出。在 Linux x64 上，GNOME 和 KDE 各一遍，用 `install.sh` 装的和 `tomoru_<version>_amd64.deb`：从头走一遍引导、收听全部声音、托盘的菜单和面板、快捷键、框选翻译、本地翻译模型，以及翻译中途退出。确认三个平台都能找到随包的引擎和库，且 `licenses/` 里有它们的 [许可证正文和声明](third-party-licenses_zh.md)：许可证检查只看打包前的资源，不看安装包。
-6. 三个平台都测过了，才在 GitHub 上发布草稿。哪个平台的机器暂时不在，就等它：发布出去的版本一天之内就会到已安装的 app 上。已安装的 app 在启动后不久检查一次，之后每天一次，那时就会发现它。半小时内官网会把它的安装包复制到 R2，下载按钮随之给出新版（[site/README_zh.md](../site/README_zh.md)）。
+   Release workflow 检查 tag 和版本号一致、changelog 里有这一节，用这一节加上安装包的下载链接（GitHub 的，以及给中国大陆用的官网链接）作说明创建草稿 release，然后依次在 macOS、Windows x64 和 arm64（MSYS2）、Linux x64（Ubuntu 22.04）和 arm64（Ubuntu 24.04）上构建：`scripts/setup.sh`、许可证发布检查，再 `go tool mygo build -upload`，签名 app 和更新包并上传到草稿。带连字符的 tag（`v0.2.0-beta.1`）发成预发布版。某个平台失败时，点「Re-run failed jobs」重新构建它，上传到同一个草稿。
+5. 发布前先试用草稿里的文件。在 Mac 上用 `tomoru-<version>-arm64.dmg`：首次运行的权限、用 Apple 和本地识别听真实的声音、换语言和场景、快捷键、字幕位置、慢翻译之后的字幕记录、重开后的设置，以及工作中途退出。在 Windows 11 x64 上用 `tomoru-setup-<version>-amd64.exe`：从头走一遍引导、收听全部声音和单个应用、托盘的面板、快捷键、框选翻译、本地翻译模型，以及翻译中途退出。在 Linux x64 上，GNOME 和 KDE 各一遍，用 `install.sh` 装的和 `tomoru_<version>_amd64.deb`：从头走一遍引导、收听全部声音、托盘的菜单和面板、快捷键、框选翻译、本地翻译模型，以及翻译中途退出。在 Linux arm64 上，用 arm64 机器或虚拟机：`install.sh` 装的和 `tomoru_<version>_arm64.deb`，从头走一遍引导，收听全部声音出字幕。Windows arm64 没有测试机，它的安装包按 workflow 构建的原样发布。确认每个平台都能找到随包的引擎和库，且 `licenses/` 里有它们的 [许可证正文和声明](third-party-licenses_zh.md)：许可证检查只看打包前的资源，不看安装包。
+6. 上面每个平台都测过了，才在 GitHub 上发布草稿。哪个平台的机器暂时不在，就等它：发布出去的版本一天之内就会到已安装的 app 上。已安装的 app 在启动后不久检查一次，之后每天一次，那时就会发现它。半小时内官网会把它的安装包复制到 R2，下载按钮随之给出新版（[site/README_zh.md](../site/README_zh.md)）。
 
 ## 手动构建
 
@@ -45,26 +45,26 @@ cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
-在 Windows 11 x64 上，用 MSYS2 的 MINGW64 终端，工具见 [开发指南](development_zh.md#windows)，另需 `diffutils`（`pacman -S diffutils`）；安装包用的 NSIS 由 MyGo 第一次构建时自己下载：
+在 Windows 11 上，用 MSYS2 的 MINGW64 终端（arm64 上用 CLANGARM64），工具见 [开发指南](development_zh.md#windows)，另需 `diffutils`（`pacman -S diffutils`）；安装包用的 NSIS 由 MyGo 第一次构建时自己下载：
 
 ```sh
 export PATH="$PATH:/c/Program Files/Go/bin"
 scripts/setup.sh
-scripts/package-licenses.sh --release-check windows-amd64
+scripts/package-licenses.sh --release-check windows-amd64   # 或 windows-arm64
 cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
-在 Linux x64 上，用 Ubuntu 22.04 构建，这样产物在它和更新的系统上都能运行，工具见 [开发指南](development_zh.md#工具与启动)：
+在 Linux x64 上，用 Ubuntu 22.04 构建，这样产物在它和更新的系统上都能运行（arm64 用 Ubuntu 24.04，llama.cpp 的 arm64 版需要它），工具见 [开发指南](development_zh.md#工具与启动)：
 
 ```sh
 scripts/setup.sh
-scripts/package-licenses.sh --release-check linux-amd64
+scripts/package-licenses.sh --release-check linux-amd64     # 或 linux-arm64
 cd app
 MYGO_UPDATER_PRIVATE_KEY="$(cat ~/.config/tomoru/update-keys/mygo-update.key)" go tool mygo build -upload
 ```
 
-之后 `build/darwin-arm64/` 里有 app、磁盘映像、更新包、相对之前版本的增量包、`update-darwin-arm64.json` 和 `install.sh`；`build/windows-amd64/` 里有 `Tomoru.exe` 和旁边的 `bin/`、`vad/`、`licenses/`，以及安装包；`build/linux-amd64/` 里有 `tomoru` 和旁边同样的几个目录、它的 `tar.gz`（`install.sh` 和更新程序安装的就是它），以及 Debian 包。Windows 版没有签名：SmartScreen 会在第一次启动时警告（点「更多信息」，再点「仍要运行」）。
+之后 `build/darwin-arm64/` 里有 app、磁盘映像、更新包、相对之前版本的增量包、`update-darwin-arm64.json` 和 `install.sh`；`build/windows-<arch>/` 里有 `Tomoru.exe` 和旁边的 `bin/`、`vad/`、`licenses/`，以及安装包；`build/linux-<arch>/` 里有 `tomoru` 和旁边同样的几个目录、它的 `tar.gz`（`install.sh` 和更新程序安装的就是它），以及 Debian 包。Windows 版没有签名：SmartScreen 会在第一次启动时警告（点「更多信息」，再点「仍要运行」）。
 
 ## 用户第一次要做的
 

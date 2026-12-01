@@ -42,8 +42,9 @@ Official releases use the existing certificate and update key, as described in t
 
 ### Windows
 
-Needs Windows 11 x64, Go 1.27.3 or later and [MSYS2](https://www.msys2.org) with its MinGW-w64
-compiler (`pacman -S mingw-w64-x86_64-gcc unzip`). Run these in MSYS2's MINGW64 shell:
+Needs Windows 11, Go 1.27.3 or later and [MSYS2](https://www.msys2.org) with its MinGW-w64
+compiler: on x64 `pacman -S mingw-w64-x86_64-gcc unzip` and MSYS2's MINGW64 shell, on arm64
+`pacman -S mingw-w64-clang-aarch64-clang unzip` and its CLANGARM64 shell. Run these in that shell:
 
 ```sh
 export PATH="$PATH:/c/Program Files/Go/bin"   # MSYS2 doesn't see Go by itself
@@ -51,7 +52,7 @@ scripts/setup.sh                              # the engine, local recognition, v
 cd app
 go tool mygo dev                              # run it; it rebuilds and restarts as you edit
 go test ./...                                 # test it
-go tool mygo build                            # package it into app/build/windows-amd64/
+go tool mygo build                            # package it into app/build/windows-amd64/ (or windows-arm64/)
 ```
 
 The modules of the engine and tomoru-asr load the sherpa-onnx libraries from beside them, so their
@@ -66,18 +67,19 @@ pacman -S diffutils                            # once, for package-licenses.sh -
 ```
 
 It can be cross-compiled on a Mac as well, with mingw-w64 (`brew install mingw-w64`; the engine
-and tomoru-asr call sherpa-onnx through cgo):
+and tomoru-asr call sherpa-onnx through cgo), and for arm64 with
+[llvm-mingw](https://github.com/mstorsjo/llvm-mingw)'s `aarch64-w64-mingw32-clang` on the `PATH`:
 
 ```sh
-scripts/setup.sh windows-amd64   # tomoru-engine.exe, tomoru-asr.exe, the voice detector, llama-server
-cd app && go tool mygo build -platform windows/amd64
+scripts/setup.sh windows-amd64   # or windows-arm64: tomoru-engine.exe, tomoru-asr.exe, the voice detector, llama-server
+cd app && go tool mygo build -platform windows/amd64   # or windows/arm64
 ```
 
-The output is in `app/build/windows-amd64/` (`Tomoru.exe` with `bin/`, `vad/` and `licenses/`
-beside it), and an installer, `tomoru-setup-<version>-amd64.exe`: on Windows MyGo downloads NSIS
+The output is in `app/build/windows-<arch>/` (`Tomoru.exe` with `bin/`, `vad/` and `licenses/`
+beside it), and an installer, `tomoru-setup-<version>-<arch>.exe`: on Windows MyGo downloads NSIS
 for it the first time; on a Mac it needs NSIS installed (`brew install makensis`). The supported
-Windows platform is Windows 11 x64. All system audio uses endpoint loopback on the default
-playback device and reconnects when that device changes. Apps routed to other outputs are not
+Windows platforms are Windows 11 x64 and arm64. All system audio uses endpoint loopback on the
+default playback device and reconnects when that device changes. Apps routed to other outputs are not
 heard in this mode. A selected app still uses process loopback; communication audio may be
 missing there, so use all system audio with the app playing to the default output.
 The process-loopback API requires
@@ -86,23 +88,24 @@ so Windows 10 is not supported.
 
 ### Linux
 
-The supported Linux platform is x64, Ubuntu 22.04 or a distribution as new, with GNOME or KDE and
+The supported Linux platforms are x64, Ubuntu 22.04 or a distribution as new, and arm64, Ubuntu
+24.04 or a distribution as new (llama.cpp's arm64 build needs it), with GNOME or KDE and
 PipeWire or PulseAudio. It hears all system sound, which is what the default output plays, not
-one app alone. Its engine and tomoru-asr are built on Linux x64, which needs Go 1.27.3 or later,
+one app alone. Its engine and tomoru-asr are built on Linux of the same architecture, which needs Go 1.27.3 or later,
 a C compiler, pkg-config, libpulse's and GTK 3's headers and patchelf; running the app needs
 `libayatana-appindicator3-1` for its tray icon, and outside GNOME `libgtk-layer-shell0` for the
 subtitles to stay over other windows under Wayland (on GNOME its windows go through XWayland):
 
 ```sh
 sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf libayatana-appindicator3-1 libgtk-layer-shell0
-scripts/setup.sh                 # linux-amd64: tomoru-engine, tomoru-asr, the voice detector, llama-server
+scripts/setup.sh                 # linux-amd64 or linux-arm64: tomoru-engine, tomoru-asr, the voice detector, llama-server
 cd app
 go tool mygo dev                 # run it; it rebuilds and restarts as you edit
 go test ./...                    # test it
-go tool mygo build -platform linux/amd64
+go tool mygo build               # package it into app/build/linux-amd64/ (or linux-arm64/)
 ```
 
-The output is in `app/build/linux-amd64/`: `tomoru` with `bin/`, `vad/` and `licenses/` beside it,
+The output is in `app/build/linux-<arch>/`: `tomoru` with `bin/`, `vad/` and `licenses/` beside it,
 a Debian package and a `tar.gz` with `install.sh`. On Linux the tray icon's click opens its menu,
 whose first item shows the panel.
 

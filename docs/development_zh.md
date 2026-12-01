@@ -26,7 +26,7 @@ go tool mygo build -sign -    # 本机测试用的包，在 app/build/darwin-arm
 
 ### Windows
 
-需要 Windows 11 x64、Go 1.27.3 或更新版本，以及 [MSYS2](https://www.msys2.org) 和它的 MinGW-w64 编译器（`pacman -S mingw-w64-x86_64-gcc unzip`）。在 MSYS2 的 MINGW64 终端里运行：
+需要 Windows 11、Go 1.27.3 或更新版本，以及 [MSYS2](https://www.msys2.org) 和它的 MinGW-w64 编译器：x64 上用 `pacman -S mingw-w64-x86_64-gcc unzip` 和 MSYS2 的 MINGW64 终端，arm64 上用 `pacman -S mingw-w64-clang-aarch64-clang unzip` 和 CLANGARM64 终端。在该终端里运行：
 
 ```sh
 export PATH="$PATH:/c/Program Files/Go/bin"   # MSYS2 默认找不到 Go
@@ -34,7 +34,7 @@ scripts/setup.sh                              # 引擎、本机识别、人声�
 cd app
 go tool mygo dev                              # 运行；改代码后自动重新构建并重启
 go test ./...                                 # 测试
-go tool mygo build                            # 打包到 app/build/windows-amd64/
+go tool mygo build                            # 打包到 app/build/windows-amd64/（或 windows-arm64/）
 ```
 
 引擎和 tomoru-asr 从自己旁边加载 sherpa-onnx 的库，所以它们的测试要把这些库放进 `PATH`：
@@ -47,29 +47,29 @@ scripts/check.sh go && scripts/test.sh go     # 它们要的编译器就是 MSYS
 pacman -S diffutils                            # 装一次，package-licenses.sh --release-check 要用
 ```
 
-也可以在 Mac 上交叉编译，需要 mingw-w64（`brew install mingw-w64`，引擎和 tomoru-asr 用 cgo 调 sherpa-onnx）：
+也可以在 Mac 上交叉编译，需要 mingw-w64（`brew install mingw-w64`，引擎和 tomoru-asr 用 cgo 调 sherpa-onnx）；arm64 则要把 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) 的 `aarch64-w64-mingw32-clang` 放进 `PATH`：
 
 ```sh
-scripts/setup.sh windows-amd64   # tomoru-engine.exe、tomoru-asr.exe、人声检测和 llama-server
-cd app && go tool mygo build -platform windows/amd64
+scripts/setup.sh windows-amd64   # 或 windows-arm64：tomoru-engine.exe、tomoru-asr.exe、人声检测和 llama-server
+cd app && go tool mygo build -platform windows/amd64   # 或 windows/arm64
 ```
 
-产物在 `app/build/windows-amd64/`（`Tomoru.exe` 与旁边的 `bin/`、`vad/`、`licenses/`），另有安装包 `tomoru-setup-<version>-amd64.exe`：在 Windows 上 MyGo 第一次会自己下载 NSIS；在 Mac 上要先装 NSIS（`brew install makensis`）。Windows 支持范围为 Windows 11 x64。「全部系统声音」用设备环回捕获默认播放设备，默认设备变化后会重新连接；单独输出到其他设备的应用不在捕获范围内。指定应用仍用进程环回，可能漏掉通信音频；遇到这种情况，把应用输出设为系统默认播放设备，并选择「全部系统声音」。进程环回 API 要求 [Windows build 20348 或更新](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_activation_params)，因此不支持 Windows 10。
+产物在 `app/build/windows-<arch>/`（`Tomoru.exe` 与旁边的 `bin/`、`vad/`、`licenses/`），另有安装包 `tomoru-setup-<version>-<arch>.exe`：在 Windows 上 MyGo 第一次会自己下载 NSIS；在 Mac 上要先装 NSIS（`brew install makensis`）。Windows 支持范围为 Windows 11 x64 和 arm64。「全部系统声音」用设备环回捕获默认播放设备，默认设备变化后会重新连接；单独输出到其他设备的应用不在捕获范围内。指定应用仍用进程环回，可能漏掉通信音频；遇到这种情况，把应用输出设为系统默认播放设备，并选择「全部系统声音」。进程环回 API 要求 [Windows build 20348 或更新](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_activation_params)，因此不支持 Windows 10。
 
 ### Linux
 
-Linux 支持范围为 x64、Ubuntu 22.04 或同样新的发行版，GNOME 或 KDE 桌面，PipeWire 或 PulseAudio。它收听全部系统声音，也就是默认输出设备播放的声音，不能只听一个应用。它的引擎和 tomoru-asr 在 Linux x64 上构建，需要 Go 1.27.3 或更新版本、C 编译器、pkg-config、libpulse 和 GTK 3 的头文件以及 patchelf；运行 app 需要 `libayatana-appindicator3-1` 来显示托盘图标；GNOME 以外的桌面在 Wayland 下还需要 `libgtk-layer-shell0`，字幕才能留在其他窗口之上（GNOME 上窗口走 XWayland）：
+Linux 支持范围为 x64（Ubuntu 22.04 或同样新的发行版）和 arm64（Ubuntu 24.04 或同样新的发行版，llama.cpp 的 arm64 版需要它），GNOME 或 KDE 桌面，PipeWire 或 PulseAudio。它收听全部系统声音，也就是默认输出设备播放的声音，不能只听一个应用。它的引擎和 tomoru-asr 在同一架构的 Linux 上构建，需要 Go 1.27.3 或更新版本、C 编译器、pkg-config、libpulse 和 GTK 3 的头文件以及 patchelf；运行 app 需要 `libayatana-appindicator3-1` 来显示托盘图标；GNOME 以外的桌面在 Wayland 下还需要 `libgtk-layer-shell0`，字幕才能留在其他窗口之上（GNOME 上窗口走 XWayland）：
 
 ```sh
 sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf libayatana-appindicator3-1 libgtk-layer-shell0
-scripts/setup.sh                 # linux-amd64：tomoru-engine、tomoru-asr、人声检测和 llama-server
+scripts/setup.sh                 # linux-amd64 或 linux-arm64：tomoru-engine、tomoru-asr、人声检测和 llama-server
 cd app
 go tool mygo dev                 # 运行；改代码后自动重新构建并重启
 go test ./...                    # 测试
-go tool mygo build -platform linux/amd64
+go tool mygo build               # 打包到 app/build/linux-amd64/（或 linux-arm64/）
 ```
 
-产物在 `app/build/linux-amd64/`：`tomoru` 与旁边的 `bin/`、`vad/`、`licenses/`，另有 Debian 包和带 `install.sh` 的 `tar.gz`。Linux 上点击托盘图标打开它的菜单，菜单第一项打开面板。
+产物在 `app/build/linux-<arch>/`：`tomoru` 与旁边的 `bin/`、`vad/`、`licenses/`，另有 Debian 包和带 `install.sh` 的 `tar.gz`。Linux 上点击托盘图标打开它的菜单，菜单第一项打开面板。
 
 构建脚本把程序放到 `app/resources/<os>-<arch>/bin/`。用户下载的模型放在用户数据目录，或用户在设置里选的文件夹中的「Tomoru Models」文件夹（选了就把模型移过去）；无需为了单元测试下载它们。目录及协议分别见 [架构说明](architecture_zh.md) 和 [引擎协议](engine-protocol_zh.md)。
 

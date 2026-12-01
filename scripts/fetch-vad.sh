@@ -30,11 +30,11 @@ curl -fsSL -o "$tmp/silero_vad.onnx" https://github.com/k2-fsa/sherpa-onnx/relea
 echo "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  $tmp/silero_vad.onnx" | sha256sum --strict -c - >/dev/null
 mv "$tmp/silero_vad.onnx" "$onnx"
 echo "put $onnx"
-for platform in windows-amd64 linux-amd64; do
+for platform in windows-amd64 windows-arm64 linux-amd64 linux-arm64; do
 	mkdir -p app/resources/$platform/vad
 	cp "$onnx" app/resources/$platform/vad/
 	echo "put app/resources/$platform/vad/silero_vad.onnx"
 done
-for platform in darwin-arm64 windows-amd64 linux-amd64; do
+for platform in darwin-arm64 windows-amd64 windows-arm64 linux-amd64 linux-arm64; do
 	scripts/package-licenses.sh $platform
 done
