@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"log"
 	"strings"
@@ -81,6 +82,8 @@ type Config struct {
 	LineMetadata            func() any
 	Engine                  string
 	Recognize               asr.Factory
+	AudioFeed               func(pcm []byte, at int64)
+	SpeakerAt               func(seconds float64) int
 	CommitVolatileSentences bool
 	FinalsEndUtterances     bool
 	Finalizer               func(engine.Event) (through float64, ok bool)
@@ -267,6 +270,11 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 			switch ev.Type {
 			case engine.EventAudio:
 				rec.Audio(ev)
+				if cfg.AudioFeed != nil {
+					if pcm, err := base64.StdEncoding.DecodeString(ev.PCM); err == nil {
+						cfg.AudioFeed(pcm, int64(ev.T*16000))
+					}
+				}
 			case engine.EventVoice:
 				if v, ok := rec.(asr.VoiceHearer); ok {
 					v.Voice(ev)
@@ -448,8 +456,12 @@ func (s *Session) handle(ev engine.Event) {
 		if a.Commit.Final {
 			l = s.spoken(s.heardFinal)
 		}
-		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: a.Commit.Speaker}, seq: a.Commit.Seq, at: now, prev: s.lastSpk}
-		s.lastSpk = a.Commit.Speaker
+		spk := a.Commit.Speaker
+		if spk == 0 && s.cfg.SpeakerAt != nil {
+			spk = s.cfg.SpeakerAt(a.Commit.Start)
+		}
+		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: spk}, seq: a.Commit.Seq, at: now, prev: s.lastSpk}
+		s.lastSpk = spk
 		if src, _ := s.terms(q.Src); src != q.Src {
 			q.Src, q.BeforeGlossary = src, q.Src
 		}

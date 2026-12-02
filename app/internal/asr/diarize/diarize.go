@@ -3,6 +3,8 @@ package diarize
 import (
 	"encoding/base64"
 	"errors"
+	"log"
+	"sync"
 	"time"
 
 	"tomoru/internal/engine"
@@ -77,6 +79,8 @@ type Tracker struct {
 	started bool
 	last    int
 	pending []turn
+	at      []int64
+	who     []int
 }
 
 func Open(bin, lib, model string, gpu int) (*Tracker, error) {
@@ -119,13 +123,97 @@ func (t *Tracker) Poll() (cut int64, speaker int, switched bool) {
 			}
 			e := t.pending[0]
 			t.pending = t.pending[1:]
-			return t.base + int64(e.at*Rate), e.speaker, true
+			cut := t.base + int64(e.at*Rate)
+			t.at = append(t.at, cut)
+			t.who = append(t.who, e.speaker)
+			return cut, e.speaker, true
 		}
 	}
+}
+
+func (t *Tracker) SpeakerAt(at int64) int {
+	spk := 0
+	for i, cut := range t.at {
+		if cut > at {
+			break
+		}
+		spk = t.who[i]
+	}
+	return spk
 }
 
 func (t *Tracker) Stop() {
 	if t.client != nil {
 		t.client.Stop()
+	}
+}
+
+type buffered struct {
+	at  int64
+	pcm []byte
+}
+
+type Late struct {
+	mu  sync.Mutex
+	t   *Tracker
+	que []buffered
+}
+
+func StartLate(start func() (*Tracker, error)) *Late {
+	l := &Late{}
+	go func() {
+		t, err := start()
+		if err != nil {
+			log.Printf("speakers: %v", err)
+			return
+		}
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		for _, b := range l.que {
+			t.Observe(b.pcm, b.at)
+		}
+		l.que = nil
+		l.t = t
+	}()
+	return l
+}
+
+func (l *Late) Observe(pcm []byte, at int64) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.t != nil {
+		l.t.Observe(pcm, at)
+		return
+	}
+	if len(l.que) < 1500 {
+		l.que = append(l.que, buffered{at: at, pcm: append([]byte(nil), pcm...)})
+	}
+}
+
+func (l *Late) Poll() (int64, int, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.t == nil {
+		return 0, 0, false
+	}
+	return l.t.Poll()
+}
+
+func (l *Late) SpeakerAt(at int64) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.t == nil {
+		return 0
+	}
+	return l.t.SpeakerAt(at)
+}
+
+func (l *Late) Stop() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.t != nil {
+		t := l.t
+		l.t = nil
+		go t.Stop()
 	}
 }

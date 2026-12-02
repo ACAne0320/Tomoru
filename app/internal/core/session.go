@@ -4,10 +4,12 @@ import (
 	"context"
 	"log"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"tomoru/internal/asr"
 	"tomoru/internal/asr/batch"
+	"tomoru/internal/asr/diarize"
 	"tomoru/internal/lang"
 	"tomoru/internal/live"
 	"tomoru/internal/models"
@@ -35,7 +37,12 @@ func (c *Core) Start() {
 		c.SessionController.start(sessionRequest{Err: err})
 		return
 	}
-	turns := func() batch.Turns { return c.speakerTurns(p) }
+	var turnOnce sync.Once
+	var shared batch.Turns
+	turns := func() batch.Turns {
+		turnOnce.Do(func() { shared = c.speakerTurns(p) })
+		return shared
+	}
 	recognize, err := c.localRecognizer(p.ASR, turns)
 	switch {
 	case p.ASR == "":
@@ -59,6 +66,15 @@ func (c *Core) Start() {
 	cfg := live.Config{Now: c.now, Engine: bin, Recognize: recognize, Src: p.Src, Tgt: p.Tgt, App: p.Source, Draft: p.Draft && p.Translates(), Terms: c.applyTerms}
 	if spec, ok := asr.ByID(p.ASR); ok {
 		cfg.CommitVolatileSentences, cfg.FinalsEndUtterances = spec.CommitVolatileSentences, spec.FinalsEndUtterances
+		if spec.New != nil {
+			if t, ok := turns().(interface {
+				Observe(pcm []byte, at int64)
+				SpeakerAt(at int64) int
+			}); ok {
+				cfg.AudioFeed = t.Observe
+				cfg.SpeakerAt = func(seconds float64) int { return t.SpeakerAt(int64(seconds * diarize.Rate)) }
+			}
+		}
 		if spec.Finalizer != nil {
 			cfg.Finalizer = spec.Finalizer(p.Src)
 		}

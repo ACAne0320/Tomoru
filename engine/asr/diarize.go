@@ -17,7 +17,7 @@ type diarCfg struct {
 	Size      uintptr
 	ModelPath *byte
 	GPU       int32
-	pad       int32
+	_         int32
 	Preset    *byte
 	Chunk     int32
 	Right     int32
@@ -30,14 +30,15 @@ type diarCfg struct {
 type diarSegment struct {
 	Start, End float64
 	Speaker    int32
-	pad        int32
+	_          int32
 }
 
 type diarizer struct {
 	model, stream unsafe.Pointer
 	push          func(unsafe.Pointer, *float32, uintptr, int32) int32
 	segments      func(unsafe.Pointer, unsafe.Pointer, *diarSegment, uintptr, *uintptr) int32
-	speaker, sent int
+	speaker       int
+	min           float64
 }
 
 func libName() string {
@@ -50,12 +51,12 @@ func libName() string {
 	return "libnemo_speech_asr_c.so"
 }
 
-func openDiarizer(lib, model string, gpu, chunk, right int32) (*diarizer, error) {
+func openDiarizer(lib, model string, gpu, chunk, right int32, minDur float64) (*diarizer, error) {
 	path := filepath.Join(lib, libName())
 	if _, err := os.Stat(path); err != nil {
 		return nil, err
 	}
-	handle, err := purego.Dlopen(path, purego.RTLD_NOW|purego.RTLD_GLOBAL)
+	handle, err := openLibrary(path)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +91,7 @@ func openDiarizer(lib, model string, gpu, chunk, right int32) (*diarizer, error)
 		destroy(m)
 		return nil, fmt.Errorf("diarize: stream open failed with %d", st)
 	}
-	return &diarizer{model: m, stream: s, push: push, segments: segments}, nil
+	return &diarizer{model: m, stream: s, push: push, segments: segments, min: minDur}, nil
 }
 
 func (d *diarizer) feed(samples []float32) {
@@ -101,21 +102,31 @@ func (d *diarizer) feed(samples []float32) {
 		log.Printf("diarize: push failed with %d", st)
 		return
 	}
+	d.poll()
+}
+
+func (d *diarizer) poll() {
 	var count uintptr
 	d.segments(d.stream, nil, nil, 0, &count)
-	if int(count) <= d.sent {
+	if count == 0 {
 		return
 	}
 	segs := make([]diarSegment, count)
 	d.segments(d.stream, nil, &segs[0], count, &count)
-	for _, s := range segs[d.sent:] {
-		if int(s.Speaker) == d.speaker {
-			continue
+	last := segs[len(segs)-1]
+	start, run := last.Start, 0.0
+	for i := len(segs) - 1; i >= 0; i-- {
+		if segs[i].Speaker != last.Speaker {
+			break
 		}
-		d.speaker = int(s.Speaker)
-		send(Event{Type: "speaker", T: s.Start, Speaker: d.speaker})
+		run += segs[i].End - segs[i].Start
+		start = segs[i].Start
 	}
-	d.sent = int(count)
+	if run < d.min || int(last.Speaker) == d.speaker {
+		return
+	}
+	d.speaker = int(last.Speaker)
+	send(Event{Type: "speaker", T: start, Speaker: d.speaker})
 }
 
 func cstring(s string) *byte {
@@ -130,8 +141,9 @@ func diarizeServe(args []string) error {
 	gpu := fs.Int("gpu", -1, "GPU device index, -1 for the CPU")
 	chunk := fs.Int("chunk", 9, "chunk length in 80 ms encoder frames")
 	right := fs.Int("right", 4, "right context in 80 ms encoder frames")
+	minDur := fs.Float64("min", .4, "how long a new voice must speak alone to count as a turn")
 	fs.Parse(args)
-	d, err := openDiarizer(*lib, *model, int32(*gpu), int32(*chunk), int32(*right))
+	d, err := openDiarizer(*lib, *model, int32(*gpu), int32(*chunk), int32(*right), *minDur)
 	if err != nil {
 		fail("runtime-failed", "%v", err)
 	}
