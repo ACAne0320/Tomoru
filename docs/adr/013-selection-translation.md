@@ -50,8 +50,8 @@ password fields.
    choice. The first-run guide offers it as a step after pictures that the user can skip. Its stage
    is a short wiki entry in the spoken language to select and translate with the chosen engine.
    The guide reads that selection itself, since Tomoru's own text exposes none to Accessibility,
-   and shows the button once the selection stops changing, as MyGo tells no press while text is
-   being selected.
+   and shows the button once the pointer lets go of the selection (`Element.Selecting`), as other
+   apps do.
 8. On Linux the engine reads PRIMARY, which apps set on selecting, so nothing is copied. Under X11 it
    watches the buttons as on Windows. Wayland lets no app see another's buttons or the pointer:
    on Plasma the engine reads PRIMARY through `ext_data_control_manager_v1`, shows the button once
@@ -83,9 +83,6 @@ password fields.
   other text, so a selected password gets a button. It stays in the app unless the user clicks it.
 - Under Wayland a click that keeps the selection, or the wheel, doesn't close the button: the
   engine sees only PRIMARY change and windows become active. On GNOME a click does close it.
-- Plasma activates the button's window as it shows, though MyGo shows it without focus, so the
-  other app loses the keyboard until the user clicks back, until a MyGo release has the fix for
-  [egoist/mygo#2593](https://github.com/egoist/mygo/issues/2593).
 - Selecting with the keyboard under Wayland shows the button too, once the selection settles.
 - The extension lists the GNOME versions it runs on (`shell-version`); each new GNOME needs it
   added, or the Shell refuses it and the engine answers `denied`. Any app on the session bus could

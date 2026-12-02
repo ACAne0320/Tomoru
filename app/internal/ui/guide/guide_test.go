@@ -274,12 +274,12 @@ func TestSelectionSample(t *testing.T) {
 	tt.Frame()
 	tt.Move(r.X+120, y)
 	tt.Frame()
-	tt.Release(r.X+120, y)
+	tt.Advance(time.Second)
 	tt.Frame()
 	if tt.HasText(locales.SelectionButton()) {
-		t.Fatalf("button before the selection settled: %q", tt.Texts())
+		t.Fatalf("button while selecting: %q", tt.Texts())
 	}
-	tt.Advance(time.Second)
+	tt.Release(r.X+120, y)
 	tt.Frame()
 	if err := tt.Click(locales.SelectionButton()); err != nil {
 		t.Fatalf("no button: %v; %q", err, tt.Texts())

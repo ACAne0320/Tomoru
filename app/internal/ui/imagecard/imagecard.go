@@ -73,7 +73,9 @@ func (d *Card) View(c *ui.Context) {
 			d.bitmap = b
 		}
 	}
-	shared.PanelPaper(c).Padding(0, kit.Space(4), kit.Space(4)).Gap(kit.Space(3)).Children(func() {
+	p := kit.Colors(c)
+	c.Root().Background(p.Paper)
+	ui.Column(c).Fill().Padding(0, kit.Space(4), kit.Space(4)).Gap(kit.Space(3)).Children(func() {
 		d.head(c)
 		if d.core.Image.PNG == nil {
 			d.allow(c)

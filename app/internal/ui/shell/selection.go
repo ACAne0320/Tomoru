@@ -66,8 +66,8 @@ func (s *Shell) showPick(pt image.Point) {
 	at := point(pt)
 	x, y := pickPlace(at, mygo.Screen.DisplayNearestPoint(at).WorkArea)
 	p := &picker{at: pt}
-	p.win = mygo.NewWindow(mygo.WindowOptions{Title: locales.SelectionButton(), X: x, Y: y, Width: pickSize, Height: pickSize,
-		UseContentSize: true, Panel: !shared.PanelsRounded, AlwaysOnTop: true, SkipTaskbar: true, Frameless: true, Transparent: true, Hidden: true,
+	p.win = mygo.NewWindow(mygo.WindowOptions{Title: locales.SelectionButton(), Position: &mygo.Point{X: x, Y: y}, Width: pickSize, Height: pickSize,
+		UseContentSize: true, Panel: true, AlwaysOnTop: true, SkipTaskbar: true, Frameless: true, Transparent: true, Hidden: true,
 		DisableResize: true, DisableShadow: true, Content: ui.View(func(c *ui.Context) { s.pickView(c, p) })})
 	s.pick = p
 	p.win.OnClosed(func() {
@@ -75,7 +75,6 @@ func (s *Shell) showPick(pt image.Point) {
 			s.pick = nil
 		}
 	})
-	p.win.SetInputRegion([]mygo.Rectangle{{Width: pickSize, Height: pickSize}})
 	p.win.ShowInactive()
 }
 
@@ -105,8 +104,8 @@ func (s *Shell) openLookup(pt image.Point) {
 	x, y, _ := cardPlace(r, false, lookup.Width, lookup.Height, mygo.Screen.DisplayNearestPoint(at).WorkArea)
 	var win *mygo.Window
 	d := lookup.New(s.core, func() { win.Close() })
-	win = mygo.NewWindow(mygo.WindowOptions{Title: locales.SelectionTitle(), X: x, Y: y, Width: lookup.Width, Height: lookup.Height,
-		UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
+	win = mygo.NewWindow(mygo.WindowOptions{Title: locales.SelectionTitle(), Position: &mygo.Point{X: x, Y: y}, Width: lookup.Width, Height: lookup.Height,
+		UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, CornerRadius: shared.PanelRadius(), TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
 		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true, Content: ui.View(d.View)})
 	s.lookup = win
 	win.OnBlur(func() {

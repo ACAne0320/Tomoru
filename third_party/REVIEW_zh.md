@@ -15,8 +15,8 @@ llama.cpp `b9840` 从 Visual Studio 的 `debug_nonredist` 目录复制 `libomp14
 
 ## MyGo 源码：已解决
 
-`app/go.mod` 已把 MyGo 固定到公开的正式版本 `v0.9.2`，这是第一个包含 Tomoru 所需全部 Linux
-修复的版本：Wayland 下字幕留在最上层，XWayland 下的全局快捷键、菜单和打开的应用正常。它的许可
+`app/go.mod` 已把 MyGo 固定到公开的正式版本 `v0.11.0`。`v0.9.2` 是第一个包含 Tomoru 所需全部
+Linux 修复的版本：Wayland 下字幕留在最上层，XWayland 下的全局快捷键、菜单和打开的应用正常。它的许可
 文件与 `v0.7.3` 相同，也没有把别的模块编进应用；它在 `go.mod` 里新增的模块只给它的打包工具用。
 发布检查仍会拒绝对 MyGo 的本地 `replace`。
 

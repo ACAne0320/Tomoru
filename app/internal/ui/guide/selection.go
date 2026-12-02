@@ -2,7 +2,6 @@ package guide
 
 import (
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -33,15 +32,12 @@ func (g *Guide) wikiEntry() wikiEntry {
 type selectionTry struct {
 	text     string
 	x, y     float32
-	changed  time.Time
 	picked   bool
 	taken    bool
 	overPick bool
 	asked    bool
 	md       markdown.Options
 }
-
-const selectionSettles = 350 * time.Millisecond
 
 func (g *Guide) selectionOn() bool { return g.core.Preferences().SelectionTranslate }
 
@@ -117,16 +113,11 @@ func (g *Guide) selectionStage(c *ui.Context) {
 				ui.Text(c, entry.Text).FontSize(kit.TextBody).TextColor(pal.Starlight).LineHeight(1.5)
 			})
 			x, y, _ := sample.PointerPosition()
-			now := c.Now()
 			if selected := joined(sample.SelectedTexts()); selected != t.text && !(selected == "" && t.overPick) {
-				t.text, t.x, t.y, t.changed, t.picked, t.taken = selected, x, y, now, false, false
+				t.text, t.x, t.y, t.picked, t.taken = selected, x, y, false, false
 			}
-			if left := t.changed.Add(selectionSettles).Sub(now); t.text != "" && !t.picked && !t.taken {
-				if left > 0 {
-					c.After(left)
-				} else {
-					t.picked = true
-				}
+			if t.text != "" && !t.picked && !t.taken && !sample.Selecting() {
+				t.picked = true
 			}
 			if !t.picked {
 				t.overPick = false
