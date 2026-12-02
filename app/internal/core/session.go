@@ -67,7 +67,7 @@ func (c *Core) Start() {
 	cfg := live.Config{Now: c.now, Engine: bin, Recognize: recognize, Src: p.Src, Tgt: p.Tgt, App: p.Source, Draft: p.Draft && p.Translates(), Terms: c.applyTerms}
 	if spec, ok := asr.ByID(p.ASR); ok {
 		cfg.CommitVolatileSentences, cfg.FinalsEndUtterances = spec.CommitVolatileSentences, spec.FinalsEndUtterances
-		if spec.Cloud {
+		if asr.Streams(p.ASR, c.API(p.ASR).Model) {
 			if t, ok := turns().(interface {
 				Observe(pcm []byte, at int64)
 				SpeakerAt(at int64) int

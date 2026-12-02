@@ -124,6 +124,16 @@ func ByID(id string) (Spec, bool) {
 
 var specsOnce = sync.OnceValue(func() []Spec { return specs(runtime.GOOS) })
 
+func Streams(id, model string) bool {
+	switch id {
+	case QwenCloud:
+		return true
+	case OpenAI:
+		return openai.Realtimed(model)
+	}
+	return false
+}
+
 func specs(goos string) []Spec {
 	var ss []Spec
 	if goos == "darwin" {
