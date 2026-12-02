@@ -38,6 +38,10 @@ The certificate and update key below are for official releases.
    and `### Fixed`, those it has. Each pull request a user would notice adds its item under
    `## Unreleased` as it merges, starting that section when there is none, so here you write
    the sentences on top and check the items against the pull requests since the last release.
+   Write each item as a change from the last release. A pull request that changes something not
+   released yet, such as a new feature, rewrites that item to say how it works now and adds its
+   link there, instead of adding an item. When users must do something to get a change, the item
+   says what and where: a feature that is off by default says where to turn it on.
    End each item with a link to the issue it answers, then to its pull request, or to its
    commits when it had none, and name with `@` who opened the issue and who made the change,
    unless that is the maintainer:
