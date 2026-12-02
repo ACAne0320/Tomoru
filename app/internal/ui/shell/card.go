@@ -38,9 +38,9 @@ func (s *Shell) showImage() {
 	var card *mygo.Window
 	d := imagecard.New(s.core, func() { card.Close() }, s.TranslateImage)
 	d.Peek = func() { s.peek(card) }
-	card = mygo.NewWindow(mygo.WindowOptions{Title: locales.ImageTitle(), X: x, Y: y, Width: w, Height: h,
+	card = mygo.NewWindow(mygo.WindowOptions{Title: locales.ImageTitle(), Position: &mygo.Point{X: x, Y: y}, Width: w, Height: h,
 		MinWidth: imagecard.MinWidth, MinHeight: imagecard.MinHeight,
-		UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
+		UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, CornerRadius: shared.PanelRadius(), TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true,
 		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true,
 		Content: ui.View(d.View)})
 	s.image = card
@@ -87,9 +87,6 @@ func cardPlace(at mygo.Rectangle, centered bool, w, h int, work mygo.Rectangle) 
 	}
 	x = max(work.X, min(x, work.X+work.Width-w))
 	y = max(work.Y, min(y, work.Y+work.Height-h))
-	if x == 0 && y == 0 {
-		x = 1
-	}
 	return x, y, above
 }
 
@@ -114,18 +111,17 @@ func (s *Shell) peek(card *mygo.Window) {
 	d := mygo.Screen.DisplayMatching(card.ContentBounds())
 	r := pictureBounds(pic.Width, pic.Height, d)
 	var win *mygo.Window
-	win = mygo.NewWindow(mygo.WindowOptions{Title: locales.ImageTitle(), X: r.X, Y: r.Y, Width: r.Width, Height: r.Height,
-		MinWidth: 160, MinHeight: 100, UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, TitleBarStyle: mygo.TitleBarHidden,
+	win = mygo.NewWindow(mygo.WindowOptions{Title: locales.ImageTitle(), Position: &mygo.Point{X: r.X, Y: r.Y}, Width: r.Width, Height: r.Height,
+		MinWidth: 160, MinHeight: 100, UseContentSize: true, Panel: true, Transparent: shared.PanelsSquare, CornerRadius: shared.PanelRadius(), TitleBarStyle: mygo.TitleBarHidden,
 		HideWindowButtons: true, DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true,
 		Content: ui.View(func(c *ui.Context) {
-			shared.PanelPaper(c).Children(func() {
-				pane := ui.Box(c).Fill().DragWindow()
-				pane.Children(func() {
-					ui.Image(c, bitmap).Fill().Fit(ui.Contain)
-					if kit.PictureClose(c, assets.Close, locales.Close(), pane.Hovered()).Absolute().Top(kit.Space(2)).Right(kit.Space(2)).Clicked() {
-						win.Close()
-					}
-				})
+			c.Root().Background(kit.Colors(c).Paper)
+			pane := ui.Box(c).Fill().DragWindow()
+			pane.Children(func() {
+				ui.Image(c, bitmap).Fill().Fit(ui.Contain)
+				if kit.PictureClose(c, assets.Close, locales.Close(), pane.Hovered()).Absolute().Top(kit.Space(2)).Right(kit.Space(2)).Clicked() {
+					win.Close()
+				}
 			})
 		})})
 	s.picture = win

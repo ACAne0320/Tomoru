@@ -203,10 +203,10 @@ repeated here.
     (`locales.EngineCloudSize`), as local models share them.
 45. `SourceMenu` (`shared/status.go`) is a native menu, as macOS's pop-up buttons are: it is not
     cut off by the window, and scrolls when the apps are many.
-46. `PanelPaper` (`shared/panel.go`) draws the paper of the picture card, its full picture and the
-    selection translation window with round corners on a clear root on Linux, where these panels
-    are `Transparent`: MyGo rounds windows on macOS and Windows 11 but not on Linux (#196,
-    egoist/mygo#2605), and there they have no shadow.
+46. On Linux the picture card, its full picture and the selection translation window are
+    `Transparent` with a `CornerRadius` of `kit.RadiusCard` (`shared/panel.go`): MyGo cuts a
+    window's corners there only when it is transparent and undecorated, while macOS and Windows 11
+    round these panels themselves. On Linux they have no shadow.
 
 ## Consequences
 

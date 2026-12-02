@@ -113,11 +113,7 @@ func (s *Shell) relabel() {
 func (s *Shell) syncDock() {
 	if s.settings != nil || s.guide != nil {
 		mygo.App.SetActivationPolicy(mygo.ActivationPolicyRegular)
-		time.AfterFunc(1500*time.Millisecond, func() {
-			if s.core.Context().Err() == nil {
-				mygo.App.Dock.SetIcon(assets.AppIconPNG)
-			}
-		})
+		mygo.App.Dock.SetIcon(assets.AppIconPNG)
 		mygo.App.Focus()
 	} else {
 		mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
