@@ -6,7 +6,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"tomoru/internal/core"
-	"tomoru/internal/models"
 	"tomoru/internal/prefs"
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
@@ -168,12 +167,6 @@ func (s *Settings) styleShow(c *ui.Context, p *prefs.Prefs) {
 		}
 		i++
 	}
-	kit.SettingRow(c, i, locales.Speakers(), speakersNote(s.core.ModelStatus(models.Diarizer.ID)), func() {
-		if kit.Switch(c, &p.Speakers, locales.Speakers()).Changed() && p.Speakers {
-			s.core.Download(models.Diarizer.ID)
-		}
-	})
-	i++
 	if !shared.HidesFromCapture {
 		return
 	}
@@ -182,13 +175,6 @@ func (s *Settings) styleShow(c *ui.Context, p *prefs.Prefs) {
 			s.nav.SetHideFromCapture(p.HideFromCapture)
 		}
 	})
-}
-
-func speakersNote(st models.Status) string {
-	if st.State == models.Ready {
-		return ""
-	}
-	return locales.SpeakersNeedModel(shared.Size(models.Diarizer.Size))
 }
 
 func schemeOf(p *prefs.Prefs) string {

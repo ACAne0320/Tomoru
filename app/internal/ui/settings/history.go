@@ -19,6 +19,7 @@ import (
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
+	"tomoru/internal/ui/subtitle"
 	"tomoru/locales"
 )
 
@@ -195,16 +196,36 @@ func (s *Settings) record(c *ui.Context, r history.Record) {
 		}
 	})
 	ui.Column(c).Children(func() {
+		last := 0
+		many := speakersOf(lines) != nil
 		for i, l := range lines {
 			said := l.Start
 			if said.IsZero() {
 				said = l.KeptAt
 			}
+			turn := 0
+			if many && l.Speaker > 0 && l.Speaker != last {
+				turn, last = l.Speaker, l.Speaker
+			}
 			ui.Row(c.Key(i)).Gap(kit.Space(3)).AlignItems(ui.Start).Padding(kit.Space(3), 0).BorderWidth(1, 0, 0).BorderColor(p.LineSoft).Children(func() {
 				ui.Text(c, said.Format("15:04:05")).FontSize(kit.TextCaption).FontFeatures(kit.Tabular).TextColor(p.InkWarm).Width(56).Shrink(0)
-				ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() { line(c, l, terms, r.Head.Untranslated) })
+				ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() {
+					if turn > 0 {
+						speakerTag(c, turn)
+					}
+					line(c, l, terms, r.Head.Untranslated)
+				})
 			})
 		}
+	})
+}
+
+func speakerTag(c *ui.Context, n int) {
+	p := kit.Colors(c)
+	const d = 7
+	ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
+		ui.Box(c).Width(d).Height(d).Radius(d / 2).Background(subtitle.SpeakerColor(n))
+		ui.Text(c, speakerName(n)).FontSize(kit.TextCaption).TextColor(p.InkMuted)
 	})
 }
 

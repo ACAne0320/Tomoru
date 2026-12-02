@@ -4,9 +4,11 @@
 
 ### New
 
-- Speaker names: with speaker names on, each line says who is speaking, and two voices taking
-  turns are cut where the voice changes instead of becoming one translated line. Off by default;
-  turning it on downloads the diarization model.
+- Speaker names: with speaker names on, each line starts with a numbered dot for the voice that
+  said it, and two voices taking turns are cut where the voice changes instead of becoming one
+  translated line. The setting is under Speech recognition, off by default; turning it on
+  downloads the diarization model, and the recording names each turn once. Apple Speech passes no
+  audio to Tomoru, so its lines stay unnamed.
 
 ### Fixed
 
