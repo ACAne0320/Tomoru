@@ -17,6 +17,7 @@
   gh secret set MACOS_CERTIFICATE_PASSWORD   # .p12 的密码
   gh secret set MYGO_UPDATER_PRIVATE_KEY < ~/.config/tomoru/update-keys/mygo-update.key
   ```
+- **ModelScope token**：ModelScope 账号 `ACAne0320` 的访问令牌，给 [NeMo-Speech.cpp 镜像](#nemo-speechcpp-镜像) 用：`gh secret set MODELSCOPE_API_TOKEN`。
 
 ## 每次发布
 
@@ -75,3 +76,7 @@ app 有签名但没有公证：macOS 会在第一次启动时拦下它。在下�
 Linux 上没有东西拦它。它的 Debian 包不会自己更新：写明用 `install.sh` 装的会。
 
 更新不需要用户做什么：更新程序检查它们的签名，app 的证书不变，权限也就保留。
+
+## NeMo-Speech.cpp 镜像
+
+[ModelScope 镜像](https://modelscope.cn/models/ACAne0320/NeMo-Speech.cpp) 存着 [NeMo-Speech.cpp](https://github.com/NVIDIA/NeMo-Speech.cpp) 的各个版本，给连 GitHub 慢的用户下载。`.github/workflows/mirror-nemo-speech.yml` 负责让镜像跟上：每天一次，把镜像里还没有的版本上传上去（CUDA 版本除外），每个文件先和 GitHub 给的摘要核对（`scripts/nemo-speech-mirror/`）。想马上镜像某个版本，就手动运行这个 workflow：`gh workflow run mirror-nemo-speech.yml -f tag=v0.3.0`。把 app 换到 NeMo-Speech.cpp 的新版本是另一回事：镜像只负责让文件可以下载。

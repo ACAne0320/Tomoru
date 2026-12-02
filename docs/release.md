@@ -25,6 +25,9 @@ The certificate and update key below are for official releases.
   gh secret set MACOS_CERTIFICATE_PASSWORD   # the password of the .p12
   gh secret set MYGO_UPDATER_PRIVATE_KEY < ~/.config/tomoru/update-keys/mygo-update.key
   ```
+- **ModelScope token**: an access token of the ModelScope account `ACAne0320`, for the
+  [NeMo-Speech.cpp mirror](#nemo-speechcpp-mirror):
+  `gh secret set MODELSCOPE_API_TOKEN`.
 
 ## Each release
 
@@ -141,3 +144,14 @@ Nothing stops the app on Linux. Its Debian package doesn't update itself: say th
 
 Updates need nothing of the user: the updater checks their signature, and the app keeps its
 permissions, as it keeps its certificate.
+
+## NeMo-Speech.cpp mirror
+
+The [ModelScope mirror](https://modelscope.cn/models/ACAne0320/NeMo-Speech.cpp) holds the
+releases of [NeMo-Speech.cpp](https://github.com/NVIDIA/NeMo-Speech.cpp), for people who cannot
+reach GitHub quickly. `.github/workflows/mirror-nemo-speech.yml` keeps the mirror up to
+date: once a day it uploads every release that is missing there, except the CUDA builds, after
+checking each file against GitHub's digest (`scripts/nemo-speech-mirror/`). To mirror a release
+at once, run the workflow by hand: `gh workflow run mirror-nemo-speech.yml -f tag=v0.3.0`.
+Moving the app to a new NeMo-Speech.cpp version is a change of its own: the mirror only makes
+the files available.
