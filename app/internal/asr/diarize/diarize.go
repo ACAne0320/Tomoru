@@ -109,6 +109,30 @@ func (t *Tracker) Observe(pcm []byte, at int64) {
 }
 
 func (t *Tracker) Poll() (cut int64, speaker int, switched bool) {
+	t.arrive()
+	if len(t.pending) == 0 {
+		return 0, 0, false
+	}
+	e := t.pending[0]
+	return t.cut(e), e.speaker, true
+}
+
+func (t *Tracker) SpeakerAt(at int64) int {
+	t.arrive()
+	for len(t.pending) > 0 {
+		t.cut(t.pending[0])
+	}
+	spk := 0
+	for i, cut := range t.at {
+		if cut > at {
+			break
+		}
+		spk = t.who[i]
+	}
+	return spk
+}
+
+func (t *Tracker) arrive() {
 	for {
 		select {
 		case e := <-t.turns:
@@ -118,28 +142,17 @@ func (t *Tracker) Poll() (cut int64, speaker int, switched bool) {
 			t.last = e.speaker
 			t.pending = append(t.pending, e)
 		default:
-			if len(t.pending) == 0 {
-				return 0, 0, false
-			}
-			e := t.pending[0]
-			t.pending = t.pending[1:]
-			cut := t.base + int64(e.at*Rate)
-			t.at = append(t.at, cut)
-			t.who = append(t.who, e.speaker)
-			return cut, e.speaker, true
+			return
 		}
 	}
 }
 
-func (t *Tracker) SpeakerAt(at int64) int {
-	spk := 0
-	for i, cut := range t.at {
-		if cut > at {
-			break
-		}
-		spk = t.who[i]
-	}
-	return spk
+func (t *Tracker) cut(e turn) int64 {
+	t.pending = t.pending[1:]
+	cut := t.base + int64(e.at*Rate)
+	t.at = append(t.at, cut)
+	t.who = append(t.who, e.speaker)
+	return cut
 }
 
 func (t *Tracker) Stop() {
@@ -154,9 +167,10 @@ type buffered struct {
 }
 
 type Late struct {
-	mu  sync.Mutex
-	t   *Tracker
-	que []buffered
+	mu      sync.Mutex
+	t       *Tracker
+	que     []buffered
+	stopped bool
 }
 
 func StartLate(start func() (*Tracker, error)) *Late {
@@ -169,6 +183,10 @@ func StartLate(start func() (*Tracker, error)) *Late {
 		}
 		l.mu.Lock()
 		defer l.mu.Unlock()
+		if l.stopped {
+			go t.Stop()
+			return
+		}
 		for _, b := range l.que {
 			t.Observe(b.pcm, b.at)
 		}
@@ -181,6 +199,9 @@ func StartLate(start func() (*Tracker, error)) *Late {
 func (l *Late) Observe(pcm []byte, at int64) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.stopped {
+		return
+	}
 	if l.t != nil {
 		l.t.Observe(pcm, at)
 		return
@@ -211,6 +232,8 @@ func (l *Late) SpeakerAt(at int64) int {
 func (l *Late) Stop() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.stopped = true
+	l.que = nil
 	if l.t != nil {
 		t := l.t
 		l.t = nil
