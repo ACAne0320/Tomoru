@@ -67,6 +67,11 @@ def download(release, work):
     return assets
 
 
+def modelscope_readme():
+    text = (HERE / "README.md").read_text() + "\n" + (HERE / "README_zh.md").read_text()
+    return text.replace("[中文](README_zh.md)\n\n", "").replace("[English](README.md)\n\n", "")
+
+
 def main():
     tag = sys.argv[1] if len(sys.argv) > 1 else ""
     api = HubApi(token=os.environ["MODELSCOPE_API_TOKEN"])
@@ -93,7 +98,7 @@ def main():
             print(f"{r['tag_name']}: mirrored {len(assets)} files", flush=True)
         root = Path(tmp) / "root"
         root.mkdir()
-        (root / "README.md").write_bytes((HERE / "README.md").read_bytes())
+        (root / "README.md").write_text(modelscope_readme())
         newest = releases("")[0]["tag_name"]
         fetch(f"https://raw.githubusercontent.com/{UPSTREAM}/{newest}/LICENSE", root / "LICENSE")
         api.upload_folder(REPO, "model", root, commit_message=f"README and LICENSE as of {newest}")
