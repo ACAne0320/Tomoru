@@ -367,3 +367,35 @@ func TestSpeakerChipIsOneBox(t *testing.T) {
 	}
 	t.Fatal("no capsule drawn")
 }
+
+func TestSpeakerChipFadesIn(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown = true, 2
+	entry := Entry{Key: LineKey(1), Speaker: 1, Many: true, Src: "that is mine", Lang: "en", Pending: true}
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Box(c).Background(ui.Hex("#ffffff")).Fill().Children(func() { Draw(c, []Entry{entry}, p, 1, 400, NoBlock) })
+	}, 460, 200)
+	tt.Frame()
+	entry.Pending = false
+	tt.Frame()
+	dark := func() int {
+		at, ok := tt.Find("￼1 that is mine")
+		if !ok {
+			t.Fatalf("texts %q", tt.Texts())
+		}
+		img, n := tt.Image(), 0
+		for y := int(at.Y); y < int(at.Y+at.H); y++ {
+			for x := int(at.X); x < int(at.X)+20; x++ {
+				if px := img.RGBAAt(x, y); px.R < 200 && px.G < 200 && px.B < 200 {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	committed := dark()
+	tt.Advance(300 * time.Millisecond)
+	if shown := dark(); committed*2 > shown {
+		t.Errorf("the capsule did not fade in: %d dark pixels as the line commits, %d after", committed, shown)
+	}
+}

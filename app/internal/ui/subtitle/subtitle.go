@@ -267,6 +267,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 		if p.Speakers && e.Speaker > 0 && e.Many && !e.Pending {
 			chip = e.Speaker
 		}
+		chipIn := sentence.Animate("chip", float32(min(chip, 1)), 240*time.Millisecond)
 		sentence.Children(func() {
 			lines := ui.Column(c).AlignSelf(align).AlignItems(align).Gap(2 * k)
 			if band {
@@ -299,7 +300,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 						n, dim = 1, .8
 						text = fitTail(c, p, text, srcLang, float32(p.SrcSize)*k, width-36*k)
 					}
-					line(c, p, text, srcLang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), n, !e.Pending, width-28*k, srcChip).Opacity(dim * opacity)
+					line(c, p, text, srcLang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), n, !e.Pending, width-28*k, srcChip, chipIn).Opacity(dim * opacity)
 				}
 				tgt := func() {
 					if !showsTgt {
@@ -313,7 +314,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 					if e.TgtKind == TgtNote {
 						tgtLang = appLang
 					}
-					t := line(c, p, e.Tgt, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, !e.Pending && !e.Grows, width-28*k, tgtChip)
+					t := line(c, p, e.Tgt, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, !e.Pending && !e.Grows, width-28*k, tgtChip, chipIn)
 					if e.Swaps {
 						t.ContentTransition(swap)
 					}
@@ -375,10 +376,10 @@ func fitTail(c *ui.Context, p prefs.Prefs, s, code string, size, width float32) 
 	return "…" + end
 }
 
-func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines int, balance bool, width float32, chip int) ui.Element {
+func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines int, balance bool, width float32, chip int, chipIn float32) ui.Element {
 	var t ui.Element
 	if chip > 0 {
-		t = chipLine(c, p, s, lang, size, col, lines, chip)
+		t = chipLine(c, p, s, lang, size, col, lines, chip, chipIn)
 	} else {
 		t = ui.Text(c, s).Lang(lang).FontSize(size).Bold().TextAlign(Align(p)).TextColor(col).MaxLines(lines)
 	}
@@ -399,15 +400,15 @@ func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Col
 
 const chipPadX, chipGap, chipPadY, chipAnchor = 5, 3, 2, .01
 
-func chipLine(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines, chip int) ui.Element {
+func chipLine(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines, chip int, shown float32) ui.Element {
 	d := size * .62
 	anchor := ui.Span{Text: "\uFFFC", ObjectWidth: chipAnchor, ObjectHeight: d}
-	num := ui.Span{Text: strconv.Itoa(chip), Font: family(p), Size: size, Weight: 700, Lang: lang, Color: col,
-		PaddingX: chipPadX, PaddingStart: d + chipGap, PaddingY: chipPadY, Radius: (size*1.32 + 2*chipPadY) / 2, Background: ui.RGBA(0, 0, 0, .55)}
+	num := ui.Span{Text: strconv.Itoa(chip), Font: family(p), Size: size, Weight: 700, Lang: lang, Color: col.Alpha(shown),
+		PaddingX: chipPadX, PaddingStart: d + chipGap, PaddingY: chipPadY, Radius: (size*1.32 + 2*chipPadY) / 2, Background: ui.RGBA(0, 0, 0, .55*shown)}
 	return ui.RichText(c, anchor, num, ui.Span{Text: " " + s, Font: family(p), Size: size, Weight: 700, Lang: lang, Color: col}).
 		TextAlign(Align(p)).MaxLines(lines).
 		DrawObjects(func(pt *ui.Painter, _ int, r ui.Rect) {
-			pt.Fill(ui.Rect{X: r.X + r.W + chipPadX, Y: r.Y, W: d, H: d}, SpeakerColor(chip), d/2)
+			pt.Fill(ui.Rect{X: r.X + r.W + chipPadX, Y: r.Y, W: d, H: d}, SpeakerColor(chip).Alpha(shown), d/2)
 		})
 }
 
