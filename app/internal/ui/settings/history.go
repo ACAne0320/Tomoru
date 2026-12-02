@@ -225,7 +225,7 @@ func speakerTag(c *ui.Context, n int) {
 	const d = 7
 	ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
 		ui.Box(c).Width(d).Height(d).Radius(d / 2).Background(subtitle.SpeakerColor(n))
-		ui.Text(c, speakerName(n)).FontSize(kit.TextCaption).TextColor(p.InkMuted)
+		ui.Text(c, locales.SpeakerName(strconv.Itoa(n))).FontSize(kit.TextCaption).TextColor(p.InkMuted)
 	})
 }
 
