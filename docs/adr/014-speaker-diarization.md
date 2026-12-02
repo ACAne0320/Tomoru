@@ -50,6 +50,7 @@ and 12 of 16 on the same audio.
    the recognition result named, so it no longer changes name when it is committed.
 7. **The name is cosmetic and optional.** `prefs.Speakers` is off by default; the line shows
    `locales.SpeakerName`, the export prefixes the same, and an unknown voice shows nothing.
+   Voices are numbered in the order they are first heard, not by the model's speaker slot.
 8. **CAM++ is gone**: its model entry, the `embed` subcommand and the embedding tracker are
    removed rather than kept as a fallback.
 
@@ -70,7 +71,8 @@ and 12 of 16 on the same audio.
 ## Evidence
 
 - `app/internal/asr/diarize/diarize_test.go`: speaker events map to cuts at their times, several
-  turns in one poll each get their own, a repeated speaker is not a turn.
+  turns in one poll each get their own, a repeated speaker is not a turn, and voices are numbered
+  in the order they are heard.
 - `app/internal/models/archive_test.go`: the archive's libraries are unpacked and the rest is not,
   the mirrors are tried in mirror order, and deleting the model takes the directory with it.
 - `app/internal/segment/segment_test.go`: `TestSpeakerTurn`, `TestSpeakerKeepsSentence`,

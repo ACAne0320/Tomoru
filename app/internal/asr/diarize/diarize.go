@@ -78,6 +78,7 @@ type Tracker struct {
 	base    int64
 	started bool
 	last    int
+	numbers map[int]int
 	pending []turn
 	at      []int64
 	who     []int
@@ -140,11 +141,23 @@ func (t *Tracker) arrive() {
 				continue
 			}
 			t.last = e.speaker
+			e.speaker = t.number(e.speaker)
 			t.pending = append(t.pending, e)
 		default:
 			return
 		}
 	}
+}
+
+func (t *Tracker) number(speaker int) int {
+	if n, ok := t.numbers[speaker]; ok {
+		return n
+	}
+	if t.numbers == nil {
+		t.numbers = map[int]int{}
+	}
+	t.numbers[speaker] = len(t.numbers) + 1
+	return t.numbers[speaker]
 }
 
 func (t *Tracker) cut(e turn) int64 {

@@ -18,7 +18,7 @@
 4. **运行库是模型条目的一部分**：一次下载拿到 GGUF 和固定 v0.3.0 的 NeMo-Speech.cpp 包，先 GitHub、再 ModelScope 镜像，走设置里的代理。用哪一个包在下载前就按机器定好——macOS arm64 用 Metal，Windows x64 和 Linux x64 有 GPU 用 Vulkan、没有用 CPU 包——因为每个包只链自己的后端。解压只留库，放模型旁边的 `lib`；解压完删掉压缩包，删模型时连这个目录一起清。
 5. **几何参数 `chunk 9`、`right context 4`**（80 ms 一帧，约 1 秒延迟），运行库有 GPU 就用 GPU，否则用 CPU。
 6. **换人就是一次切开**，和以前一样：在换人处收尾当前段、从那里开始新的一段，`preroll` 不跨过切点，`segment` 在下一条 final 结果属于另一个人时以 `speaker` 为由提交。换人要求新声音单独说满 0.4 秒：压着别人说、或者只附和一句都不算，否则一句「嗯」就能把这段切开。灰字带上识别结果给的说话人，提交时不再改名字。
-7. **名字是外观，可关**。`prefs.Speakers` 默认关；字幕用 `locales.SpeakerName`，导出加同样的前缀，认不出的声音不标。
+7. **名字是外观，可关**。`prefs.Speakers` 默认关；字幕用 `locales.SpeakerName`，导出加同样的前缀，认不出的声音不标。编号按声音第一次出现的先后，不用模型里的说话人槽位。
 8. **CAM++ 删掉**：模型条目、`embed` 子命令、声纹跟踪器都不留作回退。
 
 ## 影响
@@ -31,7 +31,7 @@
 
 ## 依据
 
-- `app/internal/asr/diarize/diarize_test.go`：说话人事件按时间映射成切点，一次轮询里的多个换人各算一次，重复的说话人不算换人。
+- `app/internal/asr/diarize/diarize_test.go`：说话人事件按时间映射成切点，一次轮询里的多个换人各算一次，重复的说话人不算换人，编号按出现先后。
 - `app/internal/models/archive_test.go`：压缩包里只解出库，其余不解；两个镜像按镜像顺序取；删模型时目录一起清。
 - `app/internal/segment/segment_test.go`：`TestSpeakerTurn`、`TestSpeakerKeepsSentence`、`TestSpeakerTurnKeepsVolatileOnce`（灰字只提交一次，不是每条结果提交一次）。
 - `app/internal/asr/batch/speaker_test.go`：换人时收尾当前段并另起一段；第一个人不需要切开也能拿到名字。

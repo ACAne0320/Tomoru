@@ -1,6 +1,9 @@
 package diarize
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func newTracker(turns chan turn) *Tracker { return &Tracker{turns: turns} }
 
@@ -40,6 +43,27 @@ func TestSpeakerAtWithoutPoll(t *testing.T) {
 	}
 	if got := len(tr.at); got != 3 {
 		t.Errorf("%d turns recorded, want 3", got)
+	}
+}
+
+func TestSpeakersNumberedAsHeard(t *testing.T) {
+	ch := make(chan turn, 4)
+	tr := newTracker(ch)
+	tr.started = true
+	ch <- turn{at: 1, speaker: 3}
+	ch <- turn{at: 2, speaker: 4}
+	ch <- turn{at: 3, speaker: 1}
+	ch <- turn{at: 4, speaker: 3}
+	var got []int
+	for {
+		_, spk, ok := tr.Poll()
+		if !ok {
+			break
+		}
+		got = append(got, spk)
+	}
+	if want := []int{1, 2, 3, 1}; !slices.Equal(got, want) {
+		t.Errorf("speakers %v, want %v", got, want)
 	}
 }
 
