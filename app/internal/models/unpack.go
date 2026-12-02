@@ -42,10 +42,12 @@ func unpack(ctx context.Context, archive, dir string) error {
 }
 
 func library(name string) bool {
-	switch runtime.GOOS {
-	case "windows":
+	switch {
+	case strings.Contains(name, "_tts"), strings.Contains(name, "_nmt"):
+		return false
+	case runtime.GOOS == "windows":
 		return strings.HasSuffix(name, ".dll")
-	case "darwin":
+	case runtime.GOOS == "darwin":
 		return strings.HasSuffix(name, ".dylib")
 	}
 	return strings.Contains(name, ".so")

@@ -54,9 +54,11 @@ func TestArchive(t *testing.T) {
 	case "linux":
 		lib, versioned = "libnemo_speech_asr_c.so", "libnemo_speech_asr_c.so.1"
 	}
+	tts := strings.Replace(lib, "asr_c", "tts", 1)
 	entries := []entry{
 		{"rt/bin/nemo-speech", "the program", ""},
 		{"rt/include/nemo_speech/asr.h", "the header", ""},
+		{"rt/lib/" + tts, "the speech", ""},
 	}
 	if versioned == "" {
 		entries = append(entries, entry{"rt/lib/" + lib, "the library", ""})
@@ -104,6 +106,9 @@ func TestArchive(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(m.LibDir("a"), "nemo-speech")); !os.IsNotExist(err) {
 		t.Error("the program is unpacked too")
+	}
+	if _, err := os.Stat(filepath.Join(m.LibDir("a"), tts)); !os.IsNotExist(err) {
+		t.Error("another model's library is unpacked too")
 	}
 	if _, err := os.Stat(filepath.Join(dir, "a", "rt.tar.gz")); !os.IsNotExist(err) {
 		t.Error("the archive is left")
