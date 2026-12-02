@@ -29,6 +29,7 @@ func (c *Core) speakerTurns(p prefs.Prefs) batch.Turns {
 }
 
 func (c *Core) useSpeakers() {
+	c.warmDiarizer()
 	if !c.Running {
 		return
 	}
@@ -51,4 +52,28 @@ func (c *Core) SetSpeakers(on bool) {
 	c.Prefs.Speakers = on
 	c.useSpeakers()
 	c.settingsChanged()
+}
+
+func (c *Core) warmDiarizer() {
+	if c.deps.Models == nil {
+		return
+	}
+	was := c.diarizer
+	c.diarizer = c.deps.Models.Status(models.DiarizerID).State
+	if c.diarizer != models.Ready || was != models.Downloading && was != models.Verifying || c.Running {
+		return
+	}
+	lib, path := c.deps.Models.LibDir(models.DiarizerID), c.deps.Models.Path(models.DiarizerID)
+	if lib == "" {
+		return
+	}
+	go func() {
+		bin, err := c.deps.ASRPath()
+		if err != nil {
+			return
+		}
+		if t, err := diarize.Open(bin, lib, path, 0); err == nil {
+			t.Stop()
+		}
+	}()
 }

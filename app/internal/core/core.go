@@ -145,6 +145,7 @@ type Core struct {
 	runSince   time.Time
 	runEngines usage.Engines
 	speakers   bool
+	diarizer   models.State
 	claim      *serverClaim
 	ledger     usage.Ledger
 }
