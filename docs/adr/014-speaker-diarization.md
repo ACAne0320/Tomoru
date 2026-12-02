@@ -40,8 +40,9 @@ and 12 of 16 on the same audio.
    otherwise — because each build links its own backend. Only the libraries are unpacked, into
    `lib` beside the model; the archive is removed once they are there, and deleting the model
    takes the directory with it.
-5. **Geometry is `chunk 9` and `right context 4`** (80 ms frames, about a second of latency), GPU
-   where the runtime has one and the CPU otherwise.
+5. **Geometry is `chunk 9` and `right context 4`** (80 ms frames, about a second of latency), with
+   the model's own speaker cache, FIFO and update period, GPU where the runtime has one and the CPU
+   otherwise.
 6. **A turn is a cut**, exactly as before: the stretch is finalized where the new voice began and
    the next one starts there, `preroll` does not reach back across it, and `segment` commits as
    `speaker` when the next final result belongs to another voice. A turn needs the new voice to
@@ -56,17 +57,23 @@ and 12 of 16 on the same audio.
 
 ## Consequences
 
-- 107 MB more on disk, plus about 20 MB of runtime, and a first load measured at seconds (about 15
-  on this Mac, more on the first Windows start).
+- 107 MB more on disk, plus about 20 MB of runtime. The first load takes seconds (about 15 on this
+  Mac, more on the first Windows start); it runs once right after the download, so the first
+  session does not wait for it.
 - A turn is labelled within about a second, against CAM++'s two windows, and the words are split
   where the voice changed rather than a second late.
 - **Overlapping speech is still not separated.** One mixed stream cannot be split by any
   diarization; both voices at once stay one line with the previous name.
+- **A long session can still swap two similar voices.** A longer FIFO (376 frames, cache 188,
+  update 144) keeps them apart better, but it costs 1.5 times the CPU, which falls behind real time
+  on a 2019 laptop CPU, and six times the GPU time with Vulkan on a GTX 1650, so the model's own
+  sizes stay.
 - **Apple's recognition is still left out**: its audio never reaches the app, so macOS with Apple's
   recognition shows no names.
-- **Windows arm64 has no archive to download**, so it gets no speaker names until one is built;
-  the setting does not appear there. Windows x64 and Linux are untested here; the release archives
-  exist for both and the author verifies them.
+- **Windows arm64 has no archive to download**: NVIDIA's only one needs CUDA, so it gets no
+  speaker names until they ship a CPU build (NVIDIA/NeMo-Speech.cpp#118); the setting does not
+  appear there. Linux x64 was tried in the app (Plasma, Vulkan on a GTX 1650); Windows x64 only
+  through `tomoru-asr diarize`, with Vulkan and the CPU.
 
 ## Evidence
 
@@ -85,3 +92,8 @@ and 12 of 16 on the same audio.
 - A 16 s two-speaker sample through `tomoru-asr diarize` on this Mac (CPU, `chunk 9`, `right 4`):
   speaker 1 at 1.21 s, speaker 2 at 9.10 s, matching the segments the model reports on its own.
   The three-podcast numbers above are the author's, from the pull request.
+- Cache sizes: `tomoru-bench` live on this Mac with Metal, 300 s each of `en-podcast-lex`,
+  `zh-podcast-roundtable` and `ja-podcast-coten`, gives the right number on 69% of lines with the
+  model's sizes and 79% with FIFO 376, cache 188, update 144. `nemo-speech diarize` on 300 s of
+  `zh-podcast-roundtable` takes 214 s against 323 s on an i5-9300H CPU, and 32 s against 194 s with
+  Vulkan on a GTX 1650.
