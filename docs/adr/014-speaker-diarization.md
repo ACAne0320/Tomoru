@@ -33,9 +33,13 @@ and 12 of 16 on the same audio.
    is missing — taking recognition down with it. `purego` opens
    `nemo_speech_asr_c.{dylib,so,dll}`, so a broken or missing runtime costs diarization only, and
    the reason reaches the log and the settings note.
-4. **Runtime and model are downloaded when the toggle is turned on**, the runtime from a pinned
-   NeMo-Speech.cpp release (checksum verified, only its libraries unpacked) and the model through
-   the same catalogue as every other model.
+4. **The runtime is part of the model in the catalogue**: one download of the GGUF and a pinned
+   NeMo-Speech.cpp v0.3.0 archive, from GitHub first and its ModelScope mirror second, through the
+   proxy the settings name. The archive is picked for the machine before the download starts —
+   Metal on macOS arm64, Vulkan where Windows x64 or Linux x64 has a GPU and their CPU build
+   otherwise — because each build links its own backend. Only the libraries are unpacked, into
+   `lib` beside the model; the archive is removed once they are there, and deleting the model
+   takes the directory with it.
 5. **Geometry is `chunk 9` and `right context 4`** (80 ms frames, about a second of latency), GPU
    where the runtime has one and the CPU otherwise.
 6. **A turn is a cut**, exactly as before: the stretch is finalized where the new voice began and
@@ -57,19 +61,23 @@ and 12 of 16 on the same audio.
   diarization; both voices at once stay one line with the previous name.
 - **Apple's recognition is still left out**: its audio never reaches the app, so macOS with Apple's
   recognition shows no names.
-- Windows and Linux are untested here; the release archives exist for both and the author verifies
-  them.
+- **Windows arm64 has no archive to download**, so it gets no speaker names until one is built;
+  the setting does not appear there. Windows x64 and Linux are untested here; the release archives
+  exist for both and the author verifies them.
 
 ## Evidence
 
 - `app/internal/asr/diarize/diarize_test.go`: speaker events map to cuts at their times, several
   turns in one poll each get their own, a repeated speaker is not a turn.
+- `app/internal/models/archive_test.go`: the archive's libraries are unpacked and the rest is not,
+  the mirrors are tried in mirror order, and deleting the model takes the directory with it.
 - `app/internal/segment/segment_test.go`: `TestSpeakerTurn`, `TestSpeakerKeepsSentence`,
   `TestSpeakerTurnKeepsVolatileOnce` (the grey line is committed once, not once per result).
 - `app/internal/asr/batch/speaker_test.go`: a turn finalizes the stretch and starts another, and
   the first voice gets a name without a cut.
 - `app/internal/translate/translate_test.go`, `app/internal/history/history_test.go`,
-  `app/internal/ui/subtitle/subtitle_test.go`.
+  `app/internal/ui/subtitle/subtitle_test.go` (the capsule is drawn only once a line is
+  committed, and only when a second voice has spoken).
 - A 16 s two-speaker sample through `tomoru-asr diarize` on this Mac (CPU, `chunk 9`, `right 4`):
   speaker 1 at 1.21 s, speaker 2 at 9.10 s, matching the segments the model reports on its own.
   The three-podcast numbers above are the author's, from the pull request.
