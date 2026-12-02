@@ -177,7 +177,7 @@ tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>] [--chunk <n>] [--right
   {"type":"decoded","id":"7","tokens":[{"text":"Hello","start":0},{"text":".","start":0.48}],"lang":"en"}
   ```
 
-- `diarize` 在运行时加载 NeMo-Speech.cpp 的运行库（purego，所以没有 Vulkan 的机器上别的命令照样能起），流式跑一个 Sortformer 模型：`diarize` 命令携带与 `decode` 相同的 16 kHz 单声道 PCM，每次换人发一条 `speaker`，带换人的时刻。加载成功后发一条 `ready`；第一次加载要几秒。
+- `diarize` 在运行时加载 NeMo-Speech.cpp 的运行库（purego，所以没有 Vulkan 的机器上别的命令照样能起），流式跑一个 Sortformer 模型：`diarize` 命令携带与 `decode` 相同的 16 kHz 单声道 PCM，每次换人发一条 `speaker`，带换人的时刻。只有新说话人单独说满 `--min` 秒（默认 0.4）才算换人，压着别人说或者只附和一句不算。加载成功后发一条 `ready`；第一次加载要几秒。
 
   ```json
   {"type":"diarize","pcm":"AAD//wEA/38="}

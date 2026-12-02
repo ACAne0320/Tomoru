@@ -317,7 +317,9 @@ into stretches and asks for each to be decoded as it grows and once more when it
 - `diarize` loads NeMo-Speech.cpp's runtime at run time (purego, so a machine without Vulkan
   still starts the other commands) and streams a Sortformer model: `diarize` commands carry 16 kHz
   mono PCM like `decode`, and each speaker change is one `speaker` event with the time it began.
-  `ready` follows a successful load, which takes seconds on the first run.
+  A voice that only answers over the other one, or briefly, is no change: it has to speak alone
+  for `--min` seconds, 0.4 by default. `ready` follows a successful load, which takes seconds on
+  the first run.
 
   ```json
   {"type":"diarize","pcm":"AAD//wEA/38="}

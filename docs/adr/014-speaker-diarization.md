@@ -44,7 +44,9 @@ and 12 of 16 on the same audio.
    where the runtime has one and the CPU otherwise.
 6. **A turn is a cut**, exactly as before: the stretch is finalized where the new voice began and
    the next one starts there, `preroll` does not reach back across it, and `segment` commits as
-   `speaker` when the next final result belongs to another voice. A grey line carries the speaker
+   `speaker` when the next final result belongs to another voice. A turn needs the new voice to
+   speak alone for 0.4 s: an answer over the other voice, or a short one, is no turn, which is
+   what keeps an "mm" from cutting the line. A grey line carries the speaker
    the recognition result named, so it no longer changes name when it is committed.
 7. **The name is cosmetic and optional.** `prefs.Speakers` is off by default; the line shows
    `locales.SpeakerName`, the export prefixes the same, and an unknown voice shows nothing.
