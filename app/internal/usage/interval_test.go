@@ -65,7 +65,7 @@ var intervalCases = []intervalCase{
 	{name: "fall DST", zone: "America/New_York", start: "2026-10-31 23:00:00", end: "2026-11-02 01:00:00", want: map[string]float64{"2026-10-31": 3600, "2026-11-01": 25 * 3600, "2026-11-02": 3600}},
 	{name: "DST skips midnight", zone: "America/Sao_Paulo", start: "2018-11-03 23:30:00", end: "2018-11-04 01:30:00", want: map[string]float64{"2018-11-03": 1800, "2018-11-04": 1800}},
 	{name: "Santiago skips midnight", zone: "America/Santiago", start: "2026-09-05 23:30:00", end: "2026-09-06 01:30:00", want: map[string]float64{"2026-09-05": 1800, "2026-09-06": 1800}},
-	{name: "Havana repeats midnight", zone: "America/Havana", start: "2026-10-31 23:00:00", end: "2026-11-02 01:00:00", want: map[string]float64{"2026-10-31": 3600, "2026-11-01": 25 * 3600, "2026-11-02": 3600}},
+	{name: "Havana repeats midnight", zone: "America/Havana", start: "2025-11-01 23:00:00", end: "2025-11-03 01:00:00", want: map[string]float64{"2025-11-01": 3600, "2025-11-02": 25 * 3600, "2025-11-03": 3600}},
 	{name: "skipped calendar date", zone: "Pacific/Apia", start: "2011-12-29 23:00:00", end: "2011-12-31 01:00:00", want: map[string]float64{"2011-12-29": 3600, "2011-12-31": 3600}},
 	{name: "zero duration", zone: "Asia/Shanghai", start: "2026-10-21 00:00:00", end: "2026-10-21 00:00:00", want: map[string]float64{}},
 	{name: "reverse time", zone: "Asia/Shanghai", start: "2026-10-22 01:00:00", end: "2026-10-21 23:00:00", want: map[string]float64{}},
