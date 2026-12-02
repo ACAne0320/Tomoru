@@ -80,7 +80,7 @@ const appLang = ""
 
 func Visible(st live.State, since int, p prefs.Prefs) []Entry {
 	n := int(p.Shown)
-	many := speakersHeard(st)
+	many := st.ManyVoices
 	var all []Entry
 	for _, l := range st.Lines {
 		if l.ID < since {
@@ -125,23 +125,9 @@ func Visible(st live.State, since int, p prefs.Prefs) []Entry {
 	}
 	if k := len(all); p.Display == prefs.DisplayBoth && n == 1 && k >= 2 && all[k-1].Tgt == "" && all[k-2].Tgt != "" {
 		cur, prev := all[k-1], all[k-2]
-		return []Entry{{Key: cur.Key, Src: cur.Src, Lang: cur.Lang, Pending: cur.Pending, Many: cur.Many, Tgt: prev.Tgt, TgtKind: prev.TgtKind, Earlier: true, Swaps: true, Grows: prev.Grows}}
+		return []Entry{{Key: cur.Key, Speaker: cur.Speaker, Src: cur.Src, Lang: cur.Lang, Pending: cur.Pending, Many: cur.Many, Tgt: prev.Tgt, TgtKind: prev.TgtKind, Earlier: true, Swaps: true, Grows: prev.Grows}}
 	}
 	return all[max(0, len(all)-n):]
-}
-
-func speakersHeard(st live.State) bool {
-	first := 0
-	for _, l := range st.Lines {
-		switch {
-		case l.Speaker == 0:
-		case first == 0:
-			first = l.Speaker
-		case l.Speaker != first:
-			return true
-		}
-	}
-	return false
 }
 
 func spoken(heard string, p prefs.Prefs) string {
@@ -283,7 +269,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 				srcChip, tgtChip := 0, 0
 				switch {
 				case chip == 0:
-				case showsTgt && (p.TgtFirst || !showsSrc):
+				case showsTgt && !e.Earlier && (p.TgtFirst || !showsSrc):
 					tgtChip = chip
 				case showsSrc:
 					srcChip = chip

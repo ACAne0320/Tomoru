@@ -53,6 +53,7 @@ type Segmenter struct {
 	stable         []Token
 	committedUntil float64
 	vol            string
+	volStart       float64
 	volEnd         float64
 	volCommitted   string
 	volSegs        []volSeg
@@ -206,7 +207,7 @@ func (s *Segmenter) timeVolSegs(toks []Token, finalText string) {
 func (s *Segmenter) Volatile(text string, start, end float64, speaker int) []Action {
 	s.clock = max(s.clock, end)
 	s.vol = text
-	s.volEnd = end
+	s.volStart, s.volEnd = start, end
 	if speaker > 0 {
 		s.volSpk = speaker
 	}
@@ -360,6 +361,7 @@ func (s *Segmenter) commit(full []rune, stableLen, cut int, reason Reason) *Segm
 		s.committedUntil = seg.End
 		s.stable = s.stable[k:]
 	} else {
+		seg.Start = s.volStart
 		if len(s.stable) > 0 {
 			seg.Start = s.stable[0].Start
 			s.committedUntil = s.stable[len(s.stable)-1].End

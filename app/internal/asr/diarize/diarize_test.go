@@ -1,6 +1,7 @@
 package diarize
 
 import (
+	"errors"
 	"slices"
 	"testing"
 )
@@ -87,5 +88,18 @@ func TestLateStoppedWhileLoading(t *testing.T) {
 	}
 	if len(l.que) != 0 {
 		t.Error("a stopped session buffered audio")
+	}
+}
+
+func TestPushNeverWaits(t *testing.T) {
+	c := &Client{audio: make(chan string, behind)}
+	pcm := make([]byte, 3200)
+	for range behind {
+		if err := c.Push(pcm); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Push(pcm); !errors.Is(err, errBehind) {
+		t.Fatalf("a full queue gave %v", err)
 	}
 }

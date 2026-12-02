@@ -279,12 +279,32 @@ func TestSpeakerOnLine(t *testing.T) {
 func TestSpeakerNeedsTwoVoices(t *testing.T) {
 	p := prefs.Default("zh-Hans")
 	p.Speakers, p.Shown, p.Display = true, 3, prefs.DisplayBoth
-	st := live.State{Pending: "コメントも", Lines: []live.Line{
+	st := live.State{Pending: "コメントも", ManyVoices: true, Lines: []live.Line{
 		{ID: 1, Speaker: 1, Src: "a", Tgt: "A", Outcome: live.Translated},
 		{ID: 2, Speaker: 2, Src: "b", Tgt: "B", Outcome: live.Translated},
 	}}
 	got := Visible(st, 0, p)
 	if len(got) != 3 || !got[0].Many || !got[1].Many || got[0].Speaker != 1 || got[1].Speaker != 2 || !got[2].Pending {
+		t.Fatalf("%+v", got)
+	}
+	st = live.State{ManyVoices: true}
+	for id := 1; id <= live.MaxLines; id++ {
+		st.Lines = append(st.Lines, live.Line{ID: id, Speaker: 2, Src: "b", Tgt: "B", Outcome: live.Translated})
+	}
+	if got := Visible(st, 0, p); !got[len(got)-1].Many {
+		t.Error("a long turn hides the numbers once the other voice scrolls away")
+	}
+}
+
+func TestSpeakerWaitingForTranslation(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown, p.Display = true, 1, prefs.DisplayBoth
+	st := live.State{ManyVoices: true, Lines: []live.Line{
+		{ID: 1, Speaker: 1, Src: "a", Tgt: "A", Outcome: live.Translated},
+		{ID: 2, Speaker: 2, Src: "b"},
+	}}
+	got := Visible(st, 0, p)
+	if len(got) != 1 || got[0].Src != "b" || got[0].Speaker != 2 || !got[0].Earlier {
 		t.Fatalf("%+v", got)
 	}
 }

@@ -19,6 +19,7 @@ type turn struct {
 
 type Client struct {
 	p      *engine.Process
+	audio  chan string
 	turns  chan turn
 	ready  chan struct{}
 	failed chan error
@@ -26,7 +27,7 @@ type Client struct {
 }
 
 func Start(bin, lib, model string, gpu int) (*Client, error) {
-	c := &Client{turns: make(chan turn, 16), ready: make(chan struct{}), failed: make(chan error, 1)}
+	c := &Client{audio: make(chan string, behind), turns: make(chan turn, 16), ready: make(chan struct{}), failed: make(chan error, 1)}
 	p, err := engine.Diarize(bin, lib, model, gpu, c.event)
 	if err != nil {
 		return nil, err
@@ -34,6 +35,7 @@ func Start(bin, lib, model string, gpu int) (*Client, error) {
 	c.p = p
 	select {
 	case <-c.ready:
+		go c.write()
 		return c, nil
 	case err := <-c.failed:
 		p.Stop()
@@ -66,8 +68,30 @@ func (c *Client) event(ev engine.Event) {
 	}
 }
 
+const behind = 300
+
+var errBehind = errors.New("diarize: fell 30 s behind the audio")
+
 func (c *Client) Push(pcm []byte) error {
-	return c.p.Diarize(base64.StdEncoding.EncodeToString(pcm))
+	select {
+	case c.audio <- base64.StdEncoding.EncodeToString(pcm):
+		return nil
+	default:
+		return errBehind
+	}
+}
+
+func (c *Client) write() {
+	for {
+		select {
+		case pcm := <-c.audio:
+			if c.p.Diarize(pcm) != nil {
+				return
+			}
+		case <-c.p.Done():
+			return
+		}
+	}
 }
 
 func (c *Client) Stop() { c.p.Stop() }
@@ -104,7 +128,9 @@ func (t *Tracker) Observe(pcm []byte, at int64) {
 	}
 	if t.client != nil {
 		if err := t.client.Push(pcm); err != nil {
+			log.Printf("speakers: %v", err)
 			t.client.Stop()
+			t.client = nil
 		}
 	}
 }

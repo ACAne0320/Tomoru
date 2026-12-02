@@ -138,6 +138,9 @@ func (s *Session) stop(err error) {
 	for _, p := range procs {
 		p.Stop()
 	}
+	if s.cfg.Speakers != nil {
+		s.cfg.Speakers.Stop()
+	}
 }
 
 func (s *Session) Close() {

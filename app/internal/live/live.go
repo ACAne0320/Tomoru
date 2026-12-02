@@ -64,6 +64,7 @@ type State struct {
 	PendingLang string
 	Draft       string
 	Voice       bool
+	ManyVoices  bool
 	Slow        bool
 	Err         error
 	Stats       Stats
@@ -82,8 +83,7 @@ type Config struct {
 	LineMetadata            func() any
 	Engine                  string
 	Recognize               asr.Factory
-	AudioFeed               func(pcm []byte, at int64)
-	SpeakerAt               func(seconds float64) int
+	Speakers                Speakers
 	CommitVolatileSentences bool
 	FinalsEndUtterances     bool
 	Finalizer               func(engine.Event) (through float64, ok bool)
@@ -95,6 +95,12 @@ type Config struct {
 	Draft                   bool
 	Terms                   func(text string) (string, []translate.Term)
 	About                   func() string
+}
+
+type Speakers interface {
+	Observe(pcm []byte, at int64)
+	SpeakerAt(at int64) int
+	Stop()
 }
 
 type stopper interface {
@@ -133,9 +139,10 @@ type Session struct {
 	errMu   sync.Mutex
 	lastErr string
 
-	voiceAt float64
-	voiceOn bool
-	lastSpk int
+	voiceAt    float64
+	voiceOn    bool
+	lastSpk    int
+	firstVoice int
 
 	clockT              float64
 	clockAt             time.Time
@@ -270,9 +277,9 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 			switch ev.Type {
 			case engine.EventAudio:
 				rec.Audio(ev)
-				if cfg.AudioFeed != nil {
+				if cfg.Speakers != nil {
 					if pcm, err := base64.StdEncoding.DecodeString(ev.PCM); err == nil {
-						cfg.AudioFeed(pcm, int64(ev.T*16000))
+						cfg.Speakers.Observe(pcm, int64(ev.T*16000))
 					}
 				}
 			case engine.EventVoice:
@@ -457,8 +464,8 @@ func (s *Session) handle(ev engine.Event) {
 			l = s.spoken(s.heardFinal)
 		}
 		spk := a.Commit.Speaker
-		if spk == 0 && s.cfg.SpeakerAt != nil {
-			spk = s.cfg.SpeakerAt(a.Commit.Start)
+		if spk == 0 && s.cfg.Speakers != nil {
+			spk = s.cfg.Speakers.SpeakerAt(int64(a.Commit.Start * 16000))
 		}
 		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: spk}, seq: a.Commit.Seq, at: now, prev: s.lastSpk}
 		s.lastSpk = spk
@@ -513,6 +520,13 @@ func (s *Session) handle(ev engine.Event) {
 			}
 			st.Lines = append(st.Lines, q.Line)
 			st.Stats.Lines++
+			switch {
+			case q.Speaker == 0:
+			case s.firstVoice == 0:
+				s.firstVoice = q.Speaker
+			case q.Speaker != s.firstVoice:
+				st.ManyVoices = true
+			}
 		}
 		for _, e := range spoke {
 			if !e.at.IsZero() {

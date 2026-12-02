@@ -195,9 +195,7 @@ func (m *Manager) moveFiles(ctx context.Context, from, to string, all []Model) e
 			}
 		}
 		for _, mod := range all {
-			if mod.Dir != "" {
-				os.Remove(filepath.Join(to, mod.Dir))
-			}
+			removeEmpty(to, mod)
 		}
 		return err
 	}
@@ -213,12 +211,17 @@ func (m *Manager) moveFiles(ctx context.Context, from, to string, all []Model) e
 		}
 	}
 	for _, mod := range all {
-		if mod.Dir != "" {
-			os.RemoveAll(filepath.Join(from, mod.Dir))
-		}
+		removeEmpty(from, mod)
 	}
 	os.Remove(from)
 	return nil
+}
+
+func removeEmpty(dir string, mod Model) {
+	if mod.Dir != "" {
+		os.Remove(libPath(dir, mod))
+		os.Remove(filepath.Join(dir, mod.Dir))
+	}
 }
 
 func libEntries(from, to string, mod Model) []*moving {

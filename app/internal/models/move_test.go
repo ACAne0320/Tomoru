@@ -77,6 +77,24 @@ func TestMove(t *testing.T) {
 	}
 }
 
+func TestMoveIntoModelDir(t *testing.T) {
+	from := t.TempDir()
+	withTwo(t, from)
+	os.MkdirAll(filepath.Join(from, "b-1", "lib"), 0o755)
+	os.WriteFile(filepath.Join(from, "b-1", "lib", "b.so"), []byte("lib"), 0o644)
+	m := NewManager(from, HuggingFaceFirst, nil)
+	defer m.Close()
+	to := Destination(filepath.Join(from, "b-1"), from)
+	if err := move(t, m, to); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"a.gguf", filepath.Join("b-1", "b.onnx"), filepath.Join("b-1", "lib", "b.so")} {
+		if _, err := os.Stat(filepath.Join(to, f)); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+}
+
 func TestMoveBack(t *testing.T) {
 	from, to := t.TempDir(), t.TempDir()
 	withTwo(t, from)

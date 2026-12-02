@@ -508,3 +508,68 @@ func TestLanguages(t *testing.T) {
 		t.Error("drafted pending text in the language translated into")
 	}
 }
+
+type speakers struct {
+	mu      sync.Mutex
+	asked   []int64
+	stopped int
+}
+
+func (s *speakers) Observe([]byte, int64) {}
+
+func (s *speakers) SpeakerAt(at int64) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.asked = append(s.asked, at)
+	if at >= 60*16000 {
+		return 2
+	}
+	return 1
+}
+
+func (s *speakers) Stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopped++
+}
+
+func TestSpeakersOfStreamedLines(t *testing.T) {
+	spk := &speakers{}
+	lines := make(chan Line, 4)
+	var mu sync.Mutex
+	var last State
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: upper{}, Speakers: spk, OnLine: func(e LineEvent) {
+		if e.Kind == LineCommitted {
+			lines <- e.Line
+		}
+	}}, func(st State) {
+		mu.Lock()
+		last = st
+		mu.Unlock()
+	})
+	for i, said := range []string{"こんばんは。", "おはよう。"} {
+		start, end := float64(10+51*i), float64(12+51*i)
+		s.handle(engine.Event{Type: engine.EventResult, Start: start, End: end, Tokens: []engine.Token{{Text: said}}})
+		select {
+		case l := <-lines:
+			if l.Speaker != i+1 {
+				t.Errorf("speaker %d, asked at %v", l.Speaker, spk.asked)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("no line")
+		}
+		s.handle(engine.Event{Type: engine.EventResult, Final: true, Start: start, End: end, Tokens: []engine.Token{{Text: said, Start: &start, End: &end}}})
+	}
+	mu.Lock()
+	many := last.ManyVoices
+	mu.Unlock()
+	if !many {
+		t.Error("two voices are not noted")
+	}
+	s.Stop()
+	spk.mu.Lock()
+	defer spk.mu.Unlock()
+	if spk.stopped == 0 {
+		t.Error("the speakers outlive the session")
+	}
+}

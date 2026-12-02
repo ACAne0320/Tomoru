@@ -9,7 +9,6 @@ import (
 
 	"tomoru/internal/asr"
 	"tomoru/internal/asr/batch"
-	"tomoru/internal/asr/diarize"
 	"tomoru/internal/lang"
 	"tomoru/internal/live"
 	"tomoru/internal/models"
@@ -68,12 +67,8 @@ func (c *Core) Start() {
 	if spec, ok := asr.ByID(p.ASR); ok {
 		cfg.CommitVolatileSentences, cfg.FinalsEndUtterances = spec.CommitVolatileSentences, spec.FinalsEndUtterances
 		if asr.Streams(p.ASR, c.API(p.ASR).Model) {
-			if t, ok := turns().(interface {
-				Observe(pcm []byte, at int64)
-				SpeakerAt(at int64) int
-			}); ok {
-				cfg.AudioFeed = t.Observe
-				cfg.SpeakerAt = func(seconds float64) int { return t.SpeakerAt(int64(seconds * diarize.Rate)) }
+			if t, ok := turns().(live.Speakers); ok {
+				cfg.Speakers = t
 			}
 		}
 		if spec.Finalizer != nil {
