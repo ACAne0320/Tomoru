@@ -39,7 +39,7 @@ struct ProtocolContract {
             if commands.isEmpty { return nil }
             return String(data: try! JSONSerialization.data(withJSONObject: commands.removeFirst()), encoding: .utf8)
         }, apply: { received.append($0) })
-        precondition(received.count == 4 && received[1].through == 1.234 && received[2].type == "future-command" && received[3].type == "decode")
+        precondition(received.count == 5 && received[1].through == 1.234 && received[2].type == "future-command" && received[3].type == "decode" && received[4].type == "diarize")
         precondition(Data(base64Encoded: received[0].pcm!)!.count / 2 == fixture["samples"] as! Int)
         try consumeCommands(nextLine: { nil }, apply: { _ in preconditionFailure("empty stdin emitted a command") })
 
