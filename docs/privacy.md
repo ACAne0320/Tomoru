@@ -21,6 +21,9 @@ Where audio and text go depends strictly on the engines you choose:
   translation models) run on your computer. Audio and text never leave your device.
 - **Cloud engines** and custom APIs send audio or text only to the service you selected. If the
   chosen engine fails, Tomoru reports the error instead of falling back to another service.
+- **Telling speakers apart** is off by default. When on, it runs on your computer even when
+  recognition is in the cloud: the audio goes to the on-device model, only speaker numbers come out,
+  and nothing about a voice is kept after the session.
 
 ## Subtitle history and statistics
 
