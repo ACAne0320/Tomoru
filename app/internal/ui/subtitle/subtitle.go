@@ -397,19 +397,17 @@ func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Col
 	return t
 }
 
-const chipPadX, chipNumPadX, chipPadY = 4, 3, 2
+const chipPadX, chipGap, chipPadY, chipAnchor = 5, 3, 2, .01
 
 func chipLine(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines, chip int) ui.Element {
 	d := size * .62
-	base := ui.Span{Font: family(p), Size: size, Weight: 700, Lang: lang, Color: col, PaddingY: chipPadY, Radius: (size*1.32 + 2*chipPadY) / 2, Background: ui.RGBA(0, 0, 0, .55)}
-	dot := base
-	dot.Text, dot.ObjectWidth, dot.ObjectHeight, dot.PaddingX = "\uFFFC", d, d, chipPadX
-	num := base
-	num.Text, num.PaddingX = strconv.Itoa(chip)+" ", chipNumPadX
-	return ui.RichText(c, dot, num, ui.Span{Text: s, Font: family(p), Size: size, Weight: 700, Lang: lang, Color: col}).
+	anchor := ui.Span{Text: "\uFFFC", ObjectWidth: chipAnchor, ObjectHeight: d}
+	num := ui.Span{Text: strconv.Itoa(chip), Font: family(p), Size: size, Weight: 700, Lang: lang, Color: col,
+		PaddingX: chipPadX, PaddingStart: d + chipGap, PaddingY: chipPadY, Radius: (size*1.32 + 2*chipPadY) / 2, Background: ui.RGBA(0, 0, 0, .55)}
+	return ui.RichText(c, anchor, num, ui.Span{Text: " " + s, Font: family(p), Size: size, Weight: 700, Lang: lang, Color: col}).
 		TextAlign(Align(p)).MaxLines(lines).
-		DrawObjects(func(pt *ui.Painter, at int, r ui.Rect) {
-			pt.Fill(r, SpeakerColor(chip), r.H/2)
+		DrawObjects(func(pt *ui.Painter, _ int, r ui.Rect) {
+			pt.Fill(ui.Rect{X: r.X + r.W + chipPadX, Y: r.Y, W: d, H: d}, SpeakerColor(chip), d/2)
 		})
 }
 

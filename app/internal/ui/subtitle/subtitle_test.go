@@ -327,3 +327,43 @@ func TestSpeakerChip(t *testing.T) {
 		t.Errorf("the grey line starts at %v, as if a capsule were before it", pending.X)
 	}
 }
+
+func TestSpeakerChipIsOneBox(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown = true, 2
+	p.SetStyle(prefs.StyleImmersive)
+	entries := []Entry{{Key: LineKey(1), Speaker: 1, Many: true, Src: "that is mine", Lang: "en"}}
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Box(c).Background(ui.Hex("#ffffff")).Fill().Children(func() { Draw(c, entries, p, 1, 400, NoBlock) })
+	}, 460, 200)
+	tt.SetScale(2)
+	tt.Frame()
+	img := tt.Image()
+	at, ok := tt.Find("￼1 that is mine")
+	if !ok {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	dark := func(x, y int) bool { px := img.RGBAAt(x, y); return px.R < 160 && px.G < 160 && px.B < 160 }
+	x0, y0, y1 := int(at.X*2), int(at.Y*2), int((at.Y+at.H)*2)
+	for y := y0; y < y1; y++ {
+		first, last := -1, -1
+		for x := x0; x < x0+120; x++ {
+			if dark(x, y) {
+				if first < 0 {
+					first = x
+				}
+				last = x
+			}
+		}
+		if first < 0 || last-first < 30 {
+			continue
+		}
+		for x := first; x <= last; x++ {
+			if !dark(x, y) {
+				t.Fatalf("the capsule breaks at %d,%d: two boxes, not one", x, y)
+			}
+		}
+		return
+	}
+	t.Fatal("no capsule drawn")
+}
