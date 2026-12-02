@@ -39,6 +39,8 @@ type diarizer struct {
 	segments      func(unsafe.Pointer, unsafe.Pointer, *diarSegment, uintptr, *uintptr) int32
 	speaker       int
 	min           float64
+	fed           float64
+	after         float64
 }
 
 func libName() string {
@@ -91,7 +93,7 @@ func openDiarizer(lib, model string, gpu, chunk, right int32, minDur float64) (*
 		destroy(m)
 		return nil, fmt.Errorf("diarize: stream open failed with %d", st)
 	}
-	return &diarizer{model: m, stream: s, push: push, segments: segments, min: minDur}, nil
+	return &diarizer{model: m, stream: s, push: push, segments: segments, min: minDur, after: -1}, nil
 }
 
 func (d *diarizer) feed(samples []float32) {
@@ -102,6 +104,7 @@ func (d *diarizer) feed(samples []float32) {
 		log.Printf("diarize: push failed with %d", st)
 		return
 	}
+	d.fed += float64(len(samples)) / rate
 	d.poll()
 }
 
@@ -113,20 +116,59 @@ func (d *diarizer) poll() {
 	}
 	segs := make([]diarSegment, count)
 	d.segments(d.stream, nil, &segs[0], count, &count)
-	last := segs[len(segs)-1]
-	start, run := last.Start, 0.0
-	for i := len(segs) - 1; i >= 0; i-- {
-		if segs[i].Speaker != last.Speaker {
-			break
-		}
-		run += segs[i].End - segs[i].Start
-		start = segs[i].Start
-	}
-	if run < d.min || int(last.Speaker) == d.speaker {
+	at, spk, ok := d.solo(segs)
+	if !ok {
 		return
 	}
-	d.speaker = int(last.Speaker)
-	send(Event{Type: "speaker", T: start, Speaker: d.speaker})
+	d.after, d.speaker = at, spk
+	send(Event{Type: "speaker", T: at, Speaker: spk})
+}
+
+const step = 0.08
+
+func (d *diarizer) solo(segs []diarSegment) (float64, int, bool) {
+	from := max(d.after+step, d.fed-10, 0)
+	var end float64
+	for _, s := range segs {
+		end = max(end, s.End)
+	}
+	n := int((end - from) / step)
+	if n <= 0 {
+		return 0, 0, false
+	}
+	active := make([]int, n)
+	for _, s := range segs {
+		if s.End <= from {
+			continue
+		}
+		for i := max(0, int((s.Start-from)/step)); i < n && from+float64(i)*step < s.End; i++ {
+			switch {
+			case active[i] == 0:
+				active[i] = int(s.Speaker)
+			case active[i] != int(s.Speaker):
+				active[i] = -1
+			}
+		}
+	}
+	for i := 0; i < n; {
+		k := active[i]
+		if k <= 0 || k == d.speaker {
+			i++
+			continue
+		}
+		j := i
+		for j < n && active[j] == k {
+			j++
+		}
+		if float64(j-i)*step >= d.min {
+			return from + float64(i)*step, k, true
+		}
+		if j == n {
+			return 0, 0, false
+		}
+		i = j
+	}
+	return 0, 0, false
 }
 
 func cstring(s string) *byte {
