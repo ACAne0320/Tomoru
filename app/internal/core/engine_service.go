@@ -403,6 +403,7 @@ func (s *EngineService) deleteModel(id string, keepServer bool) {
 		}
 	}
 	switch m, _ := models.ByID(id); {
+	case id == models.DiarizerID:
 	case keepServer:
 	case !m.ASR && s.server != nil:
 		s.server.Stop()

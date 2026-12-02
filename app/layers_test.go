@@ -204,11 +204,9 @@ func TestUIStateAccess(t *testing.T) {
 
 var platformFiles = []string{
 	"internal/asr/asr.go",
-	"internal/asr/diarize/runtime_darwin.go",
-	"internal/asr/diarize/runtime_linux.go",
-	"internal/asr/diarize/runtime_windows.go",
 	"internal/core/feedback.go",
 	"internal/core/system.go",
+	"internal/models/diarize.go",
 	"internal/models/disk_unix.go",
 	"internal/models/disk_windows.go",
 	"internal/models/memory_darwin.go",
@@ -217,6 +215,7 @@ var platformFiles = []string{
 	"internal/models/models.go",
 	"internal/models/space_unix.go",
 	"internal/models/space_windows.go",
+	"internal/models/unpack.go",
 	"internal/prefs/prefs.go",
 	"internal/resource/hide_other.go",
 	"internal/resource/hide_windows.go",

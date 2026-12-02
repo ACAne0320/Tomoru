@@ -37,7 +37,13 @@ func (m *fakeModels) Status(id string) models.Status {
 	}
 	return models.Status{State: models.Missing}
 }
-func (m *fakeModels) Path(id string) string  { return "/models/" + id + ".gguf" }
+func (m *fakeModels) Path(id string) string { return "/models/" + id + ".gguf" }
+func (m *fakeModels) LibDir(id string) string {
+	if m.ready[id] {
+		return "/models/" + id + "/lib"
+	}
+	return ""
+}
 func (m *fakeModels) Download(id string)     { m.ready[id] = true }
 func (m *fakeModels) Cancel(string)          {}
 func (m *fakeModels) Delete(id string) error { delete(m.ready, id); return nil }

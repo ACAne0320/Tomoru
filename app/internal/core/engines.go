@@ -80,6 +80,9 @@ func (c *Core) DeleteModel(id string) {
 		return
 	}
 	was := c.activeEngines()
+	if id == models.DiarizerID {
+		c.Prefs.Speakers = false
+	}
 	if c.Prefs.MT == id {
 		c.EngineService.cancelPending(MT)
 		c.Prefs.MT = Successor(MT)
@@ -91,6 +94,7 @@ func (c *Core) DeleteModel(id string) {
 		c.Prefs.ASR = Successor(ASR)
 	}
 	c.EngineService.deleteModel(id, c.keepsServer(id))
+	c.useSpeakers()
 	c.refit(was)
 	c.settingsChanged()
 }

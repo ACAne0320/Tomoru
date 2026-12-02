@@ -77,6 +77,7 @@ type Deps struct {
 type Models interface {
 	Status(id string) models.Status
 	Path(id string) string
+	LibDir(id string) string
 	Download(id string)
 	Cancel(id string)
 	Delete(id string) error
@@ -143,6 +144,7 @@ type Core struct {
 
 	runSince   time.Time
 	runEngines usage.Engines
+	speakers   bool
 	claim      *serverClaim
 	ledger     usage.Ledger
 }
@@ -231,6 +233,7 @@ func (c *Core) Network() (online, metered bool) {
 
 func (c *Core) Changed() {
 	c.usePending()
+	c.useSpeakers()
 	c.syncSession()
 	c.noteFinished()
 	c.changed()

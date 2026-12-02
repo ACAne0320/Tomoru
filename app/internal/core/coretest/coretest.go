@@ -116,6 +116,7 @@ type Models struct {
 
 func (m *Models) Status(id string) models.Status   { return m.St[id] }
 func (m *Models) Path(id string) string            { return "/models/" + id }
+func (m *Models) LibDir(id string) string          { return "/models/" + id + "/lib" }
 func (m *Models) Download(id string)               { m.Downloads = append(m.Downloads, id) }
 func (m *Models) Cancel(id string)                 { m.Cancels = append(m.Cancels, id) }
 func (m *Models) Delete(id string) error           { delete(m.St, id); return nil }

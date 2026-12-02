@@ -32,6 +32,7 @@ func (c *Core) Start() {
 	c.fitLangs()
 	p := c.effective()
 	c.runSince, c.runEngines = c.now(), engines(p)
+	c.speakers = p.Speakers && c.speakerModel()
 	bin, err := c.deps.EnginePath()
 	if err != nil {
 		c.SessionController.start(sessionRequest{Err: err})

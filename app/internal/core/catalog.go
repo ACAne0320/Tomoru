@@ -153,6 +153,11 @@ func (c *Core) gpu() (bytes uint64, known bool) {
 	return c.deps.GPU()
 }
 
+func (c *Core) NoGPU() bool {
+	vram, known := c.gpu()
+	return known && vram == 0
+}
+
 func gb(n uint64) uint64 { return (n + 1<<29) >> 30 }
 
 func (c *Core) Engine(k Kind, id string) (Engine, bool) {
