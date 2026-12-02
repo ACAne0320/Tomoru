@@ -50,7 +50,8 @@ the code when the app changes (models, sizes, settings names, permissions).
 `/contributors/` is the staff roll of the people outside the maintainer whose issues or pull
 requests went into a release. `credits.mjs` reads them from `app/CHANGELOG.md`, from each item's
 `[#N](…) by @login`: one entry for each person and issue (or pull request, or commit), under the
-first version it went into, with the item's issues and changes as its links. What each one did is
+first version it went into, with the item's issues and changes as its links; items under
+`## Unreleased` show once that section becomes a version. What each one did is
 one short sentence in `locales/contributors/<language>.json`, under `credits`, keyed
 `<login>-<number>` in lower case (`gboxer-172`); the build stops when the changelog credits
 someone with no sentence in zh-Hans, or a sentence credits no one. The roll scrolls in

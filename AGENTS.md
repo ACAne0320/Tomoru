@@ -25,6 +25,7 @@ Read [architecture](docs/architecture.md) and [development](docs/development.md)
 ## Text
 
 - Documents come in pairs, `name.md` and `name_zh.md`; change both. `app/CHANGELOG.md` is English only.
+- A change users notice adds its item under `## Unreleased` in `app/CHANGELOG.md`, in the same pull request, as [release](docs/release.md) step 2 describes.
 - New UI text goes into all five catalogs in `app/locales/`, then run `go tool mygo generate` in `app/`.
 - User-facing copy: plain and short, no over-explaining, real anime or game examples, no list of models.
 - Keep `README.md` and `README_zh.md` short and user-facing; put platform quirks, privacy details and build steps in `docs/` instead of expanding the README.

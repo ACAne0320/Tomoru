@@ -2,6 +2,8 @@ const repo = 'https://github.com/ACAne0320/Tomoru';
 const link = /\[([^\]]+)\]\(https:\/\/github\.com\/ACAne0320\/Tomoru\/(issues|pull|commit)\/(\w+)\)(?:\s+by\s+@([A-Za-z0-9-]+))?/g;
 
 const newer = (a, b) => {
+  if (a === b) return false;
+  if (a === null || b === null) return a === null;
   const x = a.split('.').map(Number), y = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
   return false;
@@ -9,11 +11,11 @@ const newer = (a, b) => {
 
 export function credits(changelog) {
   const items = [];
-  let version = null, item = null;
+  let version = null, item = null, on = false;
   for (const line of changelog.split('\n')) {
-    const heading = line.match(/^## (\d+\.\d+\.\d+)$/);
-    if (heading) version = heading[1], item = null;
-    else if (version && line.startsWith('- ')) items.push(item = { version, text: line });
+    const heading = line.match(/^## (\d+\.\d+\.\d+|Unreleased)$/);
+    if (heading) version = heading[1] === 'Unreleased' ? null : heading[1], item = null, on = true;
+    else if (on && line.startsWith('- ')) items.push(item = { version, text: line });
     else if (item && line.startsWith('  ')) item.text += ' ' + line.trim();
     else item = null;
   }

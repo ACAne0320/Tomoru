@@ -10,7 +10,8 @@ if (typeof appVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(appVersion)) {
   console.error(`app/mygo.json: version ${JSON.stringify(appVersion)} is not x.y.z`);
   process.exit(1);
 }
-const staff = credits(readFileSync(join(root, '..', 'app', 'CHANGELOG.md'), 'utf8'));
+const credited = credits(readFileSync(join(root, '..', 'app', 'CHANGELOG.md'), 'utf8'));
+const staff = credited.filter((c) => c.version !== null);
 
 const pages = [
   { src: 'index.html', path: '' },
@@ -49,8 +50,8 @@ for (const t of Object.values(templates)) for (const [, k] of t.matchAll(tag)) i
 used.add('contributors.credits');
 for (const k of used) if (get(sourceAll, k) === undefined) errors.push(`zh-Hans: no ${k}`);
 const lines = source.contributors?.credits ?? {};
-for (const c of staff) if (!(c.id in lines)) errors.push(`contributors/zh-Hans: no credits.${c.id}, for @${c.login} in app/CHANGELOG.md ${c.version}`);
-for (const id of Object.keys(lines)) if (!staff.some((c) => c.id === id)) errors.push(`contributors/zh-Hans: credits.${id} is credited in no item of app/CHANGELOG.md`);
+for (const c of credited) if (!(c.id in lines)) errors.push(`contributors/zh-Hans: no credits.${c.id}, for @${c.login} in app/CHANGELOG.md ${c.version ?? 'Unreleased'}`);
+for (const id of Object.keys(lines)) if (!credited.some((c) => c.id === id)) errors.push(`contributors/zh-Hans: credits.${id} is credited in no item of app/CHANGELOG.md`);
 (function unused(o, path) {
   if (used.has(path)) return;
   if (o === null || typeof o !== 'object' || Array.isArray(o)) return errors.push(`zh-Hans: ${path} is used by no page`);

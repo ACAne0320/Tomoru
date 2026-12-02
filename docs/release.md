@@ -32,12 +32,15 @@ The certificate and update key below are for official releases.
    release that say a platform is left, on that platform, and what the release changes as a user
    meets it. Fix what you find first. The tag comes after this, so that a problem found now does
    not cost a version.
-2. Set the version in `app/mygo.json`, and write its section in `app/CHANGELOG.md`
+2. Set the version in `app/mygo.json`, and rename `## Unreleased` in `app/CHANGELOG.md` to it
    (`## 0.1.1`). That section is the release's notes, on GitHub and in the app's update window:
    a few sentences on what the release brings, then its items under `### New`, `### Improved`
-   and `### Fixed`, those it has. End each item with a link to the issue it answers, then to its
-   pull request, or to its commits when it had none, and name with `@` who opened the issue and
-   who made the change, unless that is the maintainer:
+   and `### Fixed`, those it has. Each pull request a user would notice adds its item under
+   `## Unreleased` as it merges, starting that section when there is none, so here you write
+   the sentences on top and check the items against the pull requests since the last release.
+   End each item with a link to the issue it answers, then to its pull request, or to its
+   commits when it had none, and name with `@` who opened the issue and who made the change,
+   unless that is the maintainer:
    `([#169](https://github.com/ACAne0320/Tomoru/issues/169) by @Axianixx,
    [#170](https://github.com/ACAne0320/Tomoru/pull/170))`. A pull request's author and the issues
    it closes: `gh pr view 170 --json author,closingIssuesReferences`. Each person named gets a

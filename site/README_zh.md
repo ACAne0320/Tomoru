@@ -25,7 +25,7 @@
 
 ### 贡献者
 
-`/contributors/` 是维护者以外、issue 或 PR 进了某个版本的人的片尾名单。`credits.mjs` 从 `app/CHANGELOG.md` 每一条的 `[#N](…) by @login` 读出他们：每个人的每个 issue（或 PR、提交）算一条，放在它最早进入的版本下，链接是那一条的 issue 和改动。每条做了什么是 `locales/contributors/<语言>.json` 里 `credits` 下的一句短话，键是小写的 `<login>-<编号>`（`gboxer-172`）；changelog 写了某人而简体中文里没有这句话，或者有一句话却对不上 changelog 里的任何人，构建就会停下。名单的滚动在 `contributors.js` 里；没有脚本或要少动时，它就是一张普通的列表。构建还会写出 `staff/`，就是 README 里“贡献者”下面那张横幅：每个人的头像和名字，issue 和 PR 多的在前（一样多时最近的在前），一个 PR 一个橙点，一个 issue 一个圈。README 里的一张图只能有一个链接，图里面也加载不了别的图片，所以横幅切成了小块：每个人一块，链接到他的主页，其余的链接到这个页面；头像在构建时下载并嵌进去，下载失败的画成首字母。构建会改写 `README.md` 和 `README_zh.md` 里的那一行，发版时一起提交。
+`/contributors/` 是维护者以外、issue 或 PR 进了某个版本的人的片尾名单。`credits.mjs` 从 `app/CHANGELOG.md` 每一条的 `[#N](…) by @login` 读出他们：每个人的每个 issue（或 PR、提交）算一条，放在它最早进入的版本下，链接是那一条的 issue 和改动；`## Unreleased` 下的条目要等这一节改成版本号才显示。每条做了什么是 `locales/contributors/<语言>.json` 里 `credits` 下的一句短话，键是小写的 `<login>-<编号>`（`gboxer-172`）；changelog 写了某人而简体中文里没有这句话，或者有一句话却对不上 changelog 里的任何人，构建就会停下。名单的滚动在 `contributors.js` 里；没有脚本或要少动时，它就是一张普通的列表。构建还会写出 `staff/`，就是 README 里“贡献者”下面那张横幅：每个人的头像和名字，issue 和 PR 多的在前（一样多时最近的在前），一个 PR 一个橙点，一个 issue 一个圈。README 里的一张图只能有一个链接，图里面也加载不了别的图片，所以横幅切成了小块：每个人一块，链接到他的主页，其余的链接到这个页面；头像在构建时下载并嵌进去，下载失败的画成首字母。构建会改写 `README.md` 和 `README_zh.md` 里的那一行，发版时一起提交。
 
 ## 下载
 

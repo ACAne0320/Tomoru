@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- On KDE Plasma, the tray remembers whether it shows Tomoru's icon. Set it once more after
+  updating. ([#202](https://github.com/ACAne0320/Tomoru/pull/202))
+
 ## 0.2.6
 
 Select text in any app and translate it with one click, on macOS, Windows and Linux. Under Wayland,
