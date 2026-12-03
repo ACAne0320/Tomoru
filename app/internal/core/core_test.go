@@ -218,6 +218,62 @@ func TestSince(t *testing.T) {
 	}
 }
 
+func TestStopsWhenQuiet(t *testing.T) {
+	c, f := newCore(t)
+	after := 200 * time.Millisecond
+	c.pauseAfter = func() time.Duration { return after }
+	c.Start()
+	f.flush(t, 1)
+	s := f.sessions[0]
+	s.report(live.State{Phase: live.PhaseListening})
+	f.flush(t, 1)
+	time.Sleep(120 * time.Millisecond)
+	s.report(live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "a"}}})
+	f.flush(t, 1)
+	f.flush(t, 1)
+	if !c.Running || c.QuietFor != 0 {
+		t.Fatalf("stopped %v after a line came, quiet for %v", !c.Running, c.QuietFor)
+	}
+	s.report(live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "a"}}, Voice: true})
+	f.flush(t, 1)
+	f.flush(t, 1)
+	if c.Running || c.QuietFor != after || !s.stopped {
+		t.Fatalf("running %v, quiet for %v, session stopped %v", c.Running, c.QuietFor, s.stopped)
+	}
+	c.Start()
+	f.flush(t, 2)
+	if !c.Running || c.QuietFor != 0 {
+		t.Errorf("started again: running %v, quiet for %v", c.Running, c.QuietFor)
+	}
+	f.sessions[1].report(live.State{Phase: live.PhaseListening})
+	f.flush(t, 1)
+	after = 0
+	c.UpdatePrefs(func(p *prefs.Prefs) { p.KeepRunning = true })
+	time.Sleep(300 * time.Millisecond)
+	f.mu.Lock()
+	posted := len(f.posted)
+	f.mu.Unlock()
+	if !c.Running || posted != 0 {
+		t.Errorf("turned off: running %v, %d posted", c.Running, posted)
+	}
+	c.Stop()
+}
+
+func TestPauseAfter(t *testing.T) {
+	c, _ := newCore(t)
+	if c.PauseAfter() != 30*time.Minute {
+		t.Errorf("default %v", c.PauseAfter())
+	}
+	c.UpdatePrefs(func(p *prefs.Prefs) { p.PauseAfterMinutes = 500 })
+	if c.Prefs.PauseAfterMinutes != prefs.MaxPauseAfter {
+		t.Errorf("kept %v minutes", c.Prefs.PauseAfterMinutes)
+	}
+	c.UpdatePrefs(func(p *prefs.Prefs) { p.KeepRunning = true })
+	if c.PauseAfter() != 0 {
+		t.Errorf("kept running: %v", c.PauseAfter())
+	}
+}
+
 func TestLanguages(t *testing.T) {
 	c, _ := newCore(t)
 	c.SetSrc("zh")

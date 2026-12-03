@@ -13,13 +13,14 @@ import (
 )
 
 type SessionController struct {
-	Running bool
-	Err     error
-	State   live.State
-	NoteAt  time.Time
-	Since   int
-	Updated time.Time
-	Started bool
+	Running  bool
+	Err      error
+	State    live.State
+	NoteAt   time.Time
+	Since    int
+	Updated  time.Time
+	Started  bool
+	QuietFor time.Duration
 
 	work         *tasks
 	startSession func(live.Config, func(live.State)) (Session, error)
@@ -29,6 +30,10 @@ type SessionController struct {
 	onState      func(live.State)
 	onStarted    func()
 	onStopped    func()
+	onIdle       func()
+	pauseAfter   func() time.Duration
+	heard        time.Time
+	idle         *time.Timer
 	session      Session
 	prepare      context.CancelFunc
 	reports      *sessionReports
@@ -50,7 +55,7 @@ func (s *SessionController) start(r sessionRequest) {
 	s.stop()
 	s.run++
 	run := s.run
-	s.Err, s.Started = r.Err, true
+	s.Err, s.Started, s.QuietFor = r.Err, true, 0
 	s.State, s.Since = live.State{Phase: live.PhaseStarting}, 0
 	defer s.changed()
 	if r.Err != nil {
@@ -109,6 +114,7 @@ func (s *SessionController) start(r sessionRequest) {
 
 func (s *SessionController) retire() {
 	s.run++
+	s.stopIdle()
 	if s.prepare != nil {
 		s.prepare()
 	}
@@ -134,6 +140,7 @@ func (s *SessionController) apply(st live.State) {
 	s.onState(st)
 	switch {
 	case st.Phase == live.PhaseStopped:
+		s.stopIdle()
 		if s.session != nil {
 			s.session.Close()
 		}
@@ -147,15 +154,49 @@ func (s *SessionController) apply(st live.State) {
 			s.Err = errExited
 		}
 	case st.Phase == live.PhaseListening && prev.Phase != live.PhaseListening:
-		s.NoteAt = time.Now()
+		s.NoteAt, s.heard = time.Now(), time.Now()
+		s.watchIdle(s.run)
 	case st.Phase == prev.Phase && !sameText(st, prev):
 		if after := s.hideAfter(); after > 0 && time.Since(s.Updated) >= after {
 			s.Since = lastID(prev.Lines) + 1
 		}
-		s.Updated = time.Now()
+		s.Updated, s.heard = time.Now(), time.Now()
 	}
 	if st.Phase == live.PhaseStopped || !sameShown(st, prev) {
 		s.changed()
+	}
+}
+
+func (s *SessionController) rewatchIdle() {
+	if s.Running && s.State.Phase == live.PhaseListening {
+		s.watchIdle(s.run)
+	}
+}
+
+func (s *SessionController) watchIdle(run int) {
+	s.stopIdle()
+	after := s.pauseAfter()
+	if after <= 0 {
+		return
+	}
+	s.idle = time.AfterFunc(after-time.Since(s.heard), func() {
+		s.work.Post(func() {
+			switch {
+			case s.run != run || !s.Running:
+			case time.Since(s.heard) < s.pauseAfter():
+				s.watchIdle(run)
+			default:
+				s.QuietFor = s.pauseAfter()
+				s.onIdle()
+			}
+		})
+	})
+}
+
+func (s *SessionController) stopIdle() {
+	if s.idle != nil {
+		s.idle.Stop()
+		s.idle = nil
 	}
 }
 

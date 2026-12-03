@@ -156,6 +156,70 @@ func TestHideAfter(t *testing.T) {
 	}
 }
 
+func TestPauseAfter(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	k := coretest.NewWith(func(d *core.Deps) { d.PrefsPath = path })
+	s := New(k, &coretest.Nav{})
+	s.Tab = "general"
+	tt := ui.NewTester(s.View, Width, 1400)
+	if err := tt.Click(locales.PauseWaitMore()); err != nil {
+		t.Fatal(err)
+	}
+	row, _ := tt.Find(locales.PauseAfterLabel())
+	more, _ := tt.Find(locales.PauseWaitMore())
+	tt.ClickAt(more.X+more.W-12, row.Y+row.H/2)
+	tt.Frame()
+	if tt.HasText(locales.PauseWait()) {
+		t.Errorf("the minutes show with pausing off: %q", tt.Texts())
+	}
+	saved, err := prefs.Load(path, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.PauseAfterMinutes != 35 || !saved.KeepRunning || k.PauseAfter() != 0 {
+		t.Fatalf("saved %v min, kept running %v; pauses after %v", saved.PauseAfterMinutes, saved.KeepRunning, k.PauseAfter())
+	}
+}
+
+func TestPauseAfterTyped(t *testing.T) {
+	k := coretest.New()
+	s := New(k, &coretest.Nav{})
+	s.Tab = "general"
+	tt := ui.NewTester(s.View, Width, 1400)
+	tt.Frame()
+	less, _ := tt.Find(locales.PauseWaitLess())
+	more, _ := tt.Find(locales.PauseWaitMore())
+	tt.ClickAt((less.X+less.W+more.X)/2, less.Y+less.H/2)
+	tt.Command("selectAll")
+	tt.Type("90")
+	tt.Frame()
+	if k.Prefs.PauseAfterMinutes != 90 {
+		t.Fatalf("typed 90, got %v", k.Prefs.PauseAfterMinutes)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	tt.Command("selectAll")
+	tt.Type("0")
+	tt.Frame()
+	if k.Prefs.PauseAfterMinutes != 95 {
+		t.Fatalf("up from 90, then 0 typed: %v", k.Prefs.PauseAfterMinutes)
+	}
+	tt.Command("selectAll")
+	tt.Type("1")
+	tt.Frame()
+	tt.ClickAt(more.X+more.W/2, more.Y+more.H/2)
+	tt.Frame()
+	if k.Prefs.PauseAfterMinutes != 5 {
+		t.Fatalf("one minute, then later: %v", k.Prefs.PauseAfterMinutes)
+	}
+	tt.ClickAt((less.X+less.W+more.X)/2, less.Y+less.H/2)
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if k.Prefs.PauseAfterMinutes != 1 {
+		t.Errorf("five, then down: %v", k.Prefs.PauseAfterMinutes)
+	}
+}
+
 func TestInactiveSceneLanguageMenuPersists(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "scenes.json")
 	k := coretest.NewWith(func(d *core.Deps) { d.ScenesPath = path })

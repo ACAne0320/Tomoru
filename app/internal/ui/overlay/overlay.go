@@ -403,6 +403,8 @@ func (o *Overlay) notice(c *ui.Context) note {
 		return mark(kit.MarkLive, locales.NoticeListening(), "")
 	case recent && !k.Started:
 		return mark(kit.MarkReady, locales.NoticeReady(), "")
+	case recent && k.QuietFor > 0:
+		return mark(kit.MarkPaused, locales.NoticePaused(), locales.NoticeQuiet(int(k.QuietFor.Minutes())))
 	case recent:
 		return mark(kit.MarkPaused, locales.NoticePaused(), "")
 	}

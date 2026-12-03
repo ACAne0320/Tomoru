@@ -40,16 +40,29 @@ func (s *Settings) general(c *ui.Context) {
 				label = locales.AutoStartSubtitles()
 			}
 			kit.SettingRow(c, 0, label, "", func() { kit.Switch(c, &draft.AutoStart, label) })
-			kit.SettingRow(c, 1, locales.OpenAtLogin(), k.LoginErr, func() {
+			kit.SettingRow(c, 1, locales.PauseAfterLabel(), "", func() {
+				pause := !draft.KeepRunning
+				if kit.Switch(c, &pause, locales.PauseAfterLabel()).Changed() {
+					draft.KeepRunning = !pause
+				}
+			})
+			i := 2
+			if !draft.KeepRunning {
+				kit.SettingRow(c, i, locales.PauseWait(), "", func() {
+					kit.Stepper(c, &draft.PauseAfterMinutes, prefs.MinPauseAfter, prefs.MaxPauseAfter, 5, locales.PauseWait(), locales.PauseWaitLess(), locales.PauseWaitMore())
+				})
+				i++
+			}
+			kit.SettingRow(c, i, locales.OpenAtLogin(), k.LoginErr, func() {
 				login := k.AtLogin
 				if kit.Switch(c, &login, locales.OpenAtLogin()).Changed() {
 					k.SetOpenAtLogin(login)
 				}
 			})
-			kit.SettingRow(c, 2, locales.Shortcut(), "", func() {
+			kit.SettingRow(c, i+1, locales.Shortcut(), "", func() {
 				kit.Control(c, func() { shared.ShortcutField(c, k, s.nav, core.StartStop, locales.Shortcut(), &s.startStopKeys) })
 			})
-			kit.SettingRow(c, 3, locales.ImageShortcut(), "", func() {
+			kit.SettingRow(c, i+2, locales.ImageShortcut(), "", func() {
 				kit.Control(c, func() { shared.ShortcutField(c, k, s.nav, core.PictureShortcut, locales.ImageShortcut(), &s.imageKeys) })
 			})
 		}).Grow(1).Basis(basis)

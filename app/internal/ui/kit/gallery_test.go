@@ -152,7 +152,7 @@ func (g *gallery) view(c *ui.Context) {
 			}).Grow(1).Basis(300)
 			Group(c, "文字", func() { IconButton(c, Plain, Small, assets.Reset, "恢复默认") }, RowsCard, func() {
 				SettingRow(c, 0, "字体", "", func() { Picker(c, "系统默认", func(*ui.Menu) {}).Label("字体") })
-				SettingRow(c, 1, "同时显示（条）", "", func() { Stepper(c, &g.shown, 1, 4, "少", "多") })
+				SettingRow(c, 1, "同时显示（条）", "", func() { Stepper(c, &g.shown, 1, 4, 1, "同时显示（条）", "少", "多") })
 			}).Grow(1).Basis(300)
 		})
 		Group(c, "翻译", nil, OptionsCard, func() {

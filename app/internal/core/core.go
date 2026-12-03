@@ -197,6 +197,7 @@ func New(p prefs.Prefs, d Deps) *Core {
 		}
 	}}
 	c.SessionController = &SessionController{work: c.work, startSession: d.StartSession, changed: c.changed, hideAfter: c.HideAfter, now: c.now,
+		pauseAfter: c.PauseAfter, onIdle: c.Stop,
 		onState: func(st live.State) {
 			c.HistoryService.drain()
 			if st.Phase == live.PhaseListening {
@@ -263,6 +264,13 @@ func (c *Core) settingsChanged() {
 	c.syncHistoryPolicy()
 	c.SavePrefs()
 	c.changed()
+}
+
+func (c *Core) PauseAfter() time.Duration {
+	if c.Prefs.KeepRunning {
+		return 0
+	}
+	return time.Duration(c.Prefs.PauseAfterMinutes * float64(time.Minute))
 }
 
 func (c *Core) HideAfter() time.Duration {

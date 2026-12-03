@@ -40,6 +40,8 @@ const MaxShown = 10
 const (
 	MinTextOpacity  = 30
 	MinOlderOpacity = 20
+	MinPauseAfter   = 1
+	MaxPauseAfter   = 120
 )
 
 const DefaultShortcut = "Alt+Shift+T"
@@ -100,6 +102,8 @@ type Prefs struct {
 	OlderOpacity       float64
 	HideAfterSeconds   float64 `json:"HideAfter"`
 	KeepShown          bool
+	PauseAfterMinutes  float64 `json:"PauseAfter"`
+	KeepRunning        bool
 	Locked             bool
 	AreaX, AreaW       float64
 	Bottom             int
@@ -236,7 +240,7 @@ func Default(locale string) Prefs {
 	if tgt == "en" {
 		src = "ja"
 	}
-	p := Prefs{Src: src, Tgt: tgt, Shown: 2, AreaX: .5, AreaW: .62, Draft: true, AutoStart: true, Shortcut: DefaultShortcut, ImageShortcut: DefaultImageShortcut,
+	p := Prefs{Src: src, Tgt: tgt, Shown: 2, AreaX: .5, AreaW: .62, Draft: true, AutoStart: true, PauseAfterMinutes: 30, Shortcut: DefaultShortcut, ImageShortcut: DefaultImageShortcut,
 		ASR: SystemASR(), MT: "cloud"}
 	p.ResetStyle()
 	return p
@@ -286,6 +290,7 @@ func (p *Prefs) fix(d Prefs) {
 	p.TextOpacity = min(max(p.TextOpacity, MinTextOpacity), 100)
 	p.BoxOpacity = min(max(p.BoxOpacity, 0), 100)
 	p.OlderOpacity = min(max(p.OlderOpacity, MinOlderOpacity), 100)
+	p.PauseAfterMinutes = min(max(p.PauseAfterMinutes, MinPauseAfter), MaxPauseAfter)
 	if p.Display < DisplayBoth || p.Display > DisplaySrc {
 		p.Display = d.Display
 	}

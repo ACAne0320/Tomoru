@@ -84,9 +84,16 @@ func TestNotice(t *testing.T) {
 	k.NoteAt = tt.Now()
 	tt.Frame()
 	tt.Advance(time.Second)
-	if !tt.HasText(locales.NoticePaused()) {
+	if !tt.HasText(locales.NoticePaused()) || tt.HasText(locales.NoticeQuiet(30)) {
 		t.Errorf("paused: %q", tt.Texts())
 	}
+	k.QuietFor, k.NoteAt = 30*time.Minute, tt.Now()
+	tt.Frame()
+	tt.Advance(time.Second)
+	if !tt.HasText(locales.NoticePaused()) || !tt.HasText(locales.NoticeQuiet(30)) {
+		t.Errorf("paused when quiet: %q", tt.Texts())
+	}
+	k.QuietFor = 0
 	k.UpdatePrefs(func(p *prefs.Prefs) { p.Display = prefs.DisplayBoth })
 	k.Err = &engine.Error{Code: "no-permission"}
 	tt.Frame()

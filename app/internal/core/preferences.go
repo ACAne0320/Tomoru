@@ -47,6 +47,9 @@ func (c *Core) UpdatePrefs(edit func(*prefs.Prefs)) {
 	if next.Src != before.Src || next.Tgt != before.Tgt || next.Source != before.Source || next.Draft != before.Draft || next.ASR != before.ASR || next.MT != before.MT || next.Translates() != before.Translates() {
 		c.RestartIfRunning()
 	}
+	if next.KeepRunning != before.KeepRunning || next.PauseAfterMinutes != before.PauseAfterMinutes {
+		c.rewatchIdle()
+	}
 	if sceneID != before.Scene {
 		c.SetScene(sceneID)
 	}

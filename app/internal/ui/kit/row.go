@@ -3,6 +3,7 @@ package kit
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -83,11 +84,16 @@ func settingRow(c *ui.Context, i int, label, desc string, off bool, control, und
 	})
 }
 
-func Stepper(c *ui.Context, v *float64, lo, hi float64, less, more string) ui.Element {
+func Stepper(c *ui.Context, v *float64, lo, hi, by float64, label, less, more string) ui.Element {
 	p := Colors(c)
 	const h, in = trackHeight, trackInset
-	return ui.Row(c).Height(h).Padding(in).Gap(Space(1)).Radius(RadiusField).Background(p.Fill).AlignItems(ui.Center).Children(func() {
-		step := func(icon *ui.SVG, label string, d float64, off bool) {
+	set := func(n float64) { *v = min(max(n, lo), hi) }
+	up := func() { set(math.Floor(*v/by)*by + by) }
+	down := func() { set(math.Ceil(*v/by)*by - by) }
+	row := ui.Row(c).Height(h).Padding(in).Gap(Space(1)).Radius(RadiusField).Background(p.Fill).AlignItems(ui.Center)
+	text := ui.Local(row, "text", func() string { return strconv.Itoa(int(*v)) })
+	return row.Children(func() {
+		step := func(icon *ui.SVG, label string, move func(), off bool) {
 			b := ui.ButtonBase(c).Size(h-2*in, h-2*in).Radius(RadiusInner).Label(label).Tooltip(label).Disabled(off).TextColor(p.Ink)
 			switch {
 			case off:
@@ -96,11 +102,28 @@ func Stepper(c *ui.Context, v *float64, lo, hi float64, less, more string) ui.El
 				b = b.Background(p.SegOn).Cursor(ui.CursorPointer)
 			}
 			if b.Children(func() { ui.Icon(c, icon).FontSize(TextControl) }).Clicked() {
-				*v += d
+				move()
 			}
 		}
-		step(assets.Minus, less, -1, *v <= lo)
-		ui.Text(c, strconv.Itoa(int(*v))).FontSize(TextControl).FontWeight(WeightBold).FontFeatures(Tabular).TextColor(p.Ink).MinWidth(Space(6)).TextAlign(ui.Center)
-		step(assets.Plus, more, 1, *v >= hi)
+		step(assets.Minus, less, down, *v <= lo)
+		field := ui.TextInputBase(c, text).Label(label).Width(Space(9)).Radius(RadiusInner).
+			FontSize(TextControl).FontWeight(WeightBold).FontFeatures(Tabular).TextColor(p.Ink).TextAlign(ui.Center)
+		if field.Focused() {
+			field.Background(p.Paper)
+		}
+		if n, err := strconv.Atoi(strings.TrimSpace(*text)); field.Changed() && err == nil && float64(n) >= lo && float64(n) <= hi {
+			*v = float64(n)
+		}
+		raised, lowered := field.Shortcut(0, ui.KeyUp), field.Shortcut(0, ui.KeyDown)
+		if raised {
+			up()
+		}
+		if lowered {
+			down()
+		}
+		step(assets.Plus, more, up, *v >= hi)
+		if !field.Focused() || raised || lowered {
+			*text = strconv.Itoa(int(*v))
+		}
 	})
 }
