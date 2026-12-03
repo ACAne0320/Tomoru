@@ -22,7 +22,8 @@ State lives in `$TMPDIR/tomoru-verify/` (override with `TOMORU_VERIFY_ROOT`): `b
 ## Requirements
 
 - macOS 26 on Apple silicon, Go and Xcode tools as in `docs/development.md`.
-- `scripts/setup.sh` has been run once (the build needs `app/resources/darwin-arm64/bin/`).
+- `scripts/setup.sh` has been run once: `build` rebuilds the engines it makes, but not the
+  llama.cpp and VAD files it fetches.
 - The terminal running the agent has Accessibility permission (System Settings > Privacy &
   Security > Accessibility). Without it `doctor` says so. Screenshots need Screen Recording for
   the terminal too.
@@ -30,7 +31,7 @@ State lives in `$TMPDIR/tomoru-verify/` (override with `TOMORU_VERIFY_ROOT`): `b
 ## Launch
 
 ```sh
-$V build                 # ~10 s; again after any change to app/ or engine/
+$V build                 # rebuilds the Mac engine and tomoru-asr, then the app; again after any change to app/ or engine/
 $V launch --onboarded    # past the guide, not translating at launch; prints "launched pid …"
 $V launch                # a first launch instead: the guide opens
 ```
