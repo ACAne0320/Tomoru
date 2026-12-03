@@ -247,14 +247,26 @@ func TestStopsWhenQuiet(t *testing.T) {
 	}
 	f.sessions[1].report(live.State{Phase: live.PhaseListening})
 	f.flush(t, 1)
+	for deadline := time.Now().Add(time.Second); ; time.Sleep(time.Millisecond) {
+		f.mu.Lock()
+		fired := len(f.posted) > 0
+		f.mu.Unlock()
+		if fired || time.Now().After(deadline) {
+			break
+		}
+	}
 	after = 0
 	c.UpdatePrefs(func(p *prefs.Prefs) { p.KeepRunning = true })
+	f.flush(t, 1)
+	if !c.Running {
+		t.Error("paused after it was turned off, by a callback already posted")
+	}
 	time.Sleep(300 * time.Millisecond)
 	f.mu.Lock()
 	posted := len(f.posted)
 	f.mu.Unlock()
-	if !c.Running || posted != 0 {
-		t.Errorf("turned off: running %v, %d posted", c.Running, posted)
+	if posted != 0 {
+		t.Errorf("turned off: %d posted", posted)
 	}
 	c.Stop()
 }

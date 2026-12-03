@@ -155,7 +155,7 @@ func (s *SessionController) apply(st live.State) {
 		}
 	case st.Phase == live.PhaseListening && prev.Phase != live.PhaseListening:
 		s.NoteAt, s.heard = time.Now(), time.Now()
-		s.watchIdle(s.run)
+		s.watchIdle()
 	case st.Phase == prev.Phase && !sameText(st, prev):
 		if after := s.hideAfter(); after > 0 && time.Since(s.Updated) >= after {
 			s.Since = lastID(prev.Lines) + 1
@@ -169,28 +169,30 @@ func (s *SessionController) apply(st live.State) {
 
 func (s *SessionController) rewatchIdle() {
 	if s.Running && s.State.Phase == live.PhaseListening {
-		s.watchIdle(s.run)
+		s.watchIdle()
 	}
 }
 
-func (s *SessionController) watchIdle(run int) {
+func (s *SessionController) watchIdle() {
 	s.stopIdle()
 	after := s.pauseAfter()
 	if after <= 0 {
 		return
 	}
-	s.idle = time.AfterFunc(after-time.Since(s.heard), func() {
+	var idle *time.Timer
+	idle = time.AfterFunc(after-time.Since(s.heard), func() {
 		s.work.Post(func() {
 			switch {
-			case s.run != run || !s.Running:
+			case s.idle != idle:
 			case time.Since(s.heard) < s.pauseAfter():
-				s.watchIdle(run)
+				s.watchIdle()
 			default:
 				s.QuietFor = s.pauseAfter()
 				s.onIdle()
 			}
 		})
 	})
+	s.idle = idle
 }
 
 func (s *SessionController) stopIdle() {
