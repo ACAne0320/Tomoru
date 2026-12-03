@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.7
+
+Tomoru tells two speakers apart, and translating pauses by itself when it is left on with nothing
+to hear. Windows on Arm and arm64 Linux get their own installers, and Windows 10 is supported too.
 
 ### New
 
@@ -22,6 +25,14 @@
   [#200](https://github.com/ACAne0320/Tomoru/pull/200))
 - Windows 10 is supported too. ([#200](https://github.com/ACAne0320/Tomoru/pull/200))
 
+### Improved
+
+- On Speech & Translation, Translate ahead and Selection translation sit with the translation
+  engine, and the model folder has a Storage group of its own.
+  ([#198](https://github.com/ACAne0320/Tomoru/pull/198))
+- On KDE Plasma, Settings and the guide have no title bar of the window manager's: their buttons
+  sit on the page, in dark mode too. ([#202](https://github.com/ACAne0320/Tomoru/pull/202))
+
 ### Fixed
 
 - With Hy-MT3 1.8B, a sentence still being spoken no longer shows as a translated instruction,
@@ -29,6 +40,8 @@
   ([#201](https://github.com/ACAne0320/Tomoru/issues/201))
 - On KDE Plasma, the tray remembers whether it shows Tomoru's icon. Set it once more after
   updating. ([#202](https://github.com/ACAne0320/Tomoru/pull/202))
+- On KDE Plasma, the translate button beside a selection no longer takes the keyboard from the
+  app you are typing in. ([#202](https://github.com/ACAne0320/Tomoru/pull/202))
 
 ## 0.2.6
 
