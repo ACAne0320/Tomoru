@@ -167,12 +167,6 @@ func hymtPrompt(r Request) string {
 	if r.About != "" {
 		task = append(task, "背景："+r.About)
 	}
-	if r.Draft {
-		task = append(task, "【待翻译文本】是一句还没说完的话的开头：只翻译已有的部分，不要补全或猜测后文")
-	}
-	if r.Dialogue {
-		task = append(task, "【待翻译文本】是多人对话中一位说话人说的话，只翻译这一段，不要合并其他说话人的内容")
-	}
 	task = append(task, "只输出译文，不要额外解释", "将【待翻译文本】翻译为"+zhName(r.Tgt)+"。")
 	var b strings.Builder
 	fmt.Fprintf(&b, "【待翻译文本】\n%s\n\n【翻译任务】", r.Text)

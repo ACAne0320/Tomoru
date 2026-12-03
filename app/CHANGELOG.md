@@ -14,6 +14,9 @@
 
 ### Fixed
 
+- With Hy-MT3 1.8B, a sentence still being spoken no longer shows as a translated instruction,
+  "It's the start of something that hasn't been finished yet…", instead of what was said.
+  ([#201](https://github.com/ACAne0320/Tomoru/issues/201))
 - On KDE Plasma, the tray remembers whether it shows Tomoru's icon. Set it once more after
   updating. ([#202](https://github.com/ACAne0320/Tomoru/pull/202))
 

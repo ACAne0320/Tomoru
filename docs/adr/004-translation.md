@@ -22,6 +22,13 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
 4. `hymtPrompt` (`translate.go`) doesn't ask Hy-MT2 for colloquial subtitles, as Index-Translate is
    asked: asked, the 7B put 呗 and 啦 in lectures, and chrF on the full set fell from 40.5 to 38.1
    (1.8B) and from 40.4 to 36.1 (7B).
+   Nor does it say that a line is the start of an unfinished sentence (`Request.Draft`) or one
+   speaker's in a dialogue (`Request.Dialogue`), as the other formats do: Hy-MT's form has no item
+   for it, and the 1.8B translated such an item as the text (#201). On 300 drafts, the first half
+   of the references' sentences (Hy-MT3 1.8B, 2026-12-03), 46 came back as the draft item
+   translated, none without it, and drafts ran no further ahead of the speech without it (8 near
+   the whole sentence's length, against 7); the 7B echoed none of 100 and gained nothing from it.
+   The dialogue item came back on 1 of 200 sentences and 5 of 200 drafts.
 5. `Endpoint.request` (`translate.go`) sends llama.cpp's own parameters, `cache_prompt` and
    `chat_template_kwargs`, only to the app's llama-server (`Endpoint.Llama`): other servers may
    refuse them, and the Index cloud, on vLLM, answers 400 to `cache_prompt` (2026-11-10).

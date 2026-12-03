@@ -101,9 +101,9 @@ func TestHyMT(t *testing.T) {
 	}{
 		{Request{Src: "ja", Tgt: "zh", Text: "クラウド！"},
 			"【待翻译文本】\nクラウド！\n\n【翻译任务】\n1、只输出译文，不要额外解释\n2、将【待翻译文本】翻译为中文。"},
-		{Request{Src: "ja", Tgt: "en", Text: "クラウドが", Draft: true, Terms: []Term{{"クラウド", "Cloud"}, {"メテオ", "Meteor"}}, About: "最终幻想7 重制版"},
+		{Request{Src: "ja", Tgt: "en", Text: "クラウドが", Draft: true, Dialogue: true, Terms: []Term{{"クラウド", "Cloud"}, {"メテオ", "Meteor"}}, About: "最终幻想7 重制版"},
 			"【待翻译文本】\nクラウドが\n\n【翻译任务】\n1、专名按此翻译：クラウド→Cloud、メテオ→Meteor\n2、背景：最终幻想7 重制版\n" +
-				"3、【待翻译文本】是一句还没说完的话的开头：只翻译已有的部分，不要补全或猜测后文\n4、只输出译文，不要额外解释\n5、将【待翻译文本】翻译为英语。"},
+				"3、只输出译文，不要额外解释\n4、将【待翻译文本】翻译为英语。"},
 	} {
 		if out, err := e.Translate(context.Background(), c.r, nil); err != nil || out != "克劳德！" {
 			t.Fatalf("%q %v", out, err)
@@ -503,7 +503,7 @@ func TestWrittenText(t *testing.T) {
 func TestDialoguePrompt(t *testing.T) {
 	r := Request{Src: "en", Tgt: "zh", Text: "that is mine", Dialogue: true}
 	plain := Request{Src: "en", Tgt: "zh", Text: "that is mine"}
-	for name, prompt := range map[string]func(Request) string{"index": indexPrompt, "hy-mt": hymtPrompt, "chat": chatSystem} {
+	for name, prompt := range map[string]func(Request) string{"index": indexPrompt, "chat": chatSystem} {
 		if p := prompt(r); !strings.Contains(p, "多人对话") && !strings.Contains(p, "conversation") {
 			t.Errorf("%s prompt: %s", name, p)
 		}
