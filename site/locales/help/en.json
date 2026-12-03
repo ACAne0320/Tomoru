@@ -15,7 +15,7 @@
     "lead": "Which systems Tomoru runs on, how to install it, what to do when the first launch is blocked, which permissions it needs, and what to check when no subtitles show.",
     "requirements": {
       "title": "Requirements",
-      "body": "<table><thead><tr><th>System</th><th>Needs</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 or later, Apple silicon</td></tr><tr><td>Windows</td><td>Windows 10/11, x64 or arm64</td></tr><tr><td>Linux</td><td>x64, Ubuntu 22.04 or a distribution as new; arm64, Ubuntu 24.04 or a distribution as new; GNOME or KDE, PipeWire or PulseAudio</td></tr></tbody></table><p>Intel Macs and Windows 10 aren't supported. The Windows version hears your computer through a system API that needs Windows build 20348 or later, which Windows 10 doesn't have.</p><p>Models that run on your computer need memory or video memory of their own: see <a href=\"/en/help/offline/\">On-device models</a>.</p>"
+      "body": "<table><thead><tr><th>System</th><th>Needs</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 or later, Apple silicon</td></tr><tr><td>Windows</td><td>Windows 10/11, x64 or arm64</td></tr><tr><td>Linux</td><td>x64, Ubuntu 22.04 or a distribution as new; arm64, Ubuntu 24.04 or a distribution as new; GNOME or KDE, PipeWire or PulseAudio</td></tr></tbody></table><p>Intel Macs aren't supported.</p><p>Models that run on your computer need memory or video memory of their own: see <a href=\"/en/help/offline/\">On-device models</a>.</p>"
     },
     "download": {
       "title": "Install",

@@ -15,7 +15,7 @@
     "lead": "支持哪些系统，怎么安装，第一次打开被拦下怎么办，要开哪些权限，以及字幕不出来时先查什么。",
     "requirements": {
       "title": "系统要求",
-      "body": "<table><thead><tr><th>系统</th><th>要求</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 或更新，Apple 芯片</td></tr><tr><td>Windows</td><td>Windows 10/11，x64 或 arm64</td></tr><tr><td>Linux</td><td>x64：Ubuntu 22.04 或同样新的发行版；arm64：Ubuntu 24.04 或同样新的发行版；GNOME 或 KDE 桌面，PipeWire 或 PulseAudio</td></tr></tbody></table><p>Intel 芯片的 Mac 和 Windows 10 不支持。Windows 版听电脑声音用的系统接口需要 Windows build 20348 或更新，Windows 10 没有它。</p><p>在本机运行模型对内存或显存另有要求，见<a href=\"/help/offline/\">本机离线模型</a>。</p>"
+      "body": "<table><thead><tr><th>系统</th><th>要求</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 或更新，Apple 芯片</td></tr><tr><td>Windows</td><td>Windows 10/11，x64 或 arm64</td></tr><tr><td>Linux</td><td>x64：Ubuntu 22.04 或同样新的发行版；arm64：Ubuntu 24.04 或同样新的发行版；GNOME 或 KDE 桌面，PipeWire 或 PulseAudio</td></tr></tbody></table><p>Intel 芯片的 Mac 不支持。</p><p>在本机运行模型对内存或显存另有要求，见<a href=\"/help/offline/\">本机离线模型</a>。</p>"
     },
     "download": {
       "title": "安装",
