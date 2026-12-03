@@ -64,8 +64,10 @@ The certificate and update key below are for official releases.
    ```
 
    The Release workflow checks that the tag is the version and that the changelog has its
-   section, creates a draft release with that section as its notes, followed by the installers'
-   links (on GitHub, and the website's for mainland China), and builds on macOS, on
+   section, creates a draft release with that section as its notes (each wrapped item joined into
+   one line, since GitHub breaks release notes where their lines break), followed by the
+   installers' links (on GitHub, and the website's for mainland China) and, when the section
+   credits someone no earlier section does, New contributors. Then it builds on macOS, on
    Windows x64 and arm64 (MSYS2) and on Linux x64 (Ubuntu 22.04) and arm64 (Ubuntu 24.04), one after the other: `scripts/setup.sh`, the license release check, then
    `go tool mygo build -upload`, which signs the apps and their updates and uploads them to the
    draft. A tag with a hyphen (`v0.2.0-beta.1`) makes a prerelease. "Re-run failed jobs" builds a
