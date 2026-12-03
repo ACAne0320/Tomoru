@@ -14,7 +14,8 @@
 - Left on by mistake, translating pauses by itself after 30 minutes without subtitles and frees
   the models it held; press the shortcut to start again. Change the minutes or turn it off in
   Settings › Preferences.
-  ([#205](https://github.com/ACAne0320/Tomoru/issues/205) by @vanjune)
+  ([#205](https://github.com/ACAne0320/Tomoru/issues/205) by @vanjune,
+  [#206](https://github.com/ACAne0320/Tomoru/pull/206))
 
 ### Fixed
 
