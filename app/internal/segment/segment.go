@@ -53,7 +53,7 @@ type Segmenter struct {
 	stable         []Token
 	committedUntil float64
 	vol            string
-	volStart       float64
+	volParts       []Token
 	volEnd         float64
 	volCommitted   string
 	volSegs        []volSeg
@@ -108,7 +108,7 @@ func (s *Segmenter) Final(incoming []Token) []Action {
 		s.spk = spk
 	}
 	s.stable = append(s.stable, toks...)
-	s.vol = ""
+	s.vol, s.volParts = "", nil
 	if len(incoming) > 0 {
 		s.volEnd = max(s.volEnd, incoming[len(incoming)-1].End)
 	}
@@ -134,7 +134,7 @@ func speakerOf(toks []Token) int {
 func (s *Segmenter) flush(reason Reason) *Segment {
 	text := clean(s.stableText())
 	st := s.stable
-	s.stable, s.vol, s.volCommitted, s.volSegs = nil, "", "", nil
+	s.stable, s.vol, s.volParts, s.volCommitted, s.volSegs = nil, "", nil, "", nil
 	if !hasSpeech(text) {
 		return nil
 	}
@@ -204,17 +204,37 @@ func (s *Segmenter) timeVolSegs(toks []Token, finalText string) {
 	s.volSegs = keep
 }
 
-func (s *Segmenter) Volatile(text string, start, end float64, speaker int) []Action {
+func (s *Segmenter) Volatile(parts []Token, end float64, speaker int) []Action {
+	var acts []Action
+	if speaker > 0 && s.spk > 0 && speaker != s.spk && len(s.stable) > 0 {
+		if seg := s.flush(SpeakerTurn); seg != nil {
+			acts = append(acts, Action{Commit: seg})
+		}
+		s.spk = speaker
+	}
 	s.clock = max(s.clock, end)
-	s.vol = text
-	s.volStart, s.volEnd = start, end
+	s.vol, s.volParts, s.volEnd = joinTokens(parts), parts, end
 	if speaker > 0 {
 		s.volSpk = speaker
 	}
-	if hasSpeech(text) {
+	if hasSpeech(s.vol) {
 		s.lastSpeechEnd = max(s.lastSpeechEnd, end)
 	}
-	return s.evaluate()
+	return append(acts, s.evaluate()...)
+}
+
+func (s *Segmenter) volStartAt(at int) float64 {
+	var start float64
+	n := 0
+	for _, p := range s.volParts {
+		start = p.Start
+		r := []rune(p.Text)
+		if n+len(r) > at && hasSpeech(string(r[max(0, at-n):])) {
+			break
+		}
+		n += len(r)
+	}
+	return start
 }
 
 func (s *Segmenter) Voice(on bool, t float64) []Action {
@@ -236,11 +256,13 @@ func (s *Segmenter) CommittedUntil() float64 { return s.committedUntil }
 
 func (s *Segmenter) stableText() string { return joinTokens(s.stable) }
 
-func (s *Segmenter) volPending() string {
+func (s *Segmenter) volPending() string { return string([]rune(s.vol)[s.volPendingAt():]) }
+
+func (s *Segmenter) volPendingAt() int {
 	if s.volCommitted == "" {
-		return s.vol
+		return 0
 	}
-	return string([]rune(s.vol)[alignEnd(s.volCommitted, s.vol):])
+	return alignEnd(s.volCommitted, s.vol)
 }
 
 func (s *Segmenter) evaluate() []Action {
@@ -361,7 +383,7 @@ func (s *Segmenter) commit(full []rune, stableLen, cut int, reason Reason) *Segm
 		s.committedUntil = seg.End
 		s.stable = s.stable[k:]
 	} else {
-		seg.Start = s.volStart
+		seg.Start = s.volStartAt(s.volPendingAt())
 		if len(s.stable) > 0 {
 			seg.Start = s.stable[0].Start
 			s.committedUntil = s.stable[len(s.stable)-1].End

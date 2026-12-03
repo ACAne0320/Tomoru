@@ -61,7 +61,7 @@ func TestLive(t *testing.T) {
 				}
 				act(s.Final(toks))
 			} else {
-				act(s.Volatile(ev.Text(), ev.Start, ev.End, 0))
+				act(s.Volatile(vol(ev.Text(), ev.Start), ev.End, 0))
 			}
 		}
 	})

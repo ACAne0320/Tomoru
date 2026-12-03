@@ -538,7 +538,7 @@ func TestSpeakersOfStreamedLines(t *testing.T) {
 	lines := make(chan Line, 4)
 	var mu sync.Mutex
 	var last State
-	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: upper{}, Speakers: spk, OnLine: func(e LineEvent) {
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: upper{}, Speakers: func() Speakers { return spk }, OnLine: func(e LineEvent) {
 		if e.Kind == LineCommitted {
 			lines <- e.Line
 		}
@@ -571,5 +571,42 @@ func TestSpeakersOfStreamedLines(t *testing.T) {
 	defer spk.mu.Unlock()
 	if spk.stopped == 0 {
 		t.Error("the speakers outlive the session")
+	}
+}
+
+func TestSpeakersOfOnePartial(t *testing.T) {
+	spk := &speakers{}
+	lines := make(chan Line, 4)
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: upper{}, Speakers: func() Speakers { return spk }, OnLine: func(e LineEvent) {
+		if e.Kind == LineCommitted {
+			lines <- e.Line
+		}
+	}}, func(State) {})
+	defer s.Stop()
+	first, second := 10.0, 61.0
+	s.handle(engine.Event{Type: engine.EventResult, Start: first, End: 62, Tokens: []engine.Token{{Text: "こんばんは。", Start: &first}, {Text: "おはよう。", Start: &second}}})
+	for i := range 2 {
+		select {
+		case l := <-lines:
+			if l.Speaker != i+1 {
+				t.Errorf("%q: speaker %d, asked at %v", l.Src, l.Speaker, spk.asked)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("no line")
+		}
+	}
+}
+
+func TestSpeakersStopWhenStartFails(t *testing.T) {
+	spk := &speakers{}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := Start(Config{Context: ctx, Speakers: func() Speakers { return spk }}, func(State) {}); err == nil {
+		t.Fatal("started with a canceled context")
+	}
+	spk.mu.Lock()
+	defer spk.mu.Unlock()
+	if spk.stopped == 0 {
+		t.Error("the speakers outlive a session that never started")
 	}
 }

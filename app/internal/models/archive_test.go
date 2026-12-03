@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -157,5 +158,20 @@ func TestDiarizer(t *testing.T) {
 	}
 	if m.Archive.Links[0] != m.Archive.Links[1] && strings.Split(m.Archive.Links[0], "/v0.3.0")[1] != strings.Split(m.Archive.Links[1], "/v0.3.0")[1] {
 		t.Errorf("the mirrors hold different files: %q", m.Archive.Links)
+	}
+}
+
+func TestDiarizerRuntimeAfterGPUFound(t *testing.T) {
+	cpu, gpu := Diarizer(false).Archive, Diarizer(true).Archive
+	if cpu == nil || cpu.Name == gpu.Name {
+		t.Skip("one NeMo-Speech.cpp archive for " + runtime.GOOS + "/" + runtime.GOARCH)
+	}
+	var found atomic.Bool
+	m := NewManagerContext(t.Context(), t.TempDir(), HuggingFaceFirst, nil, WithGPU(found.Load))
+	defer m.Close()
+	m.Status(DiarizerID)
+	found.Store(true)
+	if got := m.diarizer().Archive.Name; got != gpu.Name {
+		t.Errorf("runtime %s once the GPU is found", got)
 	}
 }

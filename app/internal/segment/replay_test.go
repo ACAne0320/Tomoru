@@ -88,7 +88,7 @@ func replayWith(t *testing.T, path, lang string, emit func(*Segmenter, []Action)
 				for _, tok := range ev.Tokens {
 					text.WriteString(tok.Text)
 				}
-				emit(s, s.Volatile(text.String(), ev.Start, ev.End, 0))
+				emit(s, s.Volatile(vol(text.String(), ev.Start), ev.End, 0))
 			}
 		}
 	}

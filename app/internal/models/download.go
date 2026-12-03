@@ -51,8 +51,6 @@ type Manager struct {
 	notices        chan struct{}
 	gpu            func() bool
 
-	variants         sync.Mutex
-	diarized         *Model
 	ctx              context.Context
 	cancel           context.CancelFunc
 	wg               sync.WaitGroup
@@ -151,15 +149,7 @@ func (m *Manager) model(id string) (Model, bool) {
 	return ByID(id)
 }
 
-func (m *Manager) diarizer() Model {
-	m.variants.Lock()
-	defer m.variants.Unlock()
-	if m.diarized == nil {
-		d := Diarizer(m.gpu())
-		m.diarized = &d
-	}
-	return *m.diarized
-}
+func (m *Manager) diarizer() Model { return Diarizer(m.gpu()) }
 
 func (m *Manager) catalogue() []Model {
 	all := slices.Clone(All)

@@ -7,6 +7,8 @@ import (
 	"testing"
 )
 
+func vol(text string, start float64) []Token { return []Token{{Text: text, Start: start}} }
+
 func chars(s string, t float64) []Token {
 	const dt = 0.15
 	var out []Token
@@ -101,11 +103,11 @@ func TestFinal(t *testing.T) {
 func TestVolatile(t *testing.T) {
 	t.Run("a sentence end commits at once, and revisions before it repeat nothing", func(t *testing.T) {
 		s := zhVol()
-		got := commits(s.Volatile("大家好。欢迎来到", 0, 2, 0))
+		got := commits(s.Volatile(vol("大家好。欢迎来到", 0), 2, 0))
 		if !slices.Equal(texts(got), []string{"大家好。"}) || got[0].Final {
 			t.Fatalf("%+v", got)
 		}
-		got = commits(s.Volatile("大家好！欢迎来到今天的直播。我们", 0, 3, 0))
+		got = commits(s.Volatile(vol("大家好！欢迎来到今天的直播。我们", 0), 3, 0))
 		if !slices.Equal(texts(got), []string{"欢迎来到今天的直播。"}) {
 			t.Errorf("%q", texts(got))
 		}
@@ -115,15 +117,15 @@ func TestVolatile(t *testing.T) {
 	})
 	t.Run("committed text rewritten (角色色 → 角色) still aligns", func(t *testing.T) {
 		s := zhVol()
-		s.Volatile("先看看角色色创建界面吧。", 0, 2, 0)
-		got := commits(s.Volatile("先看看角色创建界面吧。好的。", 0, 3, 0))
+		s.Volatile(vol("先看看角色色创建界面吧。", 0), 2, 0)
+		got := commits(s.Volatile(vol("先看看角色创建界面吧。好的。", 0), 3, 0))
 		if !slices.Equal(texts(got), []string{"好的。"}) {
 			t.Errorf("%q", texts(got))
 		}
 	})
 	t.Run("the final result of committed volatile text adds only what is new", func(t *testing.T) {
 		s := zhVol()
-		s.Volatile("大家好。欢迎来到今天的直播。我", 0, 3, 0)
+		s.Volatile(vol("大家好。欢迎来到今天的直播。我", 0), 3, 0)
 		got := commits(s.Final(chars("大家好，欢迎来到今天的直播。我们", 0)))
 		if len(got) > 0 {
 			t.Errorf("committed again: %q", texts(got))
@@ -137,16 +139,16 @@ func TestVolatile(t *testing.T) {
 	})
 	t.Run("a final result with no words still ends the hypothesis committed from", func(t *testing.T) {
 		s := New(Config{CommitVolatileSentences: true, FinalsEndUtterances: true})
-		s.Volatile(" Any questions so far?", 9.41, 11.51, 0)
+		s.Volatile(vol(" Any questions so far?", 9.41), 11.51, 0)
 		s.Final([]Token{{Text: "?..?", Start: 9.41, End: 11.39}})
-		got := commits(s.Volatile(" Okay, then let's move on to the next item.", 12.83, 16.85, 0))
+		got := commits(s.Volatile(vol(" Okay, then let's move on to the next item.", 12.83), 16.85, 0))
 		if !slices.Equal(texts(got), []string{"Okay, then let's move on to the next item."}) {
 			t.Errorf("%q", texts(got))
 		}
 	})
 	t.Run("volatile sentence ends wait for the final result where they don't hold", func(t *testing.T) {
 		s := zh(0)
-		if got := commits(s.Volatile("大家好。欢迎来到", 0, 2, 0)); len(got) > 0 || s.Pending() != "大家好。欢迎来到" {
+		if got := commits(s.Volatile(vol("大家好。欢迎来到", 0), 2, 0)); len(got) > 0 || s.Pending() != "大家好。欢迎来到" {
 			t.Fatalf("committed %q, pending %q", texts(got), s.Pending())
 		}
 		if got := commits(s.Final(chars("大家好。欢迎来到", 0))); !slices.Equal(texts(got), []string{"大家好。"}) || !got[0].Final {
@@ -155,7 +157,7 @@ func TestVolatile(t *testing.T) {
 	})
 	t.Run("a hypothesis alone never commits by waiting: its final result does", func(t *testing.T) {
 		s := zh(0)
-		s.Volatile("先看看角色创建界面吧", 10, 12, 0)
+		s.Volatile(vol("先看看角色创建界面吧", 10), 12, 0)
 		if acts := s.Tick(20); len(acts) > 0 {
 			t.Errorf("committed the hypothesis: %+v", acts)
 		}
@@ -311,10 +313,29 @@ func TestSpeakerKeepsSentence(t *testing.T) {
 	}
 }
 
+func TestSpeakerTurnBeforeGreyText(t *testing.T) {
+	s := zhVol()
+	s.Final(spokens("我先说", 1, 1))
+	got := commits(s.Volatile(vol("不对。", 3), 3.6, 2))
+	if !slices.Equal(texts(got), []string{"我先说", "不对。"}) {
+		t.Fatalf("%q", texts(got))
+	}
+	if got[0].Speaker != 1 || got[0].Reason != SpeakerTurn || got[1].Speaker != 2 {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestGreyTextTimedByPart(t *testing.T) {
+	got := commits(zhVol().Volatile([]Token{{Text: "你好。", Start: 1}, {Text: "再见。", Start: 8}}, 9, 0))
+	if len(got) != 2 || got[0].Start != 1 || got[1].Start != 8 {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestSpeakerTurnKeepsVolatileOnce(t *testing.T) {
 	s := zhVol()
 	s.Final(spokens("我先说", 1, 1))
-	grey := commits(s.Volatile("两句。", 1.5, 1.6, 0))
+	grey := commits(s.Volatile(vol("两句。", 1.5), 1.6, 0))
 	if len(grey) != 1 || grey[0].Final || grey[0].Text != "我先说两句。" {
 		t.Fatalf("the grey line %+v", grey)
 	}

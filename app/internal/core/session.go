@@ -67,8 +67,9 @@ func (c *Core) Start() {
 	if spec, ok := asr.ByID(p.ASR); ok {
 		cfg.CommitVolatileSentences, cfg.FinalsEndUtterances = spec.CommitVolatileSentences, spec.FinalsEndUtterances
 		if asr.Streams(p.ASR, c.API(p.ASR).Model) {
-			if t, ok := turns().(live.Speakers); ok {
-				cfg.Speakers = t
+			cfg.Speakers = func() live.Speakers {
+				t, _ := turns().(live.Speakers)
+				return t
 			}
 		}
 		if spec.Finalizer != nil {

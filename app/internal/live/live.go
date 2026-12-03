@@ -83,7 +83,7 @@ type Config struct {
 	LineMetadata            func() any
 	Engine                  string
 	Recognize               asr.Factory
-	Speakers                Speakers
+	Speakers                func() Speakers
 	CommitVolatileSentences bool
 	FinalsEndUtterances     bool
 	Finalizer               func(engine.Event) (through float64, ok bool)
@@ -111,6 +111,7 @@ type stopper interface {
 
 type Session struct {
 	cfg      Config
+	speakers Speakers
 	onChange func(State)
 	seg      *segment.Segmenter
 	proc     finalizer
@@ -277,9 +278,9 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 			switch ev.Type {
 			case engine.EventAudio:
 				rec.Audio(ev)
-				if cfg.Speakers != nil {
+				if s.speakers != nil {
 					if pcm, err := base64.StdEncoding.DecodeString(ev.PCM); err == nil {
-						cfg.Speakers.Observe(pcm, int64(ev.T*16000))
+						s.speakers.Observe(pcm, int64(ev.T*16000))
 					}
 				}
 			case engine.EventVoice:
@@ -313,6 +314,18 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 	return s, nil
 }
 
+func volatileParts(ev engine.Event) []segment.Token {
+	parts := make([]segment.Token, len(ev.Tokens))
+	at := ev.Start
+	for i, t := range ev.Tokens {
+		if t.Start != nil {
+			at = *t.Start
+		}
+		parts[i] = segment.Token{Text: t.Text, Start: at}
+	}
+	return parts
+}
+
 func newStartingSession(cfg Config, onChange func(State)) *Session {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
@@ -335,6 +348,9 @@ func newStartingSession(cfg Config, onChange func(State)) *Session {
 		parent = context.Background()
 	}
 	s.ctx, s.cancel = context.WithCancel(parent)
+	if cfg.Speakers != nil {
+		s.speakers = cfg.Speakers()
+	}
 	s.ctx = translate.WithUsage(s.ctx, func(u translate.Usage) {
 		s.update(func(st *State) {
 			st.Stats.InTokens, st.Stats.OutTokens = st.Stats.InTokens+u.In, st.Stats.OutTokens+u.Out
@@ -444,7 +460,7 @@ func (s *Session) handle(ev engine.Event) {
 			}
 			acts = s.seg.Final(toks)
 		} else {
-			acts = s.seg.Volatile(ev.Text(), ev.Start, ev.End, ev.Speaker)
+			acts = s.seg.Volatile(volatileParts(ev), ev.End, ev.Speaker)
 		}
 	default:
 		return
@@ -464,8 +480,8 @@ func (s *Session) handle(ev engine.Event) {
 			l = s.spoken(s.heardFinal)
 		}
 		spk := a.Commit.Speaker
-		if spk == 0 && s.cfg.Speakers != nil {
-			spk = s.cfg.Speakers.SpeakerAt(int64(a.Commit.Start * 16000))
+		if spk == 0 && s.speakers != nil {
+			spk = s.speakers.SpeakerAt(int64(a.Commit.Start * 16000))
 		}
 		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: spk}, seq: a.Commit.Seq, at: now, prev: s.lastSpk}
 		s.lastSpk = spk
