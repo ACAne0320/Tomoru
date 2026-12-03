@@ -59,16 +59,29 @@ jobs:
           The mainland China links give the latest release, half an hour at most after it is published.
           $linux
           NOTES
+          credits() {
+            { grep -o '\[[^]]*\]([^)]*) by @[A-Za-z0-9-]*' || true; } |
+              awk '{ kind = $1 ~ /\/issues\// ? "issue" : "code"; if (!((kind, $NF) in seen)) { seen[kind, $NF]; print kind, $NF, $1 } }'
+          }
           awk -v v="## $version" 'old { print } $0 == v { on = 1; next } on && /^## / { old = 1; print }' app/CHANGELOG.md |
-            { grep -o '@[A-Za-z0-9-]*' || true; } | sort -u > "$RUNNER_TEMP/credited.txt"
-          { grep -o '\[#[0-9]*\]([^)]*) by @[A-Za-z0-9-]*' "$RUNNER_TEMP/notes.md" || true; } |
-            awk '!($NF in seen) { seen[$NF]; print $NF, $1 }' |
-            while read -r who link; do
-              grep -qxF "$who" "$RUNNER_TEMP/credited.txt" || echo "- $who made their first contribution in $link"
-            done > "$RUNNER_TEMP/new.md"
-          if [ -s "$RUNNER_TEMP/new.md" ]; then
-            printf '\n## New contributors\n\n' >> "$RUNNER_TEMP/notes.md"
-            cat "$RUNNER_TEMP/new.md" >> "$RUNNER_TEMP/notes.md"
+            credits | cut -d' ' -f1,2 > "$RUNNER_TEMP/credited.txt"
+          credits < "$RUNNER_TEMP/notes.md" | while read -r kind who link; do
+            grep -qxF "$kind $who" "$RUNNER_TEMP/credited.txt" && continue
+            case $kind in
+            code) echo "- $who made their first pull request in $link" >> "$RUNNER_TEMP/new-code.md" ;;
+            issue) echo "- $who opened their first issue, $link" >> "$RUNNER_TEMP/new-issue.md" ;;
+            esac
+          done
+          if [ -s "$RUNNER_TEMP/new-code.md" ] || [ -s "$RUNNER_TEMP/new-issue.md" ]; then
+            printf '\n## New contributors\n' >> "$RUNNER_TEMP/notes.md"
+            if [ -s "$RUNNER_TEMP/new-code.md" ]; then
+              printf '\n### Pull requests\n\n' >> "$RUNNER_TEMP/notes.md"
+              cat "$RUNNER_TEMP/new-code.md" >> "$RUNNER_TEMP/notes.md"
+            fi
+            if [ -s "$RUNNER_TEMP/new-issue.md" ]; then
+              printf '\n### Issues\n\n' >> "$RUNNER_TEMP/notes.md"
+              cat "$RUNNER_TEMP/new-issue.md" >> "$RUNNER_TEMP/notes.md"
+            fi
           fi
       - name: Create the draft release, or update its notes
         env:
