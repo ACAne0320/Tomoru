@@ -176,7 +176,7 @@ func TestPauseAfter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.PauseAfterMinutes != 35 || !saved.KeepRunning || k.PauseAfter() != 0 {
+	if saved.PauseAfterMinutes != 25 || !saved.KeepRunning || k.PauseAfter() != 0 {
 		t.Fatalf("saved %v min, kept running %v; pauses after %v", saved.PauseAfterMinutes, saved.KeepRunning, k.PauseAfter())
 	}
 }

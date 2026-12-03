@@ -50,7 +50,7 @@ general rules; this records only what they leave out.
     cut to fit. GitHub fails on some 6 KB (2026-11), and sends someone not signed in to sign in with
     the address escaped again.
 12. `SessionController.watchIdle` (`session_controller.go`) stops translating, as the user's pause
-    does, once no new subtitle text came for `Core.PauseAfter` (`PauseAfterMinutes`, 30 by
+    does, once no new subtitle text came for `Core.PauseAfter` (`PauseAfterMinutes`, 20 by
     default, 1 to 120), so a session left on doesn't hold the models and the audio all night
     (#205). It counts subtitles, not voice: music or noise keeps the voice detector on without
     saying anything. It is on by default and a setting, like hiding the subtitles: a game played

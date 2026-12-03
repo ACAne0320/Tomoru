@@ -21,7 +21,7 @@
 9. `ImageService.selectImage`（`app/internal/core/image.go`）：选区打开时再按图片快捷键，会结束那个选区，并在它结束后重新选择，而不是忽略这次按键：选区可能卡在看不见的地方（#62）。
 10. `Core.Feedback` 和 `Core.IssueURL`（`app/internal/core/feedback.go`）说明应用自身的情况（版本、系统、引擎、语言、去掉凭据和查询参数的 API 地址、只说类型的代理），供用户电脑上的 AI 代理或 issue 表单使用。其中不含 API 密钥、字幕、录音或所听内容的名称。
 11. `maxIssueURL`（`feedback.go`）：issue 表单的地址最长 4000 字节，用户写的文字按此截断。GitHub 在约 6 KB 时出错（2026-11），并把未登录的人带去登录，地址又被转义一次。
-12. `SessionController.watchIdle`（`session_controller.go`）在 `Core.PauseAfter`（`PauseAfterMinutes`，默认 30，1 到 120）内没有新的字幕文字时停止翻译，与用户暂停一样，使忘了关的会话不会整夜占着模型和音频（#205）。它看的是字幕而不是人声：音乐或噪音会让人声检测一直亮着，却什么也没说出来。它默认打开，并且和隐藏字幕一样是设置项：玩半小时没有对白的游戏，就该等久一些或关掉它（`KeepRunning`）。翻译中修改立即生效，从最后一句字幕算起。
+12. `SessionController.watchIdle`（`session_controller.go`）在 `Core.PauseAfter`（`PauseAfterMinutes`，默认 20，1 到 120）内没有新的字幕文字时停止翻译，与用户暂停一样，使忘了关的会话不会整夜占着模型和音频（#205）。它看的是字幕而不是人声：音乐或噪音会让人声检测一直亮着，却什么也没说出来。它默认打开，并且和隐藏字幕一样是设置项：玩半小时没有对白的游戏，就该等久一些或关掉它（`KeepRunning`）。翻译中修改立即生效，从最后一句字幕算起。
 
 ## 影响与取舍
 

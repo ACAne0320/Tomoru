@@ -240,7 +240,7 @@ func Default(locale string) Prefs {
 	if tgt == "en" {
 		src = "ja"
 	}
-	p := Prefs{Src: src, Tgt: tgt, Shown: 2, AreaX: .5, AreaW: .62, Draft: true, AutoStart: true, PauseAfterMinutes: 30, Shortcut: DefaultShortcut, ImageShortcut: DefaultImageShortcut,
+	p := Prefs{Src: src, Tgt: tgt, Shown: 2, AreaX: .5, AreaW: .62, Draft: true, AutoStart: true, PauseAfterMinutes: 20, Shortcut: DefaultShortcut, ImageShortcut: DefaultImageShortcut,
 		ASR: SystemASR(), MT: "cloud"}
 	p.ResetStyle()
 	return p

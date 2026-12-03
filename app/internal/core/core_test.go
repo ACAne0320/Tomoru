@@ -273,7 +273,7 @@ func TestStopsWhenQuiet(t *testing.T) {
 
 func TestPauseAfter(t *testing.T) {
 	c, _ := newCore(t)
-	if c.PauseAfter() != 30*time.Minute {
+	if c.PauseAfter() != 20*time.Minute {
 		t.Errorf("default %v", c.PauseAfter())
 	}
 	c.UpdatePrefs(func(p *prefs.Prefs) { p.PauseAfterMinutes = 500 })
