@@ -131,6 +131,22 @@
   "@autoStartSubtitles": {
     "description": "autoStart, while the subtitles show the original only."
   },
+  "pauseAfterLabel": "Pause when subtitles stop",
+  "@pauseAfterLabel": {
+    "description": "A switch: translating pauses by itself when no new subtitles come for some minutes, so it isn't left on by mistake."
+  },
+  "pauseWait": "Minutes before pausing",
+  "@pauseWait": {
+    "description": "A setting under Pause when subtitles stop: how many minutes without new subtitles first."
+  },
+  "pauseWaitLess": "Pause sooner",
+  "@pauseWaitLess": {
+    "description": "Button: pause sooner, to the five minutes below."
+  },
+  "pauseWaitMore": "Pause later",
+  "@pauseWaitMore": {
+    "description": "Button: pause later, to the five minutes above."
+  },
   "hideFromCapture": "Hide subtitles from screen recording",
   "@hideFromCapture": {
     "description": "A setting's name."
@@ -578,6 +594,16 @@
   "noticePaused": "Paused",
   "@noticePaused": {
     "description": "Where the subtitles show, beside a pause mark: while paused from their toolbar, or for a few seconds after paused by the shortcut or the menus."
+  },
+  "noticeQuiet": "No subtitles for {minutes} min",
+  "@noticeQuiet": {
+    "description": "After noticePaused, for a few seconds after translating stopped by itself because nothing new was said for that long.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "30"
+      }
+    }
   },
   "noticeListening": "Listening",
   "@noticeListening": {

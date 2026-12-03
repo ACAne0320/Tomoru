@@ -11,6 +11,11 @@
   speakers apart, and Windows on Arm doesn't have it yet.
   ([#187](https://github.com/ACAne0320/Tomoru/issues/187) by @ShirazuNagisa,
   [#180](https://github.com/ACAne0320/Tomoru/pull/180) by @ShirazuNagisa)
+- Left on by mistake, translating pauses by itself after 20 minutes without subtitles and frees
+  the models it held; press the shortcut to start again. Change the minutes or turn it off in
+  Settings › Preferences.
+  ([#205](https://github.com/ACAne0320/Tomoru/issues/205) by @vanjune,
+  [#206](https://github.com/ACAne0320/Tomoru/pull/206))
 
 ### Fixed
 

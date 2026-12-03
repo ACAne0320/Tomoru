@@ -451,6 +451,66 @@ func (msgs Messages) AutoStartSubtitles() string {
 	return Catalog.Format(msgs.locale, "autoStartSubtitles", nil)
 }
 
+// PauseAfterLabel says "Pause when subtitles stop"
+// in the language the app shows.
+//
+// A switch: translating pauses by itself when no new subtitles come for
+// some minutes, so it isn't left on by mistake.
+func PauseAfterLabel() string { return In(i18n.Locale()).PauseAfterLabel() }
+
+// PauseAfterLabel says "Pause when subtitles stop"
+// in the language of msgs.
+//
+// A switch: translating pauses by itself when no new subtitles come for
+// some minutes, so it isn't left on by mistake.
+func (msgs Messages) PauseAfterLabel() string {
+	return Catalog.Format(msgs.locale, "pauseAfterLabel", nil)
+}
+
+// PauseWait says "Minutes before pausing"
+// in the language the app shows.
+//
+// A setting under Pause when subtitles stop: how many minutes without new
+// subtitles first.
+func PauseWait() string { return In(i18n.Locale()).PauseWait() }
+
+// PauseWait says "Minutes before pausing"
+// in the language of msgs.
+//
+// A setting under Pause when subtitles stop: how many minutes without new
+// subtitles first.
+func (msgs Messages) PauseWait() string {
+	return Catalog.Format(msgs.locale, "pauseWait", nil)
+}
+
+// PauseWaitLess says "Pause sooner"
+// in the language the app shows.
+//
+// Button: pause sooner, to the five minutes below.
+func PauseWaitLess() string { return In(i18n.Locale()).PauseWaitLess() }
+
+// PauseWaitLess says "Pause sooner"
+// in the language of msgs.
+//
+// Button: pause sooner, to the five minutes below.
+func (msgs Messages) PauseWaitLess() string {
+	return Catalog.Format(msgs.locale, "pauseWaitLess", nil)
+}
+
+// PauseWaitMore says "Pause later"
+// in the language the app shows.
+//
+// Button: pause later, to the five minutes above.
+func PauseWaitMore() string { return In(i18n.Locale()).PauseWaitMore() }
+
+// PauseWaitMore says "Pause later"
+// in the language of msgs.
+//
+// Button: pause later, to the five minutes above.
+func (msgs Messages) PauseWaitMore() string {
+	return Catalog.Format(msgs.locale, "pauseWaitMore", nil)
+}
+
 // HideFromCapture says "Hide subtitles from screen recording"
 // in the language the app shows.
 //
@@ -1983,6 +2043,22 @@ func NoticePaused() string { return In(i18n.Locale()).NoticePaused() }
 // toolbar, or for a few seconds after paused by the shortcut or the menus.
 func (msgs Messages) NoticePaused() string {
 	return Catalog.Format(msgs.locale, "noticePaused", nil)
+}
+
+// NoticeQuiet says "No subtitles for {minutes} min"
+// in the language the app shows.
+//
+// After noticePaused, for a few seconds after translating stopped by itself
+// because nothing new was said for that long.
+func NoticeQuiet(minutes int) string { return In(i18n.Locale()).NoticeQuiet(minutes) }
+
+// NoticeQuiet says "No subtitles for {minutes} min"
+// in the language of msgs.
+//
+// After noticePaused, for a few seconds after translating stopped by itself
+// because nothing new was said for that long.
+func (msgs Messages) NoticeQuiet(minutes int) string {
+	return Catalog.Format(msgs.locale, "noticeQuiet", map[string]any{"minutes": minutes})
 }
 
 // NoticeListening says "Listening"

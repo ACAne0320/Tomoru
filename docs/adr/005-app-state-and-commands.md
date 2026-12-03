@@ -49,11 +49,19 @@ general rules; this records only what they leave out.
 11. `maxIssueURL` (`feedback.go`): the issue form's address is at most 4000 bytes, the user's words
     cut to fit. GitHub fails on some 6 KB (2026-11), and sends someone not signed in to sign in with
     the address escaped again.
+12. `SessionController.watchIdle` (`session_controller.go`) stops translating, as the user's pause
+    does, once no new subtitle text came for `Core.PauseAfter` (`PauseAfterMinutes`, 20 by
+    default, 1 to 120), so a session left on doesn't hold the models and the audio all night
+    (#205). It counts subtitles, not voice: music or noise keeps the voice detector on without
+    saying anything. It is on by default and a setting, like hiding the subtitles: a game played
+    for half an hour without dialogue is a reason to wait longer or turn it off (`KeepRunning`).
+    Changing it while translating takes effect at once, counted from the last subtitle.
 
 ## Consequences
 
 Deleting the API in use stops the subtitles until the user picks another engine or undoes. Stopping
-frees memory at the cost of a reload of a few seconds on the next start. A report filed from the
+frees memory at the cost of a reload of a few seconds on the next start, and so does a long quiet
+stretch. A report filed from the
 app carries the setup but not what the user watched.
 
 ## Evidence
@@ -62,7 +70,7 @@ app carries the setup but not what the user watched.
   `TestStopFreesModels`.
 - `app/internal/prefs/prefs_test.go`: `TestLoad` (a deleted API stays chosen).
 - `app/internal/core/lifetime_test.go`: `TestCloudCredentialPreparationDoesNotBlockApplicationThread`.
-- `app/internal/core/core_test.go`: `TestClockRedrawsNothing`.
+- `app/internal/core/core_test.go`: `TestClockRedrawsNothing`, `TestStopsWhenQuiet`, `TestPauseAfter`.
 - `app/internal/core/history_retry_test.go`: `TestHistoryRetriesFailedWritesAcrossSessionRestart`.
 - `app/internal/core/image_test.go`: `TestSelectImageAgain`.
 - `app/internal/core/feedback_test.go`: `TestFeedbackSaysTheSetupWithoutSecrets`,

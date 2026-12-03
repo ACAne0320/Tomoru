@@ -134,7 +134,7 @@ func (s *Settings) styleShow(c *ui.Context, p *prefs.Prefs) {
 		kit.Segmented(c, (*int)(&p.Display), locales.DisplayBoth(), locales.DisplayTgt(), locales.DisplaySrc()).Label(locales.DisplayLabel())
 	})
 	kit.SettingRow(c, 1, locales.ShownLabel(), "", func() {
-		kit.Stepper(c, &p.Shown, 1, prefs.MaxShown, locales.ShownFewer(), locales.ShownMore())
+		kit.Stepper(c, &p.Shown, 1, prefs.MaxShown, 1, locales.ShownLabel(), locales.ShownFewer(), locales.ShownMore())
 	})
 	kit.SettingRowOff(c, 2, locales.OlderOpacity(), "", p.Shown == 1, func() {
 		kit.Control(c, func() {
@@ -150,7 +150,7 @@ func (s *Settings) styleShow(c *ui.Context, p *prefs.Prefs) {
 	i := 4
 	if !p.KeepShown {
 		kit.SettingRow(c, i, locales.HideWait(), "", func() {
-			kit.Stepper(c, &p.HideAfterSeconds, 2, 10, locales.HideWaitLess(), locales.HideWaitMore())
+			kit.Stepper(c, &p.HideAfterSeconds, 2, 10, 1, locales.HideWait(), locales.HideWaitLess(), locales.HideWaitMore())
 		})
 		i++
 	}
