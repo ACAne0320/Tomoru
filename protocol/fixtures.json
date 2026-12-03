@@ -133,6 +133,14 @@
       "type": "pointer",
       "x": -1280,
       "y": 900
+    },
+    {
+      "type": "speaker",
+      "t": 9.1,
+      "speaker": 2
+    },
+    {
+      "type": "ready"
     }
   ],
   "streams": [
@@ -185,6 +193,10 @@
     {
       "type": "decode",
       "id": "7",
+      "pcm": "AAD//wEA/38="
+    },
+    {
+      "type": "diarize",
       "pcm": "AAD//wEA/38="
     }
   ],

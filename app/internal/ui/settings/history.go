@@ -4,6 +4,7 @@ import (
 	"log"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -18,6 +19,7 @@ import (
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
+	"tomoru/internal/ui/subtitle"
 	"tomoru/locales"
 )
 
@@ -170,14 +172,14 @@ func (s *Settings) record(c *ui.Context, r history.Record) {
 		kit.Off(c, kit.Button(c, kit.Plain, kit.Small, assets.Download, locales.ExportRecord()), len(lines) == 0).Menu(func(m *ui.Menu) {
 			text := func() string {
 				date := i18n.FormatDate(i18n.Locale(), r.Head.Start, i18n.DateOptions{Date: i18n.MediumStyle})
-				return history.Text(s.recordScene(r)+" · "+date+" "+hours+from+" · "+recordLangs(r), r.Head, lines)
+				return history.Text(s.recordScene(r)+" · "+date+" "+hours+from+" · "+recordLangs(r), r.Head, lines, speakersOf(lines))
 			}
 			name := fileName(s.recordScene(r) + " " + r.Head.Start.Format("2006-01-02 15-04"))
 			if m.Item(locales.ExportText()).Chosen() {
 				s.export(name, mygo.FileFilter{Name: locales.ExportTextType(), Extensions: []string{"txt"}}, text())
 			}
 			if m.Item(locales.ExportSubtitles()).Chosen() {
-				s.export(name, mygo.FileFilter{Name: locales.ExportSubtitlesType(), Extensions: []string{"srt"}}, history.SRT(r.Head, lines))
+				s.export(name, mygo.FileFilter{Name: locales.ExportSubtitlesType(), Extensions: []string{"srt"}}, history.SRT(r.Head, lines, speakersOf(lines)))
 			}
 			m.Separator()
 			if m.Item(locales.CopyAll()).Chosen() {
@@ -194,16 +196,36 @@ func (s *Settings) record(c *ui.Context, r history.Record) {
 		}
 	})
 	ui.Column(c).Children(func() {
+		last := 0
+		many := speakersOf(lines) != nil
 		for i, l := range lines {
 			said := l.Start
 			if said.IsZero() {
 				said = l.KeptAt
 			}
+			turn := 0
+			if many && l.Speaker > 0 && l.Speaker != last {
+				turn, last = l.Speaker, l.Speaker
+			}
 			ui.Row(c.Key(i)).Gap(kit.Space(3)).AlignItems(ui.Start).Padding(kit.Space(3), 0).BorderWidth(1, 0, 0).BorderColor(p.LineSoft).Children(func() {
 				ui.Text(c, said.Format("15:04:05")).FontSize(kit.TextCaption).FontFeatures(kit.Tabular).TextColor(p.InkWarm).Width(56).Shrink(0)
-				ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() { line(c, l, terms, r.Head.Untranslated) })
+				ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() {
+					if turn > 0 {
+						speakerTag(c, turn)
+					}
+					line(c, l, terms, r.Head.Untranslated)
+				})
 			})
 		}
+	})
+}
+
+func speakerTag(c *ui.Context, n int) {
+	p := kit.Colors(c)
+	const d = 7
+	ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
+		ui.Box(c).Width(d).Height(d).Radius(d / 2).Background(subtitle.SpeakerColor(n))
+		ui.Text(c, locales.SpeakerName(strconv.Itoa(n))).FontSize(kit.TextCaption).TextColor(p.InkMuted)
 	})
 }
 
@@ -380,4 +402,21 @@ func (s *Settings) recordScene(r history.Record) string {
 		return r.Head.Name + " (" + locales.DeletedScene() + ")"
 	}
 	return locales.DeletedScene()
+}
+
+func speakerName(n int) string { return locales.SpeakerLine(strconv.Itoa(n)) }
+
+func speakersOf(lines []history.Entry) func(int) string {
+	first := 0
+	for _, e := range lines {
+		if e.Speaker == 0 {
+			continue
+		}
+		if first == 0 {
+			first = e.Speaker
+		} else if e.Speaker != first {
+			return speakerName
+		}
+	}
+	return nil
 }

@@ -139,7 +139,7 @@ func (s *HistoryService) drainRun(r *historyRun) bool {
 			if heard == p.head.Src {
 				heard = ""
 			}
-			if err := s.hist.Add(history.Entry{KeptAt: time.Now(), Start: l.Start, End: l.End, Src: l.Src, BeforeGlossary: l.BeforeGlossary, HeardLang: heard, InTargetLang: l.AsSaid, Tgt: tgt, Err: errText}); err != nil {
+			if err := s.hist.Add(history.Entry{KeptAt: time.Now(), Start: l.Start, End: l.End, Speaker: l.Speaker, Src: l.Src, BeforeGlossary: l.BeforeGlossary, HeardLang: heard, InTargetLang: l.AsSaid, Tgt: tgt, Err: errText}); err != nil {
 				s.History.Err = err
 				log.Println("history:", err)
 				return false

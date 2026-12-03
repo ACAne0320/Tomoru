@@ -6,7 +6,7 @@ This document describes the code boundaries as they are maintained. For setting 
 your work, see the [development guide](development.md); for the decisions behind the boundaries,
 see [ADR 001](adr/001-state-events-and-runtime-boundaries.md). The code carries no comments: the
 decisions behind each area are in [`adr/`](adr/), from [ADR 002](adr/002-live-session-and-segmenting.md)
-(the live session) to [ADR 013](adr/013-selection-translation.md) (selection translation).
+(the live session) to [ADR 014](adr/014-speaker-diarization.md) (speaker diarization).
 
 ## Directories
 
@@ -16,7 +16,7 @@ decisions behind each area are in [`adr/`](adr/), from [ADR 002](adr/002-live-se
 | `app/main.go` | The desktop entry point: finds the app's resources, makes the root context, injects what the platform provides |
 | `app/internal/core/` | The app's commands, the owners of each feature's state, and the coordinator |
 | `app/internal/live/` | One live session: recognition events, segmenting, the translation queue and each sentence's lifecycle |
-| `app/internal/asr/` | Recognition: the interface a session runs, the recognizers to choose (`Specs`) and their adapters: `asr/batch` runs decoders of stretches of speech (`asr/sensevoice`, `asr/llama`, `asr/openai`), `asr/qwencloud` and `asr/openai`'s `Realtime` stream to the cloud, `asr/apple` tells Apple's recognition in the engine when to finalize; see [recognition](recognition.md) |
+| `app/internal/asr/` | Recognition: the interface a session runs, the recognizers to choose (`Specs`) and their adapters: `asr/batch` runs decoders of stretches of speech (`asr/sensevoice`, `asr/llama`, `asr/openai`), `asr/qwencloud` and `asr/openai`'s `Realtime` stream to the cloud, `asr/apple` tells Apple's recognition in the engine when to finalize, `asr/diarize` tells voices apart and cuts speech where the voice changes ([ADR 014](adr/014-speaker-diarization.md)); see [recognition](recognition.md) |
 | `app/internal/provider/` | Making translators, shared by the desktop app and the benchmark |
 | `app/internal/engine/`, `resource/` | The child-process protocol, and finding resources in explicit roots; no desktop framework |
 | `app/internal/segment/`, `translate/` | The segmenting rules; the translator interface and its implementations |

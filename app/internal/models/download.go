@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -48,6 +49,7 @@ type Manager struct {
 	sampleInterval time.Duration
 	client         *http.Client
 	notices        chan struct{}
+	gpu            func() bool
 
 	ctx              context.Context
 	cancel           context.CancelFunc
@@ -76,10 +78,13 @@ type ManagerOption func(*Manager)
 
 func WithClient(c *http.Client) ManagerOption { return func(m *Manager) { m.client = c } }
 
+func WithGPU(gpu func() bool) ManagerOption { return func(m *Manager) { m.gpu = gpu } }
+
 func NewManagerContext(parent context.Context, dir string, mirrors MirrorOrder, onChange func(), opts ...ManagerOption) *Manager {
 	ctx, cancel := context.WithCancel(parent)
 	m := &Manager{dir: dir, mirrors: mirrors, minMirrorSpeed: 1 << 20, sampleInterval: 10 * time.Second, client: &http.Client{},
-		ctx: ctx, cancel: cancel, jobs: map[string]*job{}, errs: map[string]error{}, rename: os.Rename, notices: make(chan struct{}, 1)}
+		ctx: ctx, cancel: cancel, jobs: map[string]*job{}, errs: map[string]error{}, rename: os.Rename, notices: make(chan struct{}, 1),
+		gpu: func() bool { return false }}
 	for _, o := range opts {
 		o(m)
 	}
@@ -122,11 +127,36 @@ func waitAtMost(done <-chan struct{}, d time.Duration) {
 }
 
 func (m *Manager) Path(id string) string {
-	mod, _ := ByID(id)
+	mod, _ := m.model(id)
 	if len(mod.Files) == 0 {
 		return ""
 	}
 	return m.file(mod, mod.MainFile())
+}
+
+func (m *Manager) LibDir(id string) string {
+	mod, ok := m.model(id)
+	if !ok || mod.Archive == nil {
+		return ""
+	}
+	return libPath(m.Dir(), mod)
+}
+
+func (m *Manager) model(id string) (Model, bool) {
+	if id == DiarizerID {
+		return m.diarizer(), true
+	}
+	return ByID(id)
+}
+
+func (m *Manager) diarizer() Model { return Diarizer(m.gpu()) }
+
+func (m *Manager) catalogue() []Model {
+	all := slices.Clone(All)
+	if d := m.diarizer(); len(d.Files) > 0 {
+		all = append(all, d)
+	}
+	return all
 }
 
 func (m *Manager) ProjectorOf(path string) string {
@@ -148,6 +178,10 @@ func (m *Manager) file(mod Model, f File) string { return filePath(m.Dir(), mod,
 
 func filePath(dir string, mod Model, f File) string { return filepath.Join(dir, mod.Dir, f.Name) }
 
+const libDir = "lib"
+
+func libPath(dir string, mod Model) string { return filepath.Join(dir, mod.Dir, libDir) }
+
 func have(dir string, mod Model) (done int64, all bool) {
 	all = true
 	for _, f := range mod.Files {
@@ -160,11 +194,23 @@ func have(dir string, mod Model) (done int64, all bool) {
 			done += fi.Size()
 		}
 	}
+	if a := mod.Archive; a != nil {
+		if fi, err := os.Stat(libPath(dir, mod)); err == nil && fi.IsDir() {
+			done += a.Size
+			return done, all
+		}
+		all = false
+		if fi, err := os.Stat(filepath.Join(dir, mod.Dir, a.Name)); err == nil && fi.Size() == a.Size {
+			done += a.Size
+		} else if fi, err := os.Stat(filepath.Join(dir, mod.Dir, a.Name) + ".part"); err == nil && fi.Size() <= a.Size {
+			done += fi.Size()
+		}
+	}
 	return done, all
 }
 
 func (m *Manager) Status(id string) Status {
-	mod, ok := ByID(id)
+	mod, ok := m.model(id)
 	if !ok {
 		return Status{Err: fmt.Errorf("models: no %s", id)}
 	}
@@ -192,7 +238,7 @@ func onDisk(dir string, mod Model) Status {
 }
 
 func (m *Manager) Download(id string) {
-	mod, ok := ByID(id)
+	mod, ok := m.model(id)
 	if !ok || mod.Legacy {
 		return
 	}
@@ -246,16 +292,17 @@ func (m *Manager) Delete(id string) error {
 	m.mu.Lock()
 	delete(m.errs, id)
 	m.mu.Unlock()
-	mod, _ := ByID(id)
+	mod, _ := m.model(id)
+	if mod.Dir != "" {
+		m.changed()
+		return os.RemoveAll(filepath.Join(dir, mod.Dir))
+	}
 	var err error
 	for _, f := range mod.Files {
 		if e := os.Remove(filePath(dir, mod, f)); e != nil && !os.IsNotExist(e) && err == nil {
 			err = e
 		}
 		os.Remove(filePath(dir, mod, f) + ".part")
-	}
-	if mod.Dir != "" {
-		os.Remove(filepath.Join(dir, mod.Dir))
 	}
 	m.changed()
 	return err
@@ -290,7 +337,54 @@ func (m *Manager) download(ctx context.Context, mod Model, j *job) error {
 		}
 		before += f.Size
 	}
+	if a := mod.Archive; a != nil {
+		return m.downloadArchive(ctx, mod, *a, j, before)
+	}
 	return nil
+}
+
+func (m *Manager) downloadArchive(ctx context.Context, mod Model, a Archive, j *job, before int64) error {
+	lib := libPath(m.Dir(), mod)
+	if fi, err := os.Stat(lib); err == nil && fi.IsDir() {
+		return nil
+	}
+	path := filepath.Join(m.Dir(), mod.Dir, a.Name)
+	kept := false
+	if _, err := os.Stat(path); err == nil {
+		m.set(func() { j.state = Verifying })
+		if kept, err = checksum(ctx, path, a.SHA256); err != nil {
+			return err
+		}
+	}
+	if !kept {
+		if err := m.fetchArchive(ctx, a, path, j, before); err != nil {
+			return err
+		}
+	}
+	if err := unpack(ctx, path, lib); err != nil {
+		return err
+	}
+	m.set(func() { j.state = Downloading })
+	return nil
+}
+
+func (m *Manager) fetchArchive(ctx context.Context, a Archive, path string, j *job, before int64) error {
+	os.Remove(path)
+	part := path + ".part"
+	m.set(func() { j.state = Downloading })
+	if err := m.fetchTo(ctx, ArchiveURLs(a, m.mirrors), a.Size, part, j, before); err != nil {
+		return err
+	}
+	m.set(func() { j.state = Verifying })
+	ok, err := checksum(ctx, part, a.SHA256)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		os.Remove(part)
+		return ErrChecksum
+	}
+	return os.Rename(part, path)
 }
 
 func (m *Manager) downloadFile(ctx context.Context, mod Model, file File, j *job, before int64) error {
@@ -319,6 +413,10 @@ func (m *Manager) downloadFile(ctx context.Context, mod Model, file File, j *job
 }
 
 func (m *Manager) fetchFile(ctx context.Context, mod Model, file File, part string, j *job, before int64) error {
+	return m.fetchTo(ctx, mod.URLs(file, m.mirrors), file.Size, part, j, before)
+}
+
+func (m *Manager) fetchTo(ctx context.Context, urls []string, size int64, part string, j *job, before int64) error {
 	f, err := os.OpenFile(part, os.O_CREATE|os.O_RDWR, 0o644)
 	if err != nil {
 		return err
@@ -328,17 +426,16 @@ func (m *Manager) fetchFile(ctx context.Context, mod Model, file File, part stri
 	if err != nil {
 		return err
 	}
-	if have > file.Size {
+	if have > size {
 		have = 0
 	}
 	var last error
-	urls := mod.URLs(file, m.mirrors)
 	for i, url := range urls {
 		slow := m.minMirrorSpeed
 		if i == len(urls)-1 {
 			slow = 0
 		}
-		if have, last = m.fetch(ctx, url, f, have, file.Size, j, before, slow); last == nil || ctx.Err() != nil {
+		if have, last = m.fetch(ctx, url, f, have, size, j, before, slow); last == nil || ctx.Err() != nil {
 			break
 		}
 	}

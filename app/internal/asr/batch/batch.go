@@ -47,6 +47,11 @@ type Decoder interface {
 	Err() error
 }
 
+type Turns interface {
+	Observe(pcm []byte, at int64)
+	Poll() (cut int64, speaker int, switched bool)
+}
+
 type Caps struct {
 	Volatile         float64
 	Gap              float64
@@ -87,6 +92,10 @@ type Runner struct {
 	decoded       int64
 	last          []Piece
 	agreed        []Piece
+
+	turns Turns
+	spk   int
+	floor int64
 }
 
 type Detection int
@@ -109,6 +118,8 @@ func Start(dec Decoder, caps Caps, on func(engine.Event)) *Runner {
 	go r.loop()
 	return r
 }
+
+func (r *Runner) Turns(t Turns) { r.turns = t }
 
 func (r *Runner) Audio(ev engine.Event) error {
 	b, err := base64.StdEncoding.DecodeString(ev.PCM)
@@ -187,6 +198,9 @@ func (r *Runner) loop() {
 		err = nil
 	}
 	r.err = err
+	if t, ok := r.turns.(interface{ Stop() }); ok {
+		t.Stop()
+	}
 }
 
 func (r *Runner) run() error {
@@ -228,6 +242,9 @@ func (r *Runner) take(x input) error {
 	}
 	r.audio = append(r.audio, x.pcm...)
 	r.total += int64(len(x.pcm) / 2)
+	if r.turns != nil {
+		r.turns.Observe(x.pcm, r.total-int64(len(x.pcm)/2))
+	}
 	for r.total-r.stepped >= window {
 		r.stepped += window
 		if err := r.step(); err != nil {
@@ -273,7 +290,39 @@ func (r *Runner) speaking() bool {
 	}
 }
 
+func (r *Runner) turn() error {
+	if r.turns == nil {
+		return nil
+	}
+	cut, spk, ok := r.turns.Poll()
+	if !ok {
+		return nil
+	}
+	if !r.open {
+		r.floor, r.spk = cut, spk
+		return nil
+	}
+	cut = min(cut, r.stepped)
+	if cut <= r.start {
+		r.spk = spk
+		return nil
+	}
+	pieces, err := r.decode(context.Background(), r.start, cut)
+	if err != nil {
+		return err
+	}
+	r.send(result(true, r.start, cut, pieces, r.spk))
+	r.cut(cut)
+	r.start, r.decoded, r.floor = cut, cut, 0
+	r.last, r.agreed, r.sentenceEnded = nil, nil, false
+	r.spk = spk
+	return nil
+}
+
 func (r *Runner) step() error {
+	if err := r.turn(); err != nil {
+		return err
+	}
 	speaking := r.speaking()
 	switch {
 	case speaking && !r.open:
@@ -282,7 +331,8 @@ func (r *Runner) step() error {
 			on = r.stepped
 		}
 		r.open, r.sentenceEnded = true, false
-		r.start = max(r.base, on-int64(preroll*rate))
+		r.start = max(r.base, r.floor, on-int64(preroll*rate))
+		r.floor = 0
 		r.decoded = r.stepped
 		r.last, r.agreed = nil, nil
 		r.send(engine.Event{Type: engine.EventVoice, On: true, T: sec(on)})
@@ -310,7 +360,7 @@ func (r *Runner) step() error {
 			}
 			r.sentenceEnded = true
 		}
-		if ev := result(false, r.start, r.stepped, agreed); ev.Type != "" {
+		if ev := result(false, r.start, r.stepped, agreed, r.spk); ev.Type != "" {
 			r.send(ev)
 		}
 	case !speaking && r.open:
@@ -345,7 +395,7 @@ func (r *Runner) final(ctx context.Context, end int64) error {
 	if r.caps.TrailingFullStop {
 		pieces = unstopped(pieces)
 	}
-	r.send(result(true, r.start, end, pieces))
+	r.send(result(true, r.start, end, pieces, r.spk))
 	r.cut(end)
 	r.last, r.agreed = nil, nil
 	return nil
@@ -362,7 +412,7 @@ func (r *Runner) long() error {
 		end = r.start + int64(pieces[n-1].At*rate)
 		pieces = pieces[:n-1]
 	}
-	r.send(result(true, r.start, end, pieces))
+	r.send(result(true, r.start, end, pieces, r.spk))
 	r.cut(end)
 	r.start, r.decoded = end, r.stepped
 	r.last, r.agreed = nil, nil
@@ -371,7 +421,7 @@ func (r *Runner) long() error {
 
 func (r *Runner) early(agreed []Piece, n int) {
 	end := r.start + int64((agreed[n-1].At+agreed[n].At)/2*rate)
-	r.send(result(true, r.start, end, agreed[:n]))
+	r.send(result(true, r.start, end, agreed[:n], r.spk))
 	r.cut(end)
 	r.start = end
 	r.last, r.agreed = nil, nil
@@ -479,7 +529,7 @@ func letters(s string) int {
 
 func (r *Runner) send(ev engine.Event) { r.on(ev) }
 
-func result(final bool, from, to int64, pieces []Piece) engine.Event {
+func result(final bool, from, to int64, pieces []Piece, spk int) engine.Event {
 	t0, t1 := float64(from)/rate, float64(to)/rate
 	var tokens []engine.Token
 	if final {
@@ -500,7 +550,7 @@ func result(final bool, from, to int64, pieces []Piece) engine.Event {
 		}
 		tokens = []engine.Token{}
 	}
-	ev := engine.Event{Type: engine.EventResult, Final: final, Start: Round(t0), End: Round(t1), Tokens: tokens}
+	ev := engine.Event{Type: engine.EventResult, Final: final, Start: Round(t0), End: Round(t1), Tokens: tokens, Speaker: spk}
 	for _, p := range pieces {
 		if p.Lang != "" {
 			ev.Lang = p.Lang

@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"log"
 	"strings"
@@ -19,6 +20,7 @@ import (
 
 type Line struct {
 	ID             int
+	Speaker        int
 	Src            string
 	BeforeGlossary string
 	Lang           string
@@ -62,6 +64,7 @@ type State struct {
 	PendingLang string
 	Draft       string
 	Voice       bool
+	ManyVoices  bool
 	Slow        bool
 	Err         error
 	Stats       Stats
@@ -80,6 +83,7 @@ type Config struct {
 	LineMetadata            func() any
 	Engine                  string
 	Recognize               asr.Factory
+	Speakers                func() Speakers
 	CommitVolatileSentences bool
 	FinalsEndUtterances     bool
 	Finalizer               func(engine.Event) (through float64, ok bool)
@@ -93,6 +97,12 @@ type Config struct {
 	About                   func() string
 }
 
+type Speakers interface {
+	Observe(pcm []byte, at int64)
+	SpeakerIn(from, to int64) int
+	Stop()
+}
+
 type stopper interface {
 	Stop()
 	Done() <-chan struct{}
@@ -101,6 +111,7 @@ type stopper interface {
 
 type Session struct {
 	cfg      Config
+	speakers Speakers
 	onChange func(State)
 	seg      *segment.Segmenter
 	proc     finalizer
@@ -129,8 +140,9 @@ type Session struct {
 	errMu   sync.Mutex
 	lastErr string
 
-	voiceAt float64
-	voiceOn bool
+	voiceAt    float64
+	voiceOn    bool
+	firstVoice int
 
 	clockT              float64
 	clockAt             time.Time
@@ -213,8 +225,9 @@ func (s *Session) waitEndLocked(seq int) {
 
 type queued struct {
 	Line
-	seq int
-	at  time.Time
+	seq      int
+	at       time.Time
+	dialogue bool
 }
 
 func (s *Session) wall(t float64) time.Time {
@@ -264,6 +277,11 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 			switch ev.Type {
 			case engine.EventAudio:
 				rec.Audio(ev)
+				if s.speakers != nil {
+					if pcm, err := base64.StdEncoding.DecodeString(ev.PCM); err == nil {
+						s.speakers.Observe(pcm, int64(ev.T*16000))
+					}
+				}
 			case engine.EventVoice:
 				if v, ok := rec.(asr.VoiceHearer); ok {
 					v.Voice(ev)
@@ -295,6 +313,18 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 	return s, nil
 }
 
+func volatileParts(ev engine.Event) []segment.Token {
+	parts := make([]segment.Token, len(ev.Tokens))
+	at := ev.Start
+	for i, t := range ev.Tokens {
+		if t.Start != nil {
+			at = *t.Start
+		}
+		parts[i] = segment.Token{Text: t.Text, Start: at}
+	}
+	return parts
+}
+
 func newStartingSession(cfg Config, onChange func(State)) *Session {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
@@ -317,6 +347,9 @@ func newStartingSession(cfg Config, onChange func(State)) *Session {
 		parent = context.Background()
 	}
 	s.ctx, s.cancel = context.WithCancel(parent)
+	if cfg.Speakers != nil {
+		s.speakers = cfg.Speakers()
+	}
 	s.ctx = translate.WithUsage(s.ctx, func(u translate.Usage) {
 		s.update(func(st *State) {
 			st.Stats.InTokens, st.Stats.OutTokens = st.Stats.InTokens+u.In, st.Stats.OutTokens+u.Out
@@ -416,7 +449,7 @@ func (s *Session) handle(ev engine.Event) {
 			var toks []segment.Token
 			for _, t := range ev.Tokens {
 				if t.Start != nil && t.End != nil {
-					toks = append(toks, segment.Token{Text: t.Text, Start: *t.Start, End: *t.End})
+					toks = append(toks, segment.Token{Text: t.Text, Start: *t.Start, End: *t.End, Speaker: ev.Speaker})
 				}
 			}
 			if n := len(toks); n > 0 {
@@ -426,7 +459,7 @@ func (s *Session) handle(ev engine.Event) {
 			}
 			acts = s.seg.Final(toks)
 		} else {
-			acts = s.seg.Volatile(ev.Text(), ev.Start, ev.End)
+			acts = s.seg.Volatile(volatileParts(ev), ev.End, ev.Speaker)
 		}
 	default:
 		return
@@ -445,7 +478,11 @@ func (s *Session) handle(ev engine.Event) {
 		if a.Commit.Final {
 			l = s.spoken(s.heardFinal)
 		}
-		q := queued{Line: Line{Src: a.Commit.Text, Lang: l}, seq: a.Commit.Seq, at: now}
+		spk := a.Commit.Speaker
+		if spk == 0 && s.speakers != nil {
+			spk = s.speakers.SpeakerIn(int64(a.Commit.Start*16000), int64(a.Commit.End*16000))
+		}
+		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: spk}, seq: a.Commit.Seq, at: now}
 		if src, _ := s.terms(q.Src); src != q.Src {
 			q.Src, q.BeforeGlossary = src, q.Src
 		}
@@ -479,6 +516,14 @@ func (s *Session) handle(ev engine.Event) {
 			if s.cfg.LineMetadata != nil {
 				metadata = s.cfg.LineMetadata()
 			}
+			switch {
+			case q.Speaker == 0:
+			case s.firstVoice == 0:
+				s.firstVoice = q.Speaker
+			case q.Speaker != s.firstVoice:
+				st.ManyVoices = true
+			}
+			q.dialogue = st.ManyVoices
 			s.active[q.ID] = activeLine{Line: q.Line, metadata: metadata}
 			s.emitLineLocked(LineCommitted, q.Line, metadata)
 			if s.cfg.Translator == nil || q.Lang == s.cfg.Tgt {
@@ -584,7 +629,7 @@ func (s *Session) maybeDraftLocked(st *State) {
 	if !s.draft.due(n, draftStep(st.PendingLang), time.Now()) {
 		return
 	}
-	text, src := st.Pending, st.PendingLang
+	text, src, dialogue := st.Pending, st.PendingLang, st.ManyVoices
 	if lang.Spaced(src) {
 		if i := strings.LastIndexByte(text, ' '); i > 0 && !strings.HasSuffix(text, " ") {
 			text = text[:i]
@@ -595,7 +640,7 @@ func (s *Session) maybeDraftLocked(st *State) {
 	gen := s.draft.start(n, time.Now(), cancel)
 	s.spawnLocked(func() {
 		defer cancel()
-		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about()}, nil)
+		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Dialogue: dialogue}, nil)
 		s.update(func(st *State) {
 			if !s.draft.finish(gen) {
 				return
@@ -620,7 +665,7 @@ func (s *Session) translateLoop() {
 			}
 			s.update(func(st *State) { st.Stats.Latency.Queue.Add(time.Since(l.at)) })
 			_, terms := s.terms(l.Src)
-			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about()}
+			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Dialogue: l.dialogue}
 			shown := false
 			first := func(st *State) {
 				if shown {

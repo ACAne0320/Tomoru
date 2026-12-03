@@ -56,12 +56,12 @@ func TestLive(t *testing.T) {
 				var toks []Token
 				for _, tok := range ev.Tokens {
 					if tok.Start != nil {
-						toks = append(toks, Token{tok.Text, *tok.Start, *tok.End})
+						toks = append(toks, Token{Text: tok.Text, Start: *tok.Start, End: *tok.End})
 					}
 				}
 				act(s.Final(toks))
 			} else {
-				act(s.Volatile(ev.Text(), ev.Start, ev.End))
+				act(s.Volatile(vol(ev.Text(), ev.Start), ev.End, 0))
 			}
 		}
 	})

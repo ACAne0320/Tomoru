@@ -8286,3 +8286,117 @@ func UnitPictures(n int) string { return In(i18n.Locale()).UnitPictures(n) }
 func (msgs Messages) UnitPictures(n int) string {
 	return Catalog.Format(msgs.locale, "unitPictures", map[string]any{"n": n})
 }
+
+// Speakers says "Tell speakers apart"
+// in the language the app shows.
+//
+// The setting that numbers the voices in the subtitles.
+func Speakers() string { return In(i18n.Locale()).Speakers() }
+
+// Speakers says "Tell speakers apart"
+// in the language of msgs.
+//
+// The setting that numbers the voices in the subtitles.
+func (msgs Messages) Speakers() string {
+	return Catalog.Format(msgs.locale, "speakers", nil)
+}
+
+// SpeakersDesc says "Numbers each voice and translates each person's lines separately"
+// in the language the app shows.
+//
+// What telling speakers apart does, under the setting.
+func SpeakersDesc() string { return In(i18n.Locale()).SpeakersDesc() }
+
+// SpeakersDesc says "Numbers each voice and translates each person's lines separately"
+// in the language of msgs.
+//
+// What telling speakers apart does, under the setting.
+func (msgs Messages) SpeakersDesc() string {
+	return Catalog.Format(msgs.locale, "speakersDesc", nil)
+}
+
+// SpeakersNeedModel says "Needs a {size} on-device model"
+// in the language the app shows.
+//
+// Shown before the speaker model is downloaded.
+func SpeakersNeedModel(size string) string { return In(i18n.Locale()).SpeakersNeedModel(size) }
+
+// SpeakersNeedModel says "Needs a {size} on-device model"
+// in the language of msgs.
+//
+// Shown before the speaker model is downloaded.
+func (msgs Messages) SpeakersNeedModel(size string) string {
+	return Catalog.Format(msgs.locale, "speakersNeedModel", map[string]any{"size": size})
+}
+
+// SpeakersNoGPU says "No usable GPU. Uses about 2 extra CPU cores."
+// in the language the app shows.
+//
+// Shown when the diarization runtime has no usable GPU.
+func SpeakersNoGPU() string { return In(i18n.Locale()).SpeakersNoGPU() }
+
+// SpeakersNoGPU says "No usable GPU. Uses about 2 extra CPU cores."
+// in the language of msgs.
+//
+// Shown when the diarization runtime has no usable GPU.
+func (msgs Messages) SpeakersNoGPU() string {
+	return Catalog.Format(msgs.locale, "speakersNoGPU", nil)
+}
+
+// SpeakersApple says "Apple Speech doesn't pass audio to Tomoru. Choose another speech engine to use this."
+// in the language the app shows.
+//
+// Why speaker names are unavailable with Apple's recognition.
+func SpeakersApple() string { return In(i18n.Locale()).SpeakersApple() }
+
+// SpeakersApple says "Apple Speech doesn't pass audio to Tomoru. Choose another speech engine to use this."
+// in the language of msgs.
+//
+// Why speaker names are unavailable with Apple's recognition.
+func (msgs Messages) SpeakersApple() string {
+	return Catalog.Format(msgs.locale, "speakersApple", nil)
+}
+
+// SpeakersFailed says "Couldn't tell speakers apart: {reason}"
+// in the language the app shows.
+//
+// Under the speakers setting when the diarizer could not start or stopped
+// during a session.
+func SpeakersFailed(reason string) string { return In(i18n.Locale()).SpeakersFailed(reason) }
+
+// SpeakersFailed says "Couldn't tell speakers apart: {reason}"
+// in the language of msgs.
+//
+// Under the speakers setting when the diarizer could not start or stopped
+// during a session.
+func (msgs Messages) SpeakersFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "speakersFailed", map[string]any{"reason": reason})
+}
+
+// SpeakerName says "Speaker {n}"
+// in the language the app shows.
+//
+// A speaker label before a subtitle line.
+func SpeakerName(n string) string { return In(i18n.Locale()).SpeakerName(n) }
+
+// SpeakerName says "Speaker {n}"
+// in the language of msgs.
+//
+// A speaker label before a subtitle line.
+func (msgs Messages) SpeakerName(n string) string {
+	return Catalog.Format(msgs.locale, "speakerName", map[string]any{"n": n})
+}
+
+// SpeakerLine says "Speaker {n}: "
+// in the language the app shows.
+//
+// A speaker prefix on a recorded or exported line.
+func SpeakerLine(n string) string { return In(i18n.Locale()).SpeakerLine(n) }
+
+// SpeakerLine says "Speaker {n}: "
+// in the language of msgs.
+//
+// A speaker prefix on a recorded or exported line.
+func (msgs Messages) SpeakerLine(n string) string {
+	return Catalog.Format(msgs.locale, "speakerLine", map[string]any{"n": n})
+}

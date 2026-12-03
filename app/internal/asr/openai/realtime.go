@@ -590,18 +590,20 @@ func (r *Realtime) volatile() {
 	if len(r.turns) == 0 {
 		return
 	}
-	var b strings.Builder
+	var parts []engine.Token
 	for _, t := range r.turns {
 		if !t.committed.IsZero() && t.final == nil && t.text.Len() == 0 {
 			break
 		}
-		b.WriteString(spaced(t.text.String()))
+		if text := spaced(t.text.String()); text != "" {
+			start := t.start.sec()
+			parts = append(parts, engine.Token{Text: text, Start: &start})
+		}
 	}
-	text := spaced(b.String())
-	if text == "" {
+	if len(parts) == 0 {
 		return
 	}
-	r.on(engine.Event{Type: engine.EventResult, Start: r.turns[0].start.sec(), End: r.total.sec(), Tokens: []engine.Token{{Text: text}}})
+	r.on(engine.Event{Type: engine.EventResult, Start: r.turns[0].start.sec(), End: r.total.sec(), Tokens: parts})
 }
 
 func (r *Realtime) finish() error {

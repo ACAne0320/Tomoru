@@ -555,5 +555,13 @@
   "latSelection": "선택 텍스트 번역 완료",
   "statsPictures": "이미지",
   "statsSelections": "선택 텍스트",
-  "unitPictures": "{n, plural, other {장}}"
+  "unitPictures": "{n, plural, other {장}}",
+  "speakers": "화자 구분",
+  "speakersDesc": "목소리마다 번호를 붙이고 따로 끊어 번역해요",
+  "speakersNeedModel": "기기 내 모델을 내려받아야 해요 ({size})",
+  "speakersNoGPU": "쓸 수 있는 GPU가 없어 CPU 코어를 2개 정도 더 써요",
+  "speakersApple": "Apple 음성 인식은 소리를 Tomoru로 보내지 않아요. 다른 음성 인식을 고르면 쓸 수 있어요",
+  "speakersFailed": "화자를 구분하지 못했어요: {reason}",
+  "speakerName": "화자 {n}",
+  "speakerLine": "화자 {n}: "
 }

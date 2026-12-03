@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### New
+
+- Tell speakers apart: when two people take turns, say a podcast or a two-person stream, each
+  one's lines are cut where the voice changes and translated on their own, and the subtitles and
+  History show a numbered dot for who said each line. Turn it on under Speech recognition; it
+  downloads a model of about 110 MB first. Apple Speech passes no audio to Tomoru, so it can't tell
+  speakers apart, and Windows on Arm doesn't have it yet.
+  ([#187](https://github.com/ACAne0320/Tomoru/issues/187) by @ShirazuNagisa,
+  [#180](https://github.com/ACAne0320/Tomoru/pull/180) by @ShirazuNagisa)
+
 ### Fixed
 
 - On KDE Plasma, the tray remembers whether it shows Tomoru's icon. Set it once more after

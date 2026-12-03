@@ -29,16 +29,18 @@ func TestGallery(t *testing.T) {
 	if err := sampleLedger(now).Save(stats); err != nil {
 		t.Fatal(err)
 	}
+	st := map[string]models.Status{
+		"sensevoice-small": {State: models.Ready},
+		"local-2b":         {State: models.Ready},
+		"local-9b":         {State: models.Downloading, Done: 2 << 30, Total: 6 << 30},
+		models.DiarizerID:  {State: models.Missing, Total: 109 << 20},
+	}
 	k := coretest.NewWith(func(d *core.Deps) {
 		d.HistoryDir = t.TempDir()
 		d.GPU, d.Memory = func() (uint64, bool) { return 8 << 30, true }, func() (uint64, bool) { return 16 << 30, true }
 		d.StatsPath = stats
 		d.Version, d.OS = "0.1.4", "macOS 26.6.2"
-		d.Models = &coretest.Models{St: map[string]models.Status{
-			"sensevoice-small": {State: models.Ready},
-			"local-2b":         {State: models.Ready},
-			"local-9b":         {State: models.Downloading, Done: 2 << 30, Total: 6 << 30},
-		}}
+		d.Models = &coretest.Models{St: st}
 	})
 	ff7 := k.AddScene("最终幻想7 重制版")
 	k.UpdateScene(ff7, func(sc *scene.Scene) {
@@ -64,10 +66,10 @@ func TestGallery(t *testing.T) {
 	}}
 	k.History = records
 	lines := []history.Entry{
-		{KeptAt: start.Add(12 * time.Second), Src: "皆さん、こんばんは。", Tgt: "大家晚上好。"},
-		{KeptAt: start.Add(62 * time.Second), Src: "まずはクラウドの新しい武器を見ていきましょう。", BeforeGlossary: "まずは黒ウドの新しい武器を見ていきましょう。", Tgt: "先来看看克劳德的新武器吧。"},
-		{KeptAt: start.Add(135 * time.Second), Src: "じゃあミッドガルに向かいます。", BeforeGlossary: "じゃあミッドガールに向かいます。", Tgt: "那我们出发去米德加。"},
-		{KeptAt: start.Add(151 * time.Second), Src: "コメントありがとうございます！", Tgt: "谢谢大家的留言！"},
+		{KeptAt: start.Add(12 * time.Second), Speaker: 1, Src: "皆さん、こんばんは。", Tgt: "大家晚上好。"},
+		{KeptAt: start.Add(62 * time.Second), Speaker: 1, Src: "まずはクラウドの新しい武器を見ていきましょう。", BeforeGlossary: "まずは黒ウドの新しい武器を見ていきましょう。", Tgt: "先来看看克劳德的新武器吧。"},
+		{KeptAt: start.Add(135 * time.Second), Speaker: 2, Src: "じゃあミッドガルに向かいます。", BeforeGlossary: "じゃあミッドガールに向かいます。", Tgt: "那我们出发去米德加。"},
+		{KeptAt: start.Add(151 * time.Second), Speaker: 1, Src: "コメントありがとうございます！", Tgt: "谢谢大家的留言！"},
 	}
 	s := New(k, &coretest.Nav{})
 	tt := ui.NewTester(s.View, Width, Height)
@@ -94,7 +96,24 @@ func TestGallery(t *testing.T) {
 			s.shown[core.ASR], s.shown[core.MT] = core.QwenCloud, "cloud"
 			k.SetImageEngine("cloud")
 		}},
-		{"engines-service", 1900, func() { s.shown[core.MT] = core.HyMTCloud }},
+		{"engines-speakers", 1900, func() {
+			st[models.DiarizerID] = models.Status{State: models.Ready, Total: 109 << 20}
+			k.Use(core.ASR, "sensevoice-small")
+			k.SetSpeakers(true)
+		}},
+		{"engines-speakers-download", 1900, func() {
+			st[models.DiarizerID] = models.Status{State: models.Downloading, Done: 34 << 20, Total: 109 << 20}
+			k.Prefs.Speakers = false
+		}},
+		{"engines-speakers-failed", 1900, func() {
+			st[models.DiarizerID] = models.Status{State: models.Missing, Total: 109 << 20, Err: models.ErrChecksum}
+		}},
+		{"engines-speakers-apple", 1900, func() {
+			st[models.DiarizerID] = models.Status{State: models.Missing, Total: 109 << 20}
+			k.Prefs.ASR = "apple"
+			s.shown[core.ASR] = "apple"
+		}},
+		{"engines-service", 1900, func() { k.Prefs.ASR, s.shown[core.MT] = "qwen3-asr-1.7b", core.HyMTCloud }},
 		{"engines-service-set", 1900, func() { k.SaveAPI(prefs.Service{ID: core.HyMTCloud}, "sk"); *s.serviceEdit(core.MT) = serviceEdit{} }},
 		{"engines-api", 1900, func() {
 			id := k.SaveEndpoint(prefs.Endpoint{Name: "Qwen-VL", URL: "https://dashscope.aliyuncs.com/compatible-mode", Model: "qwen-vl-max"}, "sk")

@@ -2770,5 +2770,61 @@
   "unitPictures": "{n, plural, one {picture} other {pictures}}",
   "@unitPictures": {
     "description": "Statistics, Pictures: the unit after the number of pictures translated; n is that number."
+  },
+  "speakers": "Tell speakers apart",
+  "speakersDesc": "Numbers each voice and translates each person's lines separately",
+  "speakersNeedModel": "Needs a {size} on-device model",
+  "speakersNoGPU": "No usable GPU. Uses about 2 extra CPU cores.",
+  "speakersApple": "Apple Speech doesn't pass audio to Tomoru. Choose another speech engine to use this.",
+  "speakersFailed": "Couldn't tell speakers apart: {reason}",
+  "speakerName": "Speaker {n}",
+  "speakerLine": "Speaker {n}: ",
+  "@speakers": {
+    "description": "The setting that numbers the voices in the subtitles."
+  },
+  "@speakersDesc": {
+    "description": "What telling speakers apart does, under the setting."
+  },
+  "@speakersNeedModel": {
+    "description": "Shown before the speaker model is downloaded.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "109 MB"
+      }
+    }
+  },
+  "@speakersNoGPU": {
+    "description": "Shown when the diarization runtime has no usable GPU."
+  },
+  "@speakersApple": {
+    "description": "Why speaker names are unavailable with Apple's recognition."
+  },
+  "@speakersFailed": {
+    "description": "Under the speakers setting when the diarizer could not start or stopped during a session.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "the runtime did not start"
+      }
+    }
+  },
+  "@speakerName": {
+    "description": "A speaker label before a subtitle line.",
+    "placeholders": {
+      "n": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "@speakerLine": {
+    "description": "A speaker prefix on a recorded or exported line.",
+    "placeholders": {
+      "n": {
+        "type": "String",
+        "example": "2"
+      }
+    }
   }
 }

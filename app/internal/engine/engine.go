@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -34,6 +35,8 @@ const (
 	EventArea      EventType = "area"
 	EventLocale    EventType = "locale"
 	EventDecoded   EventType = "decoded"
+	EventSpeaker   EventType = "speaker"
+	EventReady     EventType = "ready"
 	EventSelection EventType = "selection"
 	EventDismiss   EventType = "dismiss"
 	EventPointer   EventType = "pointer"
@@ -69,6 +72,8 @@ type Event struct {
 	End    float64 `json:"end,omitempty"`
 	Tokens []Token `json:"tokens,omitempty"`
 	Lang   string  `json:"lang,omitempty"`
+
+	Speaker int `json:"speaker,omitempty"`
 
 	T float64 `json:"t,omitempty"`
 
@@ -170,6 +175,10 @@ func WatchPointer(bin string, onEvent func(Event)) (*Process, error) {
 	return start(bin, []string{"watch-pointer"}, onEvent)
 }
 
+func Diarize(bin, lib, model string, gpu int, onEvent func(Event)) (*Process, error) {
+	return start(bin, []string{"diarize", "--lib", lib, "--model", model, "--gpu", strconv.Itoa(gpu)}, onEvent)
+}
+
 func start(bin string, args []string, onEvent func(Event)) (*Process, error) {
 	cmd := exec.Command(bin, args...)
 	resource.Hide(cmd)
@@ -248,6 +257,13 @@ func (p *Process) Decode(id, pcm string) error {
 		ID   string `json:"id"`
 		PCM  string `json:"pcm"`
 	}{"decode", id, pcm})
+}
+
+func (p *Process) Diarize(pcm string) error {
+	return p.send(struct {
+		Type string `json:"type"`
+		PCM  string `json:"pcm"`
+	}{"diarize", pcm})
 }
 
 func (p *Process) Finalize(t float64) error {

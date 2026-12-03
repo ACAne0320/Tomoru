@@ -121,6 +121,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 | `assets-failed` | 识别资源没下载下来 |
 | `capture-failed` | 采集停止了，或者没能开始 |
 | `model-failed` | 识别模型加载不了（`tomoru-asr`） |
+| `runtime-failed` | 分辨说话人的运行库或模型加载不了（`tomoru-asr diarize`） |
 | `internal` | 其他一切 |
 
 出错后 `listen` 退出，所以采集或识别器失败就结束这次运行。是否重新开始由 app 决定。
@@ -159,6 +160,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 
 ```
 tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]   解码一段段语音
+tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>] [--chunk <n>] [--right <n>] [--min <s>]   分辨说话人
 ```
 
 `<dir>` 是一个下载好的模型（SenseVoice：`model.int8.onnx` 和 `tokens.txt`）。app 把语音切成段，每段在变长时和结束时请求解码（`app/internal/asr/batch`，[识别适配层](recognition_zh.md)）；tomoru-asr 只负责解码。
@@ -175,7 +177,15 @@ tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]   �
   {"type":"decoded","id":"7","tokens":[{"text":"Hello","start":0},{"text":".","start":0.48}],"lang":"en"}
   ```
 
-- 它的 `error` code 是 `model-failed` 和 `internal`（无效的 JSON、格式错误的 PCM 或读输入出错），出错即退出。
+- `diarize` 在运行时加载 NeMo-Speech.cpp 的运行库（purego，所以没有 Vulkan 的机器上别的命令照样能起），流式跑一个 Sortformer 模型：`diarize` 命令携带与 `decode` 相同的 16 kHz 单声道 PCM，每次换人发一条 `speaker`，带换人的时刻。只有新说话人单独说满 `--min` 秒（默认 0.4）才算换人，压着别人说或者只附和一句不算。加载成功后发一条 `ready`；第一次加载要几秒。
+
+  ```json
+  {"type":"diarize","pcm":"AAD//wEA/38="}
+  {"type":"speaker","t":9.1,"speaker":2}
+  {"type":"ready"}
+  ```
+
+- 它的 `error` code 是 `model-failed`、`runtime-failed`（`diarize`）和 `internal`（无效的 JSON、格式错误的 PCM 或读输入出错），出错即退出。
 
 ## 回放
 

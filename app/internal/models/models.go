@@ -15,6 +15,7 @@ type Model struct {
 	Dir               string
 	Files             []File
 	Older             []File
+	Archive           *Archive
 	Size              int64
 	Repo, Rev         string
 	ModelScope, MSRev string
@@ -68,6 +69,13 @@ type File struct {
 	Name   string
 	Size   int64
 	SHA256 string
+}
+
+type Archive struct {
+	Name   string
+	Size   int64
+	SHA256 string
+	Links  []string
 }
 
 var Qwen3ASRLangs = []string{
@@ -162,6 +170,14 @@ func (m Model) URLs(f File, order MirrorOrder) []string {
 		return []string{ms, hf}
 	}
 	return []string{hf, ms}
+}
+
+func ArchiveURLs(a Archive, order MirrorOrder) []string {
+	links := slices.Clone(a.Links)
+	if order == ModelScopeFirst {
+		slices.Reverse(links)
+	}
+	return links
 }
 
 func Dir() (string, error) {

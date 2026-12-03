@@ -508,3 +508,136 @@ func TestLanguages(t *testing.T) {
 		t.Error("drafted pending text in the language translated into")
 	}
 }
+
+type speakers struct {
+	mu      sync.Mutex
+	asked   []int64
+	stopped int
+}
+
+func (s *speakers) Observe([]byte, int64) {}
+
+func (s *speakers) SpeakerIn(at, _ int64) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.asked = append(s.asked, at)
+	if at >= 60*16000 {
+		return 2
+	}
+	return 1
+}
+
+func (s *speakers) Stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopped++
+}
+
+type dialogues struct {
+	mu   sync.Mutex
+	seen map[string]bool
+}
+
+func (d *dialogues) Translate(_ context.Context, r translate.Request, _ func(string)) (string, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !r.Draft {
+		d.seen[r.Text] = r.Dialogue
+	}
+	return r.Text, nil
+}
+
+func TestSpeakersOfStreamedLines(t *testing.T) {
+	spk := &speakers{}
+	tr := &dialogues{seen: map[string]bool{}}
+	lines := make(chan Line, 4)
+	var mu sync.Mutex
+	var last State
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, Speakers: func() Speakers { return spk }, OnLine: func(e LineEvent) {
+		if e.Kind == LineCommitted {
+			lines <- e.Line
+		}
+	}}, func(st State) {
+		mu.Lock()
+		last = st
+		mu.Unlock()
+	})
+	for i, said := range []string{"こんばんは。", "おはよう。"} {
+		start, end := float64(10+51*i), float64(12+51*i)
+		s.handle(engine.Event{Type: engine.EventResult, Start: start, End: end, Tokens: []engine.Token{{Text: said}}})
+		select {
+		case l := <-lines:
+			if l.Speaker != i+1 {
+				t.Errorf("speaker %d, asked at %v", l.Speaker, spk.asked)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("no line")
+		}
+		s.handle(engine.Event{Type: engine.EventResult, Final: true, Start: start, End: end, Tokens: []engine.Token{{Text: said, Start: &start, End: &end}}})
+	}
+	mu.Lock()
+	many := last.ManyVoices
+	mu.Unlock()
+	if !many {
+		t.Error("two voices are not noted")
+	}
+	for deadline := time.Now().Add(2 * time.Second); ; {
+		tr.mu.Lock()
+		one, okOne := tr.seen["こんばんは。"]
+		two, okTwo := tr.seen["おはよう。"]
+		tr.mu.Unlock()
+		if okOne && okTwo {
+			if one || !two {
+				t.Errorf("told a dialogue: first voice %v, second %v", one, two)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("lines not translated")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	s.Stop()
+	spk.mu.Lock()
+	defer spk.mu.Unlock()
+	if spk.stopped == 0 {
+		t.Error("the speakers outlive the session")
+	}
+}
+
+func TestSpeakersOfOnePartial(t *testing.T) {
+	spk := &speakers{}
+	lines := make(chan Line, 4)
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: upper{}, Speakers: func() Speakers { return spk }, OnLine: func(e LineEvent) {
+		if e.Kind == LineCommitted {
+			lines <- e.Line
+		}
+	}}, func(State) {})
+	defer s.Stop()
+	first, second := 10.0, 61.0
+	s.handle(engine.Event{Type: engine.EventResult, Start: first, End: 62, Tokens: []engine.Token{{Text: "こんばんは。", Start: &first}, {Text: "おはよう。", Start: &second}}})
+	for i := range 2 {
+		select {
+		case l := <-lines:
+			if l.Speaker != i+1 {
+				t.Errorf("%q: speaker %d, asked at %v", l.Src, l.Speaker, spk.asked)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("no line")
+		}
+	}
+}
+
+func TestSpeakersStopWhenStartFails(t *testing.T) {
+	spk := &speakers{}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := Start(Config{Context: ctx, Speakers: func() Speakers { return spk }}, func(State) {}); err == nil {
+		t.Fatal("started with a canceled context")
+	}
+	spk.mu.Lock()
+	defer spk.mu.Unlock()
+	if spk.stopped == 0 {
+		t.Error("the speakers outlive a session that never started")
+	}
+}

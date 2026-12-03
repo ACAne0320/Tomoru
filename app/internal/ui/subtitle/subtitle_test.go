@@ -264,3 +264,158 @@ func TestBalance(t *testing.T) {
 		}
 	}
 }
+
+func TestSpeakerOnLine(t *testing.T) {
+	st := live.State{Lines: []live.Line{{ID: 3, Speaker: 2, Src: "that is mine", Tgt: "那是我的", Outcome: live.Translated}}}
+	got := Visible(st, 0, prefs.Prefs{Shown: 2, Display: prefs.DisplayBoth})
+	if len(got) != 1 || got[0].Speaker != 2 || got[0].Src != "that is mine" {
+		t.Fatalf("%+v", got)
+	}
+	if got[0].Many {
+		t.Error("one voice alone is named")
+	}
+}
+
+func TestSpeakerNeedsTwoVoices(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown, p.Display = true, 3, prefs.DisplayBoth
+	st := live.State{Pending: "コメントも", ManyVoices: true, Lines: []live.Line{
+		{ID: 1, Speaker: 1, Src: "a", Tgt: "A", Outcome: live.Translated},
+		{ID: 2, Speaker: 2, Src: "b", Tgt: "B", Outcome: live.Translated},
+	}}
+	got := Visible(st, 0, p)
+	if len(got) != 3 || !got[0].Many || !got[1].Many || got[0].Speaker != 1 || got[1].Speaker != 2 || !got[2].Pending {
+		t.Fatalf("%+v", got)
+	}
+	st = live.State{ManyVoices: true}
+	for id := 1; id <= live.MaxLines; id++ {
+		st.Lines = append(st.Lines, live.Line{ID: id, Speaker: 2, Src: "b", Tgt: "B", Outcome: live.Translated})
+	}
+	if got := Visible(st, 0, p); !got[len(got)-1].Many {
+		t.Error("a long turn hides the numbers once the other voice scrolls away")
+	}
+}
+
+func TestSpeakerWaitingForTranslation(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown, p.Display = true, 1, prefs.DisplayBoth
+	st := live.State{ManyVoices: true, Lines: []live.Line{
+		{ID: 1, Speaker: 1, Src: "a", Tgt: "A", Outcome: live.Translated},
+		{ID: 2, Speaker: 2, Src: "b"},
+	}}
+	got := Visible(st, 0, p)
+	if len(got) != 1 || got[0].Src != "b" || got[0].Speaker != 2 || !got[0].Earlier {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestSpeakerChip(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown = true, 2
+	entries := []Entry{
+		{Key: LineKey(1), Speaker: 1, Many: true, Src: "that is mine", Lang: "en"},
+		{Key: LineKey(2), Many: true, Src: "still listening", Lang: "en", Pending: true},
+	}
+	tt := ui.NewTester(func(c *ui.Context) { Draw(c, entries, p, 1, 400, NoBlock) }, 460, 200)
+	tt.SetDark(false)
+	tt.Frame()
+	img := tt.Image()
+	at, ok := tt.Find("\uFFFC1 that is mine")
+	if !ok {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	warm, dark := 0, 0
+	for y := int(at.Y); y < int(at.Y+at.H); y++ {
+		for x := int(at.X); x < int(at.X)+24; x++ {
+			px := img.RGBAAt(x, y)
+			if px.R-px.B > 40 {
+				warm++
+			}
+			if px.R < 200 && px.G < 200 && px.B < 200 {
+				dark++
+			}
+		}
+	}
+	if warm < 3 || dark < 60 {
+		t.Errorf("the capsule: %d warm pixels, %d dark", warm, dark)
+	}
+	pending, ok := tt.Find("still listening")
+	if !ok {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	if pending.X > 5 {
+		t.Errorf("the grey line starts at %v, as if a capsule were before it", pending.X)
+	}
+}
+
+func TestSpeakerChipIsOneBox(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown = true, 2
+	p.SetStyle(prefs.StyleImmersive)
+	entries := []Entry{{Key: LineKey(1), Speaker: 1, Many: true, Src: "that is mine", Lang: "en"}}
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Box(c).Background(ui.Hex("#ffffff")).Fill().Children(func() { Draw(c, entries, p, 1, 400, NoBlock) })
+	}, 460, 200)
+	tt.SetScale(2)
+	tt.Frame()
+	img := tt.Image()
+	at, ok := tt.Find("￼1 that is mine")
+	if !ok {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	dark := func(x, y int) bool { px := img.RGBAAt(x, y); return px.R < 160 && px.G < 160 && px.B < 160 }
+	x0, y0, y1 := int(at.X*2), int(at.Y*2), int((at.Y+at.H)*2)
+	for y := y0; y < y1; y++ {
+		first, last := -1, -1
+		for x := x0; x < x0+120; x++ {
+			if dark(x, y) {
+				if first < 0 {
+					first = x
+				}
+				last = x
+			}
+		}
+		if first < 0 || last-first < 30 {
+			continue
+		}
+		for x := first; x <= last; x++ {
+			if !dark(x, y) {
+				t.Fatalf("the capsule breaks at %d,%d: two boxes, not one", x, y)
+			}
+		}
+		return
+	}
+	t.Fatal("no capsule drawn")
+}
+
+func TestSpeakerChipFadesIn(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Speakers, p.Shown = true, 2
+	entry := Entry{Key: LineKey(1), Speaker: 1, Many: true, Src: "that is mine", Lang: "en", Pending: true}
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Box(c).Background(ui.Hex("#ffffff")).Fill().Children(func() { Draw(c, []Entry{entry}, p, 1, 400, NoBlock) })
+	}, 460, 200)
+	tt.Frame()
+	entry.Pending = false
+	tt.Frame()
+	dark := func() int {
+		at, ok := tt.Find("￼1 that is mine")
+		if !ok {
+			t.Fatalf("texts %q", tt.Texts())
+		}
+		img, n := tt.Image(), 0
+		for y := int(at.Y); y < int(at.Y+at.H); y++ {
+			for x := int(at.X); x < int(at.X)+20; x++ {
+				if px := img.RGBAAt(x, y); px.R < 200 && px.G < 200 && px.B < 200 {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	committed := dark()
+	tt.Advance(300 * time.Millisecond)
+	if shown := dark(); committed*2 > shown {
+		t.Errorf("the capsule did not fade in: %d dark pixels as the line commits, %d after", committed, shown)
+	}
+}

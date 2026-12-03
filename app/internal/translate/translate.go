@@ -28,6 +28,7 @@ type Request struct {
 	Written  bool
 	Terms    []Term
 	About    string
+	Dialogue bool
 }
 
 type Term struct{ Src, Tgt string }
@@ -138,6 +139,9 @@ func indexPrompt(r Request) string {
 	if r.Draft {
 		reqs = append(reqs, "【注意】源文是一句还没说完的话的开头：只翻译已有的部分，不要补全或猜测后文")
 	}
+	if r.Dialogue {
+		reqs = append(reqs, "【注意】这是多人对话，源文只是其中一位说的话：只翻译他这一句，不要把别人的话并进来，也不要替他答话")
+	}
 	if r.Written {
 		reqs = append(reqs, "【注意】保留原文的段落和换行")
 	} else {
@@ -166,6 +170,9 @@ func hymtPrompt(r Request) string {
 	if r.Draft {
 		task = append(task, "【待翻译文本】是一句还没说完的话的开头：只翻译已有的部分，不要补全或猜测后文")
 	}
+	if r.Dialogue {
+		task = append(task, "【待翻译文本】是多人对话中一位说话人说的话，只翻译这一段，不要合并其他说话人的内容")
+	}
 	task = append(task, "只输出译文，不要额外解释", "将【待翻译文本】翻译为"+zhName(r.Tgt)+"。")
 	var b strings.Builder
 	fmt.Fprintf(&b, "【待翻译文本】\n%s\n\n【翻译任务】", r.Text)
@@ -190,6 +197,9 @@ func chatSystem(r Request) string {
 	}
 	if r.Draft {
 		s += " The line is the start of an unfinished sentence: translate only what is there, do not complete it."
+	}
+	if r.Dialogue {
+		s += " The line is one speaker's in a conversation: translate only this line, never merge or answer what the others said."
 	}
 	if len(r.Terms) > 0 {
 		pairs := make([]string, len(r.Terms))

@@ -173,7 +173,8 @@ streaming (local-asr.md), moved into the app and made general:
 
 - **Stretches**: from the engine's `voice` events (Silero on both platforms), not a detector of its
   own. A stretch starts 0.4 s before voice (detection is late) and ends after `Gap` without voice,
-  or, past `Longest`, at the next pause the engine detects, however short.
+  or, past `Longest`, at the next pause the engine detects, however short. With speakers on, it
+  also ends where the voice changes, and the next one starts there (`Turns`, ADR 014).
 - **Volatile**: every `Volatile` while the stretch grows, a decode; shown is only what two decodes
   agree on, never shrinking, without the period the model ends every decode with (all as now).
 - **Final**: one more decode when the stretch ends. Untimed tokens get times spread evenly by

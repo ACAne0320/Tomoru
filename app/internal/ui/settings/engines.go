@@ -28,6 +28,7 @@ func (s *Settings) engines(c *ui.Context) {
 	ui.Text(c, locales.TabEngines()).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink)
 	s.kind(c, core.ASR)
 	ui.Column(c).Gap(kit.GroupGap).Children(func() {
+		s.speakersCard(c)
 		s.kind(c, core.MT)
 		kit.RowsCard(c).Children(func() {
 			kit.SettingRow(c, 0, locales.DraftLabel(), locales.DraftDesc(), func() {

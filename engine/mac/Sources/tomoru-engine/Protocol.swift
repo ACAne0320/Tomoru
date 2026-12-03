@@ -21,6 +21,7 @@ struct WireEvent: Codable {
     var start: Double? = nil
     var end: Double? = nil
     var tokens: [WireToken]? = nil
+    var speaker: Int? = nil
     var t: Double? = nil
     var pcm: String? = nil
     var on: Bool? = nil

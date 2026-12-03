@@ -65,6 +65,15 @@ type Env struct {
 	Server              Server
 	Service             Service
 	Scene               Scene
+	Turns               func() batch.Turns
+}
+
+func (e Env) batch(dec batch.Decoder, caps batch.Caps, on func(engine.Event)) Recognizer {
+	r := batch.Start(dec, caps, on)
+	if e.Turns != nil {
+		r.Turns(e.Turns())
+	}
+	return r
 }
 
 type Scene struct {
@@ -115,6 +124,16 @@ func ByID(id string) (Spec, bool) {
 
 var specsOnce = sync.OnceValue(func() []Spec { return specs(runtime.GOOS) })
 
+func Streams(id, model string) bool {
+	switch id {
+	case QwenCloud:
+		return true
+	case OpenAI:
+		return openai.Realtimed(model)
+	}
+	return false
+}
+
 func specs(goos string) []Spec {
 	var ss []Spec
 	if goos == "darwin" {
@@ -149,7 +168,7 @@ func specs(goos string) []Spec {
 				if openai.Realtimed(cfg.Model) {
 					return openai.StartRealtime(openai.RealtimeConfig{Config: cfg, About: env.Scene.About}, lang, on), nil
 				}
-				return batch.Start(openai.New(cfg, lang), openai.Caps, on), nil
+				return env.batch(openai.New(cfg, lang), openai.Caps, on), nil
 			}, nil
 		},
 		Test: func(ctx context.Context, svc Service) (time.Duration, error) {
@@ -188,7 +207,7 @@ func served(env Env) (Factory, error) {
 	}
 	hints := Scene{Names: env.Scene.Names}.Hints(", ", llama.ContextLimit)
 	return func(lang string, on func(engine.Event)) (Recognizer, error) {
-		return batch.Start(llama.New(url, lang, hints), llama.Caps, on), nil
+		return env.batch(llama.New(url, lang, hints), llama.Caps, on), nil
 	}, nil
 }
 
@@ -201,6 +220,6 @@ func local(env Env) (Factory, error) {
 		if err != nil {
 			return nil, err
 		}
-		return batch.Start(d, sensevoice.Caps, on), nil
+		return env.batch(d, sensevoice.Caps, on), nil
 	}, nil
 }

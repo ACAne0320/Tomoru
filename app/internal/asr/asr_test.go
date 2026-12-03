@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"tomoru/internal/asr/openai"
 	"tomoru/internal/models"
 )
 
@@ -88,6 +89,23 @@ func TestSpecsMake(t *testing.T) {
 	}
 	if _, ok := ByID("unknown"); ok {
 		t.Fatal("an unknown recognizer found")
+	}
+}
+
+func TestStreams(t *testing.T) {
+	for _, c := range []struct {
+		id, model string
+		streams   bool
+	}{
+		{QwenCloud, "", true},
+		{OpenAI, openai.RealtimeModels[0], true},
+		{OpenAI, openai.Models[0], false},
+		{"sensevoice-small", "", false},
+		{"apple", "", false},
+	} {
+		if got := Streams(c.id, c.model); got != c.streams {
+			t.Errorf("%s %s streams %v, want %v", c.id, c.model, got, c.streams)
+		}
 	}
 }
 

@@ -44,21 +44,42 @@ func main() {
 	log.SetFlags(0)
 	log.SetPrefix("[asr] ")
 	send(Event{Type: "hello", Protocol: 1, Engine: "asr", Version: version})
-	if len(os.Args) < 2 || os.Args[1] != "serve" {
-		fmt.Fprintln(os.Stderr, "usage: tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]")
-		os.Exit(2)
+	if len(os.Args) < 2 {
+		usage()
 	}
+	var err error
+	switch os.Args[1] {
+	case "serve":
+		err = serve(os.Args[2:])
+	case "diarize":
+		err = diarizeServe(os.Args[2:])
+	default:
+		usage()
+	}
+	if err != nil {
+		fail("internal", "%v", err)
+	}
+	log.Print("stdin closed")
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]")
+	fmt.Fprintln(os.Stderr, "       tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>]")
+	os.Exit(2)
+}
+
+func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	model := fs.String("model", "", "the model's directory")
 	lang := fs.String("lang", "auto", `the language spoken, or "auto" to tell it stretch by stretch`)
 	threads := fs.Int("threads", 2, "threads to decode with")
-	fs.Parse(os.Args[2:])
+	fs.Parse(args)
 	rec, err := newSenseVoice(*model, *lang, *threads)
 	if err != nil {
 		fail("model-failed", "%v", err)
 	}
 	log.Printf("recognizing %s with %s, %d threads", *lang, *model, *threads)
-	err = readCommands(os.Stdin, func(c Command) error {
+	return readCommands(os.Stdin, func(c Command) error {
 		if c.Type != "decode" {
 			return nil
 		}
@@ -69,8 +90,4 @@ func main() {
 		send(ev)
 		return nil
 	})
-	if err != nil {
-		fail("internal", "%v", err)
-	}
-	log.Print("stdin closed")
 }

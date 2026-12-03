@@ -4,9 +4,11 @@ import (
 	"context"
 	"log"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"tomoru/internal/asr"
+	"tomoru/internal/asr/batch"
 	"tomoru/internal/lang"
 	"tomoru/internal/live"
 	"tomoru/internal/models"
@@ -29,12 +31,19 @@ func (c *Core) Start() {
 	c.fitLangs()
 	p := c.effective()
 	c.runSince, c.runEngines = c.now(), engines(p)
+	c.speakers = p.Speakers && c.speakerModel()
 	bin, err := c.deps.EnginePath()
 	if err != nil {
 		c.SessionController.start(sessionRequest{Err: err})
 		return
 	}
-	recognize, err := c.localRecognizer(p.ASR)
+	var turnOnce sync.Once
+	var shared batch.Turns
+	turns := func() batch.Turns {
+		turnOnce.Do(func() { shared = c.speakerTurns(p) })
+		return shared
+	}
+	recognize, err := c.localRecognizer(p.ASR, turns)
 	switch {
 	case p.ASR == "":
 		err = ErrNoASR
@@ -57,6 +66,12 @@ func (c *Core) Start() {
 	cfg := live.Config{Now: c.now, Engine: bin, Recognize: recognize, Src: p.Src, Tgt: p.Tgt, App: p.Source, Draft: p.Draft && p.Translates(), Terms: c.applyTerms}
 	if spec, ok := asr.ByID(p.ASR); ok {
 		cfg.CommitVolatileSentences, cfg.FinalsEndUtterances = spec.CommitVolatileSentences, spec.FinalsEndUtterances
+		if asr.Streams(p.ASR, c.API(p.ASR).Model) {
+			cfg.Speakers = func() live.Speakers {
+				t, _ := turns().(live.Speakers)
+				return t
+			}
+		}
 		if spec.Finalizer != nil {
 			cfg.Finalizer = spec.Finalizer(p.Src)
 		}
@@ -92,11 +107,11 @@ func (c *Core) Start() {
 				return err
 			}
 			var err error
-			cfg.Recognize, err = spec.New(asr.Env{Service: cloud, Scene: hints})
+			cfg.Recognize, err = spec.New(asr.Env{Service: cloud, Scene: hints, Turns: turns})
 			return err
 		}
 	case served:
-		env := asr.Env{Server: c.deps.ASRServer, ModelPath: c.deps.Models.Path(p.ASR), Scene: c.hints()}
+		env := asr.Env{Server: c.deps.ASRServer, ModelPath: c.deps.Models.Path(p.ASR), Scene: c.hints(), Turns: turns}
 		request.Prepare = func(ctx context.Context, cfg *live.Config) error {
 			env.Context = ctx
 			var err error
@@ -109,12 +124,13 @@ func (c *Core) Start() {
 	c.SessionController.start(request)
 }
 
-func (c *Core) localRecognizer(id string) (asr.Factory, error) {
+func (c *Core) localRecognizer(id string, turns func() batch.Turns) (asr.Factory, error) {
 	s, ok := asr.ByID(id)
 	if !ok || s.Cloud || s.InEngine {
 		return nil, nil
 	}
 	var env asr.Env
+	env.Turns = turns
 	if s.Model != nil {
 		if c.deps.Models != nil && c.deps.Models.Moving().Active {
 			return nil, ErrModelsMoving

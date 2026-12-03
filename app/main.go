@@ -79,6 +79,8 @@ func main() {
 			Network: func() (bool, bool) { s := mygo.Network.Status(); return s.Online, s.Metered },
 			Select:  capture.Selector(func() (string, error) { return engine.Path(roots...) })}
 		var manager *models.Manager
+		var gpu atomic.Uint64
+		var gpuKnown atomic.Bool
 		dir, err := models.Dir()
 		if p.ModelsDir != "" {
 			dir, err = p.ModelsDir, nil
@@ -88,7 +90,9 @@ func main() {
 			if strings.HasPrefix(mygo.App.Locale(), "zh") {
 				mirrors = models.ModelScopeFirst
 			}
-			manager = models.NewManagerContext(ctx, dir, mirrors, func() { post(func() { k.Changed() }) }, models.WithClient(&http.Client{Transport: proxy.Transport()}))
+			manager = models.NewManagerContext(ctx, dir, mirrors, func() { post(func() { k.Changed() }) },
+				models.WithClient(&http.Client{Transport: proxy.Transport()}),
+				models.WithGPU(func() bool { return gpuKnown.Load() && gpu.Load() > 0 }))
 			deps.Models = manager
 		} else {
 			log.Println("models:", err)
@@ -101,8 +105,6 @@ func main() {
 			server := models.NewServer(bin, llamaLog, projectors...)
 			hearing := models.NewServer(bin, llamaLog, append(projectors, models.WithWarm(llama.Warm))...)
 			deps.Server, deps.ASRServer = server, hearing
-			var gpu atomic.Uint64
-			var gpuKnown atomic.Bool
 			deps.GPU = func() (uint64, bool) { return gpu.Load(), gpuKnown.Load() }
 			deps.Memory = func() (uint64, bool) { m := models.Memory(); return m, m > 0 }
 			go func() {

@@ -79,7 +79,7 @@ func replayWith(t *testing.T, path, lang string, emit func(*Segmenter, []Action)
 				var toks []Token
 				for _, tok := range ev.Tokens {
 					if tok.Start != nil && tok.End != nil {
-						toks = append(toks, Token{tok.Text, *tok.Start, *tok.End})
+						toks = append(toks, Token{Text: tok.Text, Start: *tok.Start, End: *tok.End})
 					}
 				}
 				emit(s, s.Final(toks))
@@ -88,7 +88,7 @@ func replayWith(t *testing.T, path, lang string, emit func(*Segmenter, []Action)
 				for _, tok := range ev.Tokens {
 					text.WriteString(tok.Text)
 				}
-				emit(s, s.Volatile(text.String(), ev.Start, ev.End))
+				emit(s, s.Volatile(vol(text.String(), ev.Start), ev.End, 0))
 			}
 		}
 	}

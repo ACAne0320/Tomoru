@@ -106,6 +106,7 @@ type Prefs struct {
 	Screen             string
 	HideFromCapture    bool
 	Draft              bool
+	Speakers           bool
 	AutoStart          bool
 	Shortcut           string
 	ImageShortcut      string

@@ -16,6 +16,8 @@
   "next": "The next line could be yours: ",
   "nextLink": "open an issue",
   "credits": {
+    "shirazunagisa-187": "Suggested telling speakers apart in subtitles",
+    "shirazunagisa-180": "Added on-device voice numbering to split lines by speaker",
     "elviscai-177": "Suggested a link to the website in the app",
     "tars-snail-185": "Found that GNOME didn't focus new windows while subtitles showed",
     "tars-snail-188": "Made the Linux subtitle window fit its contents so GNOME focuses new windows",

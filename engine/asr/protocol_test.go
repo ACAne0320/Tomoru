@@ -41,6 +41,8 @@ func TestSharedProtocolFixtures(t *testing.T) {
 		9:  {Type: "error", Code: "no-permission", Message: "off"},
 		15: {Type: "decoded", ID: "7", Tokens: []Token{{Text: "Hello", Start: &zero}, {Text: ".", Start: &half}}, Lang: "en"},
 		16: {Type: "decoded", ID: "8"},
+		21: {Type: "speaker", T: 9.1, Speaker: 2},
+		22: {Type: "ready"},
 	}
 	for index, event := range produced {
 		encoded, err := json.Marshal(event)

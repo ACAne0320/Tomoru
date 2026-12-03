@@ -171,6 +171,7 @@ time goes on as the audio does.
 | `assets-failed` | the recognition assets didn't download |
 | `capture-failed` | capture stopped, or didn't start |
 | `model-failed` | the recognition model could not be loaded (`tomoru-asr`) |
+| `runtime-failed` | the diarization runtime or model could not be loaded (`tomoru-asr diarize`) |
 | `internal` | anything else |
 
 After an error, `listen` exits, so a capture or recognizer failure ends the run. The app decides
@@ -288,6 +289,7 @@ An engine whose recognizer can't do this ignores it.
 
 ```
 tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]   decode stretches of speech
+tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>] [--chunk <n>] [--right <n>] [--min <s>]   tell voices apart
 ```
 
 `<dir>` is a downloaded model (SenseVoice: `model.int8.onnx` and `tokens.txt`). The app cuts speech
@@ -310,7 +312,20 @@ into stretches and asks for each to be decoded as it grows and once more when it
   {"type":"decoded","id":"7","tokens":[{"text":"Hello","start":0},{"text":".","start":0.48}],"lang":"en"}
   ```
 
-- Its `error` codes are `model-failed` and `internal` (invalid JSON, malformed PCM or an input read
+- `diarize` loads NeMo-Speech.cpp's runtime at run time (purego, so a machine without Vulkan
+  still starts the other commands) and streams a Sortformer model: `diarize` commands carry 16 kHz
+  mono PCM like `decode`, and each speaker change is one `speaker` event with the time it began.
+  A voice that only answers over the other one, or briefly, is no change: it has to speak alone
+  for `--min` seconds, 0.4 by default. `ready` follows a successful load, which takes seconds on
+  the first run.
+
+  ```json
+  {"type":"diarize","pcm":"AAD//wEA/38="}
+  {"type":"speaker","t":9.1,"speaker":2}
+  {"type":"ready"}
+  ```
+
+- Its `error` codes are `model-failed`, `runtime-failed` (`diarize`) and `internal` (invalid JSON, malformed PCM or an input read
   error); each ends it.
 
 ## Replay

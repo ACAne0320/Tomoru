@@ -68,13 +68,14 @@ func (m *Manager) Move(to string, done func(error)) {
 		for _, j := range jobs {
 			<-j.exited
 		}
+		all := m.catalogue()
 		m.mu.Lock()
 		m.statusDuringMove = map[string]Status{}
-		for _, mod := range All {
+		for _, mod := range all {
 			m.statusDuringMove[mod.ID] = onDisk(from, mod)
 		}
 		m.mu.Unlock()
-		err := m.moveFiles(m.ctx, from, to)
+		err := m.moveFiles(m.ctx, from, to, all)
 		m.mu.Lock()
 		m.move.Active, m.move.Err, m.statusDuringMove = false, err, nil
 		m.mu.Unlock()
@@ -87,6 +88,7 @@ type moving struct {
 	from, to string
 	size     int64
 	how      moved
+	link     string
 }
 
 type moved int
@@ -98,7 +100,7 @@ const (
 	there
 )
 
-func (m *Manager) moveFiles(ctx context.Context, from, to string) error {
+func (m *Manager) moveFiles(ctx context.Context, from, to string, all []Model) error {
 	if err := os.MkdirAll(to, 0o755); err != nil {
 		return err
 	}
@@ -109,7 +111,7 @@ func (m *Manager) moveFiles(ctx context.Context, from, to string) error {
 	}
 	var files []*moving
 	var total int64
-	for _, mod := range All {
+	for _, mod := range all {
 		for _, f := range mod.Files {
 			for _, name := range []string{f.Name, f.Name + ".part"} {
 				src := filepath.Join(from, mod.Dir, name)
@@ -118,6 +120,10 @@ func (m *Manager) moveFiles(ctx context.Context, from, to string) error {
 					total += fi.Size()
 				}
 			}
+		}
+		for _, f := range libEntries(from, to, mod) {
+			files = append(files, f)
+			total += f.size
 		}
 	}
 	var done int64
@@ -141,6 +147,14 @@ func (m *Manager) moveFiles(ctx context.Context, from, to string) error {
 			}
 			if err := os.MkdirAll(filepath.Dir(f.to), 0o755); err != nil {
 				return err
+			}
+			if f.link != "" {
+				os.Remove(f.to)
+				if err := os.Symlink(f.link, f.to); err != nil {
+					return err
+				}
+				f.how = copied
+				continue
 			}
 			if fi, err := os.Stat(f.to); err == nil && fi.Mode().IsRegular() && fi.Size() == f.size {
 				f.how = there
@@ -180,10 +194,8 @@ func (m *Manager) moveFiles(ctx context.Context, from, to string) error {
 				os.Remove(f.to)
 			}
 		}
-		for _, mod := range All {
-			if mod.Dir != "" {
-				os.Remove(filepath.Join(to, mod.Dir))
-			}
+		for _, mod := range all {
+			removeEmpty(to, mod)
 		}
 		return err
 	}
@@ -198,13 +210,43 @@ func (m *Manager) moveFiles(ctx context.Context, from, to string) error {
 			}
 		}
 	}
-	for _, mod := range All {
-		if mod.Dir != "" {
-			os.Remove(filepath.Join(from, mod.Dir))
-		}
+	for _, mod := range all {
+		removeEmpty(from, mod)
 	}
 	os.Remove(from)
 	return nil
+}
+
+func removeEmpty(dir string, mod Model) {
+	if mod.Dir != "" {
+		os.Remove(libPath(dir, mod))
+		os.Remove(filepath.Join(dir, mod.Dir))
+	}
+}
+
+func libEntries(from, to string, mod Model) []*moving {
+	entries, err := os.ReadDir(libPath(from, mod))
+	if err != nil {
+		return nil
+	}
+	var out []*moving
+	for _, e := range entries {
+		src := filepath.Join(libPath(from, mod), e.Name())
+		dst := filepath.Join(libPath(to, mod), e.Name())
+		fi, err := os.Lstat(src)
+		switch {
+		case err != nil:
+		case fi.Mode()&os.ModeSymlink != 0:
+			target, err := os.Readlink(src)
+			if err != nil {
+				continue
+			}
+			out = append(out, &moving{from: src, to: dst, link: target})
+		case fi.Mode().IsRegular():
+			out = append(out, &moving{from: src, to: dst, size: fi.Size()})
+		}
+	}
+	return out
 }
 
 func copyFile(ctx context.Context, src, dst string, progress func(int64)) error {
