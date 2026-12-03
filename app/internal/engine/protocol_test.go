@@ -54,6 +54,9 @@ func TestSharedProtocolFixtures(t *testing.T) {
 	if p := fixture.Events[20]; p.Type != EventPointer || p.X != -1280 || p.Y != 900 {
 		t.Fatal("pointer event changed")
 	}
+	if s, r := fixture.Events[21], fixture.Events[22]; s.Type != EventSpeaker || s.T != 9.1 || s.Speaker != 2 || r.Type != EventReady {
+		t.Fatal("diarization events changed")
+	}
 }
 
 func TestEngineChild(t *testing.T) {

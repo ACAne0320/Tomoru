@@ -142,12 +142,13 @@ type Core struct {
 	speak    context.CancelFunc
 	speakRun int
 
-	runSince   time.Time
-	runEngines usage.Engines
-	speakers   bool
-	diarizer   models.State
-	claim      *serverClaim
-	ledger     usage.Ledger
+	runSince    time.Time
+	runEngines  usage.Engines
+	speakers    bool
+	speakersErr error
+	diarizer    models.State
+	claim       *serverClaim
+	ledger      usage.Ledger
 }
 
 type App struct {

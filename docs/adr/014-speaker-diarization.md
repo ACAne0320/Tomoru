@@ -50,7 +50,9 @@ and 12 of 16 on the same audio.
    what keeps an "mm" from cutting the line. A grey line carries the speaker
    the recognition result named, so it no longer changes name when it is committed.
 7. **The name is cosmetic and optional.** `prefs.Speakers` is off by default; the line shows
-   `locales.SpeakerName`, the export prefixes the same, and an unknown voice shows nothing.
+   `locales.SpeakerName`, the export prefixes the same, and an unknown voice shows nothing. When
+   the diarizer stops during a session (it fell 30 s behind, or its process ended), the lines after
+   it show nothing either, and the reason shows under the setting.
    Voices are numbered in the order they are first heard, not by the model's speaker slot.
 8. **CAM++ is gone**: its model entry, the `embed` subcommand and the embedding tracker are
    removed rather than kept as a fallback.
@@ -59,7 +61,8 @@ and 12 of 16 on the same audio.
 
 - 107 MB more on disk, plus about 20 MB of runtime. The first load takes seconds (about 15 on this
   Mac, more on the first Windows start); it runs once right after the download, so the first
-  session does not wait for it.
+  session does not wait for it. While it loads, the last 15 s of audio is kept and replayed when it
+  is ready.
 - A turn is labelled within about a second, against CAM++'s two windows, and the words are split
   where the voice changed rather than a second late.
 - **Overlapping speech is still not separated.** One mixed stream cannot be split by any
@@ -72,18 +75,20 @@ and 12 of 16 on the same audio.
   recognition shows no names.
 - **Windows arm64 has no archive to download**: NVIDIA's only one needs CUDA, so it gets no
   speaker names until they ship a CPU build (NVIDIA/NeMo-Speech.cpp#118); the setting does not
-  appear there. Linux x64 was tried in the app (Plasma, Vulkan on a GTX 1650); Windows x64 only
-  through `tomoru-asr diarize`, with Vulkan and the CPU.
+  appear there. Linux x64 (Plasma, Vulkan on a GTX 1650) and Windows x64 (Vulkan) were tried in
+  the app; Windows x64 also through `tomoru-asr diarize` with the CPU.
 
 ## Evidence
 
 - `app/internal/asr/diarize/diarize_test.go`: speaker events map to cuts at their times, several
   turns in one poll each get their own, a repeated speaker is not a turn, and voices are numbered
-  in the order they are heard.
+  in the order they are heard; while loading, the newest 15 s is kept; a diarizer that ends leaves
+  later lines without a speaker and keeps its reason (`TestEndedDiarizerLeavesNoSpeaker`).
 - `app/internal/models/archive_test.go`: the archive's libraries are unpacked and the rest is not,
   the mirrors are tried in mirror order, and deleting the model takes the directory with it.
 - `app/internal/segment/segment_test.go`: `TestSpeakerTurn`, `TestSpeakerKeepsSentence`,
-  `TestSpeakerTurnKeepsVolatileOnce` (the grey line is committed once, not once per result).
+  `TestSpeakerTurnKeepsVolatileOnce` (the grey line is committed once, not once per result),
+  `TestSpeakerLost` (a lost diarizer ends the old voice's line instead of keeping its number).
 - `app/internal/asr/batch/speaker_test.go`: a turn finalizes the stretch and starts another, and
   the first voice gets a name without a cut.
 - `app/internal/translate/translate_test.go`, `app/internal/history/history_test.go`,
@@ -92,7 +97,8 @@ and 12 of 16 on the same audio.
 - A 16 s two-speaker sample through `tomoru-asr diarize` on this Mac (CPU, `chunk 9`, `right 4`):
   speaker 1 at 1.21 s, speaker 2 at 9.10 s, matching the segments the model reports on its own.
   The three-podcast numbers above are the author's, from the pull request.
-- Cache sizes: `tomoru-bench` live on this Mac with Metal, 300 s each of `en-podcast-lex`,
+- Cache sizes: a local `tomoru-bench` build with the diarizer wired in (not in the repo), live on
+  this Mac with Metal, 300 s each of `en-podcast-lex`,
   `zh-podcast-roundtable` and `ja-podcast-coten`, gives the right number on 69% of lines with the
   model's sizes and 79% with FIFO 376, cache 188, update 144. `nemo-speech diarize` on 300 s of
   `zh-podcast-roundtable` takes 214 s against 323 s on an i5-9300H CPU, and 32 s against 194 s with

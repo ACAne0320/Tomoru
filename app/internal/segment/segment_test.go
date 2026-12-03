@@ -304,6 +304,19 @@ func TestSpeakerTurn(t *testing.T) {
 	}
 }
 
+func TestSpeakerLost(t *testing.T) {
+	s := zhVol()
+	s.Final(spokens("我先说", 1, 1))
+	got := commits(s.Final(spokens("后来的话。", 3, 0)))
+	if !slices.Equal(texts(got), []string{"我先说", "后来的话。"}) || got[0].Speaker != 1 || got[1].Speaker != 0 {
+		t.Fatalf("%+v", got)
+	}
+	s.Final(spokens("你好", 5, 1))
+	if got := commits(s.Volatile(vol("再说。", 6), 6.5, 0)); len(got) != 2 || got[1].Speaker != 0 {
+		t.Fatalf("grey text after the speakers were lost: %+v", got)
+	}
+}
+
 func TestSpeakerKeepsSentence(t *testing.T) {
 	s := New(Config{})
 	s.Final(spokens("同一人。", 0, 1))
@@ -335,7 +348,7 @@ func TestGreyTextTimedByPart(t *testing.T) {
 func TestSpeakerTurnKeepsVolatileOnce(t *testing.T) {
 	s := zhVol()
 	s.Final(spokens("我先说", 1, 1))
-	grey := commits(s.Volatile(vol("两句。", 1.5), 1.6, 0))
+	grey := commits(s.Volatile(vol("两句。", 1.5), 1.6, 1))
 	if len(grey) != 1 || grey[0].Final || grey[0].Text != "我先说两句。" {
 		t.Fatalf("the grey line %+v", grey)
 	}

@@ -1,10 +1,27 @@
 package diarize
 
 import (
+	"bufio"
 	"errors"
+	"fmt"
+	"os"
 	"slices"
+	"strings"
 	"testing"
+
+	"tomoru/internal/engine"
 )
+
+func TestMain(m *testing.M) {
+	if os.Getenv("TOMORU_FAKE_DIARIZER") != "" {
+		fmt.Println(`{"type":"hello","protocol":1}`)
+		fmt.Println(`{"type":"ready"}`)
+		bufio.NewReader(os.Stdin).ReadString('\n')
+		fmt.Println(`{"type":"error","code":"runtime-failed","message":"the GPU went away"}`)
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
 
 func newTracker(turns chan turn) *Tracker { return &Tracker{turns: turns} }
 
@@ -75,7 +92,7 @@ func TestLateStoppedWhileLoading(t *testing.T) {
 		<-release
 		defer close(arrived)
 		return newTracker(make(chan turn, 1)), nil
-	})
+	}, func(error) { t.Error("a stopped session reported a failure") })
 	l.Observe([]byte{0, 0}, 0)
 	l.Stop()
 	close(release)
@@ -92,7 +109,7 @@ func TestLateStoppedWhileLoading(t *testing.T) {
 }
 
 func TestPushNeverWaits(t *testing.T) {
-	c := &Client{audio: make(chan string, behind)}
+	c := &Client{p: &engine.Process{}, audio: make(chan string, behind)}
 	pcm := make([]byte, 3200)
 	for range behind {
 		if err := c.Push(pcm); err != nil {
@@ -101,5 +118,59 @@ func TestPushNeverWaits(t *testing.T) {
 	}
 	if err := c.Push(pcm); !errors.Is(err, errBehind) {
 		t.Fatalf("a full queue gave %v", err)
+	}
+}
+
+func TestLateKeepsTheNewest(t *testing.T) {
+	release := make(chan struct{})
+	tr := newTracker(make(chan turn, 1))
+	l := StartLate(func() (*Tracker, error) {
+		<-release
+		return tr, nil
+	}, func(err error) { t.Error(err) })
+	defer l.Stop()
+	for i := range 4 * behind {
+		l.Observe(make([]byte, 3200), int64(i*1600))
+	}
+	close(release)
+	for {
+		l.mu.Lock()
+		ready := l.t != nil
+		l.mu.Unlock()
+		if ready {
+			break
+		}
+	}
+	if want := int64((4*behind - behind/2) * 1600); tr.base != want {
+		t.Errorf("replay starts at %d, want the newest %d samples kept from %d", tr.base, behind/2*1600, want)
+	}
+}
+
+func TestLateReportsFailure(t *testing.T) {
+	failed := make(chan error, 1)
+	l := StartLate(func() (*Tracker, error) { return nil, errors.New("no runtime") }, func(err error) { failed <- err })
+	defer l.Stop()
+	if err := <-failed; err.Error() != "no runtime" {
+		t.Errorf("reported %v", err)
+	}
+}
+
+func TestEndedDiarizerLeavesNoSpeaker(t *testing.T) {
+	t.Setenv("TOMORU_FAKE_DIARIZER", "1")
+	tr, err := Open(os.Args[0], "", "", -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tr.Stop()
+	done := tr.client.p.Done()
+	tr.client.turns <- turn{at: 0.5, speaker: 7}
+	tr.Observe(make([]byte, 3200), 0)
+	<-done
+	tr.Observe(make([]byte, 3200), Rate)
+	if tr.err == nil || !strings.Contains(tr.err.Error(), "the GPU went away") {
+		t.Errorf("the reason is lost: %v", tr.err)
+	}
+	if got := []int{tr.SpeakerAt(Rate / 2), tr.SpeakerAt(2 * Rate)}; !slices.Equal(got, []int{1, 0}) {
+		t.Errorf("speakers %v before and after the diarizer ended", got)
 	}
 }

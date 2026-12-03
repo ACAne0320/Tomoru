@@ -142,7 +142,6 @@ type Session struct {
 
 	voiceAt    float64
 	voiceOn    bool
-	lastSpk    int
 	firstVoice int
 
 	clockT              float64
@@ -226,9 +225,8 @@ func (s *Session) waitEndLocked(seq int) {
 
 type queued struct {
 	Line
-	seq  int
-	at   time.Time
-	prev int
+	seq int
+	at  time.Time
 }
 
 func (s *Session) wall(t float64) time.Time {
@@ -483,8 +481,7 @@ func (s *Session) handle(ev engine.Event) {
 		if spk == 0 && s.speakers != nil {
 			spk = s.speakers.SpeakerAt(int64(a.Commit.Start * 16000))
 		}
-		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: spk}, seq: a.Commit.Seq, at: now, prev: s.lastSpk}
-		s.lastSpk = spk
+		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: spk}, seq: a.Commit.Seq, at: now}
 		if src, _ := s.terms(q.Src); src != q.Src {
 			q.Src, q.BeforeGlossary = src, q.Src
 		}
@@ -630,7 +627,10 @@ func (s *Session) maybeDraftLocked(st *State) {
 	if !s.draft.due(n, draftStep(st.PendingLang), time.Now()) {
 		return
 	}
-	text, src := st.Pending, st.PendingLang
+	text, src, spk := st.Pending, st.PendingLang, 0
+	if n := len(st.Lines); n > 0 {
+		spk = st.Lines[n-1].Speaker
+	}
 	if lang.Spaced(src) {
 		if i := strings.LastIndexByte(text, ' '); i > 0 && !strings.HasSuffix(text, " ") {
 			text = text[:i]
@@ -641,7 +641,7 @@ func (s *Session) maybeDraftLocked(st *State) {
 	gen := s.draft.start(n, time.Now(), cancel)
 	s.spawnLocked(func() {
 		defer cancel()
-		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Speaker: s.lastSpk}, nil)
+		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Speaker: spk}, nil)
 		s.update(func(st *State) {
 			if !s.draft.finish(gen) {
 				return
@@ -666,7 +666,7 @@ func (s *Session) translateLoop() {
 			}
 			s.update(func(st *State) { st.Stats.Latency.Queue.Add(time.Since(l.at)) })
 			_, terms := s.terms(l.Src)
-			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Speaker: l.Speaker, Prev: l.prev}
+			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Speaker: l.Speaker}
 			shown := false
 			first := func(st *State) {
 				if shown {

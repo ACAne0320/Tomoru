@@ -57,7 +57,7 @@ func label(speaker int, speak func(int) string) string {
 	if speaker <= 0 || speak == nil {
 		return ""
 	}
-	return speak(speaker) + " "
+	return speak(speaker)
 }
 
 func (e Entry) translation(head Head) string {

@@ -99,13 +99,13 @@ func (s *Segmenter) Final(incoming []Token) []Action {
 	if s.volCommitted != "" && len(toks) > 0 {
 		toks = s.reconcile(toks)
 	}
-	if spk := speakerOf(toks); spk > 0 && s.spk > 0 && spk != s.spk {
-		if seg := s.flush(SpeakerTurn); seg != nil {
-			acts = append(acts, Action{Commit: seg})
+	if len(toks) > 0 {
+		if spk := toks[0].Speaker; s.spk > 0 && spk != s.spk {
+			if seg := s.flush(SpeakerTurn); seg != nil {
+				acts = append(acts, Action{Commit: seg})
+			}
 		}
-		s.spk = spk
-	} else if spk > 0 && s.spk == 0 {
-		s.spk = spk
+		s.spk = toks[0].Speaker
 	}
 	s.stable = append(s.stable, toks...)
 	s.vol, s.volParts = "", nil
@@ -122,15 +122,6 @@ func (s *Segmenter) Final(incoming []Token) []Action {
 	return append(acts, s.evaluate()...)
 }
 
-func speakerOf(toks []Token) int {
-	for _, t := range toks {
-		if t.Speaker > 0 {
-			return t.Speaker
-		}
-	}
-	return 0
-}
-
 func (s *Segmenter) flush(reason Reason) *Segment {
 	text := clean(s.stableText())
 	st := s.stable
@@ -138,13 +129,8 @@ func (s *Segmenter) flush(reason Reason) *Segment {
 	if !hasSpeech(text) {
 		return nil
 	}
-	seg := &Segment{Text: text, Final: true, Reason: reason, Speaker: s.spk}
-	if len(st) > 0 {
-		seg.Start, seg.End = st[0].Start, st[len(st)-1].End
-		s.committedUntil = max(s.committedUntil, seg.End)
-	} else {
-		seg.Start, seg.End = s.clock, s.clock
-	}
+	seg := &Segment{Text: text, Final: true, Reason: reason, Speaker: s.spk, Start: st[0].Start, End: st[len(st)-1].End}
+	s.committedUntil = max(s.committedUntil, seg.End)
 	s.seq++
 	seg.Seq = s.seq
 	return seg
@@ -206,17 +192,17 @@ func (s *Segmenter) timeVolSegs(toks []Token, finalText string) {
 
 func (s *Segmenter) Volatile(parts []Token, end float64, speaker int) []Action {
 	var acts []Action
-	if speaker > 0 && s.spk > 0 && speaker != s.spk && len(s.stable) > 0 {
-		if seg := s.flush(SpeakerTurn); seg != nil {
-			acts = append(acts, Action{Commit: seg})
+	if s.spk > 0 && speaker != s.spk {
+		if len(s.stable) > 0 {
+			if seg := s.flush(SpeakerTurn); seg != nil {
+				acts = append(acts, Action{Commit: seg})
+			}
 		}
 		s.spk = speaker
 	}
 	s.clock = max(s.clock, end)
 	s.vol, s.volParts, s.volEnd = joinTokens(parts), parts, end
-	if speaker > 0 {
-		s.volSpk = speaker
-	}
+	s.volSpk = speaker
 	if hasSpeech(s.vol) {
 		s.lastSpeechEnd = max(s.lastSpeechEnd, end)
 	}

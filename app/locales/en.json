@@ -2776,6 +2776,7 @@
   "speakersNeedModel": "Needs a {size} on-device model",
   "speakersNoGPU": "No usable GPU. Uses about 2 extra CPU cores.",
   "speakersApple": "Apple Speech doesn't pass audio to Tomoru. Choose another speech engine to use this.",
+  "speakersFailed": "Couldn't tell speakers apart: {reason}",
   "speakerName": "Speaker {n}",
   "speakerLine": "Speaker {n}: ",
   "@speakers": {
@@ -2798,6 +2799,15 @@
   },
   "@speakersApple": {
     "description": "Why speaker names are unavailable with Apple's recognition."
+  },
+  "@speakersFailed": {
+    "description": "Under the speakers setting when the diarizer could not start or stopped during a session.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "the runtime did not start"
+      }
+    }
   },
   "@speakerName": {
     "description": "A speaker label before a subtitle line.",

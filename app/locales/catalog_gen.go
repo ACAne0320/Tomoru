@@ -8357,6 +8357,22 @@ func (msgs Messages) SpeakersApple() string {
 	return Catalog.Format(msgs.locale, "speakersApple", nil)
 }
 
+// SpeakersFailed says "Couldn't tell speakers apart: {reason}"
+// in the language the app shows.
+//
+// Under the speakers setting when the diarizer could not start or stopped
+// during a session.
+func SpeakersFailed(reason string) string { return In(i18n.Locale()).SpeakersFailed(reason) }
+
+// SpeakersFailed says "Couldn't tell speakers apart: {reason}"
+// in the language of msgs.
+//
+// Under the speakers setting when the diarizer could not start or stopped
+// during a session.
+func (msgs Messages) SpeakersFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "speakersFailed", map[string]any{"reason": reason})
+}
+
 // SpeakerName says "Speaker {n}"
 // in the language the app shows.
 //

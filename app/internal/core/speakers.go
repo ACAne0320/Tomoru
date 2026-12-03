@@ -19,14 +19,22 @@ func (c *Core) speakerTurns(p prefs.Prefs) batch.Turns {
 		return nil
 	}
 	path := c.deps.Models.Path(models.DiarizerID)
+	c.work.Post(func() { c.speakersErr = nil })
 	return diarize.StartLate(func() (*diarize.Tracker, error) {
 		bin, err := c.deps.ASRPath()
 		if err != nil {
 			return nil, err
 		}
 		return diarize.Open(bin, lib, path, 0)
+	}, func(err error) {
+		c.work.Post(func() {
+			c.speakersErr = err
+			c.changed()
+		})
 	})
 }
+
+func (c *Core) SpeakersFailed() error { return c.speakersErr }
 
 func (c *Core) useSpeakers() {
 	c.warmDiarizer()

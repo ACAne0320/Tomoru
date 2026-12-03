@@ -501,7 +501,7 @@ func TestWrittenText(t *testing.T) {
 }
 
 func TestDialoguePrompt(t *testing.T) {
-	r := Request{Src: "en", Tgt: "zh", Text: "that is mine", Speaker: 2, Prev: 1}
+	r := Request{Src: "en", Tgt: "zh", Text: "that is mine", Speaker: 2}
 	if p := indexPrompt(r); !strings.Contains(p, "第 2 位") {
 		t.Errorf("index prompt: %s", p)
 	}

@@ -73,9 +73,7 @@ type Event struct {
 	Tokens []Token `json:"tokens,omitempty"`
 	Lang   string  `json:"lang,omitempty"`
 
-	Speaker int    `json:"speaker,omitempty"`
-	Dim     int    `json:"dim,omitempty"`
-	Data    string `json:"data,omitempty"`
+	Speaker int `json:"speaker,omitempty"`
 
 	T float64 `json:"t,omitempty"`
 

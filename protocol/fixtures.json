@@ -135,20 +135,6 @@
       "y": 900
     },
     {
-      "type": "result",
-      "final": true,
-      "start": 1.2,
-      "end": 2.4,
-      "speaker": 2,
-      "tokens": [
-        {
-          "text": "Mine",
-          "start": 1.2,
-          "end": 2.4
-        }
-      ]
-    },
-    {
       "type": "speaker",
       "t": 9.1,
       "speaker": 2

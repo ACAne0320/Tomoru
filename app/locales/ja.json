@@ -561,6 +561,7 @@
   "speakersNeedModel": "オンデバイスモデルのダウンロードが必要です（{size}）",
   "speakersNoGPU": "使える GPU がないため、CPU を約 2 コア多く使います",
   "speakersApple": "Apple 音声認識は音声を Tomoru に渡さないため使えません。ほかの音声認識を選ぶと使えます",
+  "speakersFailed": "話者を区別できませんでした：{reason}",
   "speakerName": "話者 {n}",
   "speakerLine": "話者 {n}："
 }

@@ -303,7 +303,7 @@ func (r *Runner) turn() error {
 		return nil
 	}
 	cut = min(cut, r.stepped)
-	if cut <= r.start || cut > r.total {
+	if cut <= r.start {
 		r.spk = spk
 		return nil
 	}

@@ -3,6 +3,7 @@ package diarize
 import (
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"log"
 	"sync"
 	"time"
@@ -18,16 +19,15 @@ type turn struct {
 }
 
 type Client struct {
-	p      *engine.Process
-	audio  chan string
-	turns  chan turn
-	ready  chan struct{}
-	failed chan error
-	once   bool
+	p     *engine.Process
+	audio chan string
+	turns chan turn
+	ready chan struct{}
+	once  bool
 }
 
 func Start(bin, lib, model string, gpu int) (*Client, error) {
-	c := &Client{audio: make(chan string, behind), turns: make(chan turn, 16), ready: make(chan struct{}), failed: make(chan error, 1)}
+	c := &Client{audio: make(chan string, behind), turns: make(chan turn, 16), ready: make(chan struct{})}
 	p, err := engine.Diarize(bin, lib, model, gpu, c.event)
 	if err != nil {
 		return nil, err
@@ -37,11 +37,8 @@ func Start(bin, lib, model string, gpu int) (*Client, error) {
 	case <-c.ready:
 		go c.write()
 		return c, nil
-	case err := <-c.failed:
-		p.Stop()
-		return nil, err
 	case <-p.Done():
-		return nil, errors.New("diarize: tomoru-asr ended")
+		return nil, c.ended()
 	case <-time.After(90 * time.Second):
 		p.Stop()
 		return nil, errors.New("diarize: the runtime did not start")
@@ -60,12 +57,14 @@ func (c *Client) event(ev engine.Event) {
 		case c.turns <- turn{at: ev.T, speaker: ev.Speaker}:
 		default:
 		}
-	case engine.EventError:
-		select {
-		case c.failed <- errors.New("diarize: " + ev.Code + ": " + ev.Message):
-		default:
-		}
 	}
+}
+
+func (c *Client) ended() error {
+	if err := c.p.Err(); err != nil {
+		return fmt.Errorf("diarize: %w", err)
+	}
+	return errors.New("diarize: tomoru-asr ended")
 }
 
 const behind = 300
@@ -73,6 +72,11 @@ const behind = 300
 var errBehind = errors.New("diarize: fell 30 s behind the audio")
 
 func (c *Client) Push(pcm []byte) error {
+	select {
+	case <-c.p.Done():
+		return c.ended()
+	default:
+	}
 	select {
 	case c.audio <- base64.StdEncoding.EncodeToString(pcm):
 		return nil
@@ -98,6 +102,7 @@ func (c *Client) Stop() { c.p.Stop() }
 
 type Tracker struct {
 	client  *Client
+	err     error
 	turns   chan turn
 	base    int64
 	started bool
@@ -128,11 +133,18 @@ func (t *Tracker) Observe(pcm []byte, at int64) {
 	}
 	if t.client != nil {
 		if err := t.client.Push(pcm); err != nil {
-			log.Printf("speakers: %v", err)
-			t.client.Stop()
-			t.client = nil
+			t.drop(err, at)
 		}
 	}
+}
+
+func (t *Tracker) drop(err error, at int64) {
+	log.Printf("speakers: %v", err)
+	t.client.Stop()
+	t.client, t.err = nil, err
+	t.arrive()
+	t.turns = nil
+	t.pending = append(t.pending, turn{at: float64(at-t.base) / Rate})
 }
 
 func (t *Tracker) Poll() (cut int64, speaker int, switched bool) {
@@ -210,27 +222,31 @@ type Late struct {
 	t       *Tracker
 	que     []buffered
 	stopped bool
+	failed  func(error)
 }
 
-func StartLate(start func() (*Tracker, error)) *Late {
-	l := &Late{}
+func StartLate(start func() (*Tracker, error), failed func(error)) *Late {
+	l := &Late{failed: failed}
 	go func() {
 		t, err := start()
-		if err != nil {
-			log.Printf("speakers: %v", err)
-			return
-		}
 		l.mu.Lock()
 		defer l.mu.Unlock()
-		if l.stopped {
+		switch {
+		case l.stopped && err == nil:
 			go t.Stop()
 			return
+		case l.stopped:
+			return
+		case err != nil:
+			log.Printf("speakers: %v", err)
+			go failed(err)
+			return
 		}
+		l.t = t
 		for _, b := range l.que {
-			t.Observe(b.pcm, b.at)
+			l.observe(b.pcm, b.at)
 		}
 		l.que = nil
-		l.t = t
 	}()
 	return l
 }
@@ -242,11 +258,20 @@ func (l *Late) Observe(pcm []byte, at int64) {
 		return
 	}
 	if l.t != nil {
-		l.t.Observe(pcm, at)
+		l.observe(pcm, at)
 		return
 	}
-	if len(l.que) < 1500 {
-		l.que = append(l.que, buffered{at: at, pcm: append([]byte(nil), pcm...)})
+	if len(l.que) == behind/2 {
+		l.que = l.que[1:]
+	}
+	l.que = append(l.que, buffered{at: at, pcm: append([]byte(nil), pcm...)})
+}
+
+func (l *Late) observe(pcm []byte, at int64) {
+	held := l.t.err
+	l.t.Observe(pcm, at)
+	if err := l.t.err; err != nil && held == nil {
+		go l.failed(err)
 	}
 }
 

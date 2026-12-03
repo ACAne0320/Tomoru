@@ -217,11 +217,11 @@ func TestSpeakerExport(t *testing.T) {
 	start := time.Now()
 	head := Head{Start: start}
 	es := []Entry{{KeptAt: start, Start: start, End: start.Add(2 * time.Second), Speaker: 2, Src: "that is mine", Tgt: "那是我的"}}
-	speak := func(n int) string { return fmt.Sprintf("S%d", n) }
-	if got := SRT(head, es, speak); !strings.Contains(got, "S2 that is mine") {
+	speak := func(n int) string { return fmt.Sprintf("S%d: ", n) }
+	if got := SRT(head, es, speak); !strings.Contains(got, "\nS2: that is mine\n") {
 		t.Errorf("srt:\n%s", got)
 	}
-	if got := Text("General", head, es, speak); !strings.Contains(got, "S2 that is mine") {
+	if got := Text("General", head, es, speak); !strings.Contains(got, " S2: that is mine\n") {
 		t.Errorf("text:\n%s", got)
 	}
 	if got := SRT(head, es, nil); strings.Contains(got, "S2") {

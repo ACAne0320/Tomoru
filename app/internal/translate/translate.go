@@ -29,7 +29,6 @@ type Request struct {
 	Terms    []Term
 	About    string
 	Speaker  int
-	Prev     int
 }
 
 func (r Request) dialogue() bool { return r.Speaker > 0 }

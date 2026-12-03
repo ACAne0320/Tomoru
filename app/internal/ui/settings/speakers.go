@@ -40,6 +40,8 @@ func (s *Settings) speakersCard(c *ui.Context) {
 					if st.Err != nil {
 						kit.Warning(c, shared.DownloadError(st.Err)).MaxLines(2)
 					}
+				case k.Preferences().Speakers && k.SpeakersFailed() != nil:
+					kit.Warning(c, locales.SpeakersFailed(k.SpeakersFailed().Error())).MaxLines(2)
 				}
 				if k.NoGPU() {
 					ui.Text(c, locales.SpeakersNoGPU()).FontSize(kit.TextCaption).TextColor(muted).MaxLines(2)

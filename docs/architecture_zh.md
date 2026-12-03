@@ -2,7 +2,7 @@
 
 [English](architecture.md)
 
-本文描述维护中的代码边界。开发与验证入口见 [开发指南](development_zh.md)，边界决策见 [ADR 001](adr/001-state-events-and-runtime-boundaries_zh.md)。代码不写注释：各部分背后的决定都在 [`adr/`](adr/)，从 [ADR 002](adr/002-live-session-and-segmenting_zh.md)（实时会话）到 [ADR 013](adr/013-selection-translation_zh.md)（划词翻译）。
+本文描述维护中的代码边界。开发与验证入口见 [开发指南](development_zh.md)，边界决策见 [ADR 001](adr/001-state-events-and-runtime-boundaries_zh.md)。代码不写注释：各部分背后的决定都在 [`adr/`](adr/)，从 [ADR 002](adr/002-live-session-and-segmenting_zh.md)（实时会话）到 [ADR 014](adr/014-speaker-diarization_zh.md)（分辨说话人）。
 
 ## 目录与职责
 
@@ -12,7 +12,7 @@
 | `app/main.go` | 桌面组装入口；解析应用资源路径，创建根 context，注入平台能力 |
 | `app/internal/core/` | 应用命令、各功能状态所有者及协调入口 |
 | `app/internal/live/` | 一次实时会话；识别事件、断句、翻译队列及句子生命周期 |
-| `app/internal/asr/` | 识别：会话运行的接口、可选的识别引擎（`Specs`）及其适配器：`asr/batch` 运行整段解码器（`asr/sensevoice`、`asr/llama`、`asr/openai`），`asr/qwencloud` 和 `asr/openai` 的 `Realtime` 流式连接云端，`asr/apple` 告诉引擎里的 Apple 识别何时定稿，`asr/diarize` 分辨说话人并在换人的地方切开语音（[ADR 013](adr/014-speaker-diarization_zh.md)）；见[识别适配层](recognition_zh.md) |
+| `app/internal/asr/` | 识别：会话运行的接口、可选的识别引擎（`Specs`）及其适配器：`asr/batch` 运行整段解码器（`asr/sensevoice`、`asr/llama`、`asr/openai`），`asr/qwencloud` 和 `asr/openai` 的 `Realtime` 流式连接云端，`asr/apple` 告诉引擎里的 Apple 识别何时定稿，`asr/diarize` 分辨说话人并在换人的地方切开语音（[ADR 014](adr/014-speaker-diarization_zh.md)）；见[识别适配层](recognition_zh.md) |
 | `app/internal/provider/` | 桌面与 benchmark 共用的翻译器构造 |
 | `app/internal/engine/`、`resource/` | 子进程协议与显式资源根查找，不依赖桌面框架 |
 | `app/internal/segment/`、`translate/` | 断句规则、翻译接口和各翻译实现 |

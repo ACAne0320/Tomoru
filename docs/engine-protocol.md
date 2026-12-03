@@ -113,9 +113,6 @@ A recognition result: the hypothesis for the audio from `start` to `end`.
   not timed the words yet.
 - **`conf`** is the recognizer's confidence from 0 to 1, where it gives one. On macOS that is
   final results only.
-- **`speaker`** is which voice said the stretch, from 1, where the app tells voices apart: it is
-  absent unless the user turned speaker names on, and a stretch never mixes two voices, because
-  the app cuts speech where the voice changes (`app/internal/asr/diarize`).
 - **`lang`** is the language heard, of the app's codes (`ja`, `zh`), where the recognizer tells it:
   the app's own recognizers (tomoru-asr's SenseVoice, Qwen3-ASR) do, sentence by sentence, which
   is how a session of Auto-detect knows what each line is in. The capture engines leave it out.
@@ -174,6 +171,7 @@ time goes on as the audio does.
 | `assets-failed` | the recognition assets didn't download |
 | `capture-failed` | capture stopped, or didn't start |
 | `model-failed` | the recognition model could not be loaded (`tomoru-asr`) |
+| `runtime-failed` | the diarization runtime or model could not be loaded (`tomoru-asr diarize`) |
 | `internal` | anything else |
 
 After an error, `listen` exits, so a capture or recognizer failure ends the run. The app decides
@@ -291,7 +289,7 @@ An engine whose recognizer can't do this ignores it.
 
 ```
 tomoru-asr serve --model <dir> --lang <auto|zh|en|ja|ko|yue> [--threads <n>]   decode stretches of speech
-tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>] [--chunk <n>] [--right <n>]   tell voices apart
+tomoru-asr diarize --lib <dir> --model <file> [--gpu <n>] [--chunk <n>] [--right <n>] [--min <s>]   tell voices apart
 ```
 
 `<dir>` is a downloaded model (SenseVoice: `model.int8.onnx` and `tokens.txt`). The app cuts speech
@@ -327,7 +325,7 @@ into stretches and asks for each to be decoded as it grows and once more when it
   {"type":"ready"}
   ```
 
-- Its `error` codes are `model-failed` and `internal` (invalid JSON, malformed PCM or an input read
+- Its `error` codes are `model-failed`, `runtime-failed` (`diarize`) and `internal` (invalid JSON, malformed PCM or an input read
   error); each ends it.
 
 ## Replay

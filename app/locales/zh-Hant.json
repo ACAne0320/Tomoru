@@ -561,6 +561,7 @@
   "speakersNeedModel": "需要下載本機模型（{size}）",
   "speakersNoGPU": "沒有可用的顯示卡，會多用約 2 個 CPU 核心",
   "speakersApple": "Apple 語音辨識不會把聲音傳給 Tomoru，換用其他語音辨識後可用",
+  "speakersFailed": "區分說話者沒能執行：{reason}",
   "speakerName": "說話者 {n}",
   "speakerLine": "說話者 {n}："
 }
