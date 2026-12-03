@@ -46,17 +46,20 @@ func TestTrackerTurns(t *testing.T) {
 	}
 }
 
-func TestSpeakerAtWithoutPoll(t *testing.T) {
+func TestSpeakerInWithoutPoll(t *testing.T) {
 	ch := make(chan turn, 4)
 	tr := newTracker(ch)
 	tr.started, tr.base = true, 0
 	ch <- turn{at: 1.21, speaker: 1}
 	ch <- turn{at: 9.1, speaker: 2}
-	if spk := tr.SpeakerAt(int64(3 * Rate)); spk != 1 {
-		t.Errorf("3 seconds in: speaker %d, want 1", spk)
+	if spk := tr.SpeakerIn(3*Rate, 5*Rate); spk != 1 {
+		t.Errorf("3 to 5 seconds: speaker %d, want 1", spk)
+	}
+	if spk := tr.SpeakerIn(int64(8.5*Rate), 12*Rate); spk != 2 {
+		t.Errorf("a line starting just before the turn: speaker %d, want 2", spk)
 	}
 	ch <- turn{at: 12, speaker: 1}
-	if spk := tr.SpeakerAt(int64(20 * Rate)); spk != 1 {
+	if spk := tr.SpeakerIn(20*Rate, 20*Rate); spk != 1 {
 		t.Errorf("20 seconds in: speaker %d, want 1", spk)
 	}
 	if got := len(tr.at); got != 3 {
@@ -170,7 +173,7 @@ func TestEndedDiarizerLeavesNoSpeaker(t *testing.T) {
 	if tr.err == nil || !strings.Contains(tr.err.Error(), "the GPU went away") {
 		t.Errorf("the reason is lost: %v", tr.err)
 	}
-	if got := []int{tr.SpeakerAt(Rate / 2), tr.SpeakerAt(2 * Rate)}; !slices.Equal(got, []int{1, 0}) {
+	if got := []int{tr.SpeakerIn(Rate/2, Rate/2), tr.SpeakerIn(2*Rate, 2*Rate)}; !slices.Equal(got, []int{1, 0}) {
 		t.Errorf("speakers %v before and after the diarizer ended", got)
 	}
 }

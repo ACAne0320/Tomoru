@@ -200,7 +200,9 @@ func have(dir string, mod Model) (done int64, all bool) {
 			return done, all
 		}
 		all = false
-		if fi, err := os.Stat(filepath.Join(dir, mod.Dir, a.Name) + ".part"); err == nil && fi.Size() <= a.Size {
+		if fi, err := os.Stat(filepath.Join(dir, mod.Dir, a.Name)); err == nil && fi.Size() == a.Size {
+			done += a.Size
+		} else if fi, err := os.Stat(filepath.Join(dir, mod.Dir, a.Name) + ".part"); err == nil && fi.Size() <= a.Size {
 			done += fi.Size()
 		}
 	}
@@ -347,7 +349,29 @@ func (m *Manager) downloadArchive(ctx context.Context, mod Model, a Archive, j *
 		return nil
 	}
 	path := filepath.Join(m.Dir(), mod.Dir, a.Name)
+	kept := false
+	if _, err := os.Stat(path); err == nil {
+		m.set(func() { j.state = Verifying })
+		if kept, err = checksum(ctx, path, a.SHA256); err != nil {
+			return err
+		}
+	}
+	if !kept {
+		if err := m.fetchArchive(ctx, a, path, j, before); err != nil {
+			return err
+		}
+	}
+	if err := unpack(ctx, path, lib); err != nil {
+		return err
+	}
+	m.set(func() { j.state = Downloading })
+	return nil
+}
+
+func (m *Manager) fetchArchive(ctx context.Context, a Archive, path string, j *job, before int64) error {
+	os.Remove(path)
 	part := path + ".part"
+	m.set(func() { j.state = Downloading })
 	if err := m.fetchTo(ctx, ArchiveURLs(a, m.mirrors), a.Size, part, j, before); err != nil {
 		return err
 	}
@@ -360,14 +384,7 @@ func (m *Manager) downloadArchive(ctx context.Context, mod Model, a Archive, j *
 		os.Remove(part)
 		return ErrChecksum
 	}
-	if err := os.Rename(part, path); err != nil {
-		return err
-	}
-	if err := unpack(ctx, path, lib); err != nil {
-		return err
-	}
-	m.set(func() { j.state = Downloading })
-	return nil
+	return os.Rename(part, path)
 }
 
 func (m *Manager) downloadFile(ctx context.Context, mod Model, file File, j *job, before int64) error {

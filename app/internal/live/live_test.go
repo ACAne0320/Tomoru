@@ -517,7 +517,7 @@ type speakers struct {
 
 func (s *speakers) Observe([]byte, int64) {}
 
-func (s *speakers) SpeakerAt(at int64) int {
+func (s *speakers) SpeakerIn(at, _ int64) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.asked = append(s.asked, at)
@@ -533,12 +533,27 @@ func (s *speakers) Stop() {
 	s.stopped++
 }
 
+type dialogues struct {
+	mu   sync.Mutex
+	seen map[string]bool
+}
+
+func (d *dialogues) Translate(_ context.Context, r translate.Request, _ func(string)) (string, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !r.Draft {
+		d.seen[r.Text] = r.Dialogue
+	}
+	return r.Text, nil
+}
+
 func TestSpeakersOfStreamedLines(t *testing.T) {
 	spk := &speakers{}
+	tr := &dialogues{seen: map[string]bool{}}
 	lines := make(chan Line, 4)
 	var mu sync.Mutex
 	var last State
-	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: upper{}, Speakers: func() Speakers { return spk }, OnLine: func(e LineEvent) {
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, Speakers: func() Speakers { return spk }, OnLine: func(e LineEvent) {
 		if e.Kind == LineCommitted {
 			lines <- e.Line
 		}
@@ -565,6 +580,22 @@ func TestSpeakersOfStreamedLines(t *testing.T) {
 	mu.Unlock()
 	if !many {
 		t.Error("two voices are not noted")
+	}
+	for deadline := time.Now().Add(2 * time.Second); ; {
+		tr.mu.Lock()
+		one, okOne := tr.seen["こんばんは。"]
+		two, okTwo := tr.seen["おはよう。"]
+		tr.mu.Unlock()
+		if okOne && okTwo {
+			if one || !two {
+				t.Errorf("told a dialogue: first voice %v, second %v", one, two)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("lines not translated")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	s.Stop()
 	spk.mu.Lock()

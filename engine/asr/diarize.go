@@ -37,6 +37,8 @@ type diarizer struct {
 	model, stream unsafe.Pointer
 	push          func(unsafe.Pointer, *float32, uintptr, int32) int32
 	segments      func(unsafe.Pointer, unsafe.Pointer, *diarSegment, uintptr, *uintptr) int32
+	frames        func(unsafe.Pointer) int64
+	framed        int64
 	speaker       int
 	min           float64
 	fed           float64
@@ -69,6 +71,7 @@ func openDiarizer(lib, model string, gpu, chunk, right int32, minDur float64) (*
 		push        func(unsafe.Pointer, *float32, uintptr, int32) int32
 		segments    func(unsafe.Pointer, unsafe.Pointer, *diarSegment, uintptr, *uintptr) int32
 		closeStream func(unsafe.Pointer)
+		frames      func(unsafe.Pointer) int64
 	)
 	purego.RegisterLibFunc(&create, handle, "nemo_speech_diar_create")
 	purego.RegisterLibFunc(&destroy, handle, "nemo_speech_diar_destroy")
@@ -76,6 +79,7 @@ func openDiarizer(lib, model string, gpu, chunk, right int32, minDur float64) (*
 	purego.RegisterLibFunc(&push, handle, "nemo_speech_diar_stream_push_f32")
 	purego.RegisterLibFunc(&segments, handle, "nemo_speech_diar_segments")
 	purego.RegisterLibFunc(&closeStream, handle, "nemo_speech_diar_stream_close")
+	purego.RegisterLibFunc(&frames, handle, "nemo_speech_diar_frame_count")
 
 	cfg := diarCfg{Size: unsafe.Sizeof(diarCfg{}), ModelPath: cstring(model), GPU: gpu, Preset: cstring("v3-streaming"), Chunk: chunk, Right: right}
 	var m unsafe.Pointer
@@ -93,7 +97,7 @@ func openDiarizer(lib, model string, gpu, chunk, right int32, minDur float64) (*
 		destroy(m)
 		return nil, fmt.Errorf("diarize: stream open failed with %d", st)
 	}
-	return &diarizer{model: m, stream: s, push: push, segments: segments, min: minDur, after: -1}, nil
+	return &diarizer{model: m, stream: s, push: push, segments: segments, frames: frames, min: minDur, after: -1}, nil
 }
 
 func (d *diarizer) feed(samples []float32) {
@@ -109,6 +113,11 @@ func (d *diarizer) feed(samples []float32) {
 }
 
 func (d *diarizer) poll() {
+	n := d.frames(d.stream)
+	if n == d.framed {
+		return
+	}
+	d.framed = n
 	var count uintptr
 	d.segments(d.stream, nil, nil, 0, &count)
 	if count == 0 {

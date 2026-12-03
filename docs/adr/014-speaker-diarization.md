@@ -48,12 +48,16 @@ and 12 of 16 on the same audio.
    `speaker` when the next final result belongs to another voice. A turn needs the new voice to
    speak alone for 0.4 s: an answer over the other voice, or a short one, is no turn, which is
    what keeps an "mm" from cutting the line. A grey line carries the speaker
-   the recognition result named, so it no longer changes name when it is committed.
+   the recognition result named, so it no longer changes name when it is committed. Qwen Cloud
+   and OpenAI Realtime name no speaker, so their lines get the voice that covers most of the
+   line's time: the time a line starts sits before the turn, and named the previous voice.
 7. **The name is cosmetic and optional.** `prefs.Speakers` is off by default; the line shows
    `locales.SpeakerName`, the export prefixes the same, and an unknown voice shows nothing. When
    the diarizer stops during a session (it fell 30 s behind, or its process ended), the lines after
    it show nothing either, and the reason shows under the setting.
-   Voices are numbered in the order they are first heard, not by the model's speaker slot.
+   Voices are numbered in the order they are first heard, not by the model's speaker slot. A line
+   is translated as one side of a conversation only once a second voice has been heard, and the
+   prompt carries no number, so it stays the same when the voice changes.
 8. **CAM++ is gone**: its model entry, the `embed` subcommand and the embedding tracker are
    removed rather than kept as a fallback.
 
@@ -98,8 +102,14 @@ and 12 of 16 on the same audio.
   speaker 1 at 1.21 s, speaker 2 at 9.10 s, matching the segments the model reports on its own.
   The three-podcast numbers above are the author's, from the pull request.
 - Cache sizes: a local `tomoru-bench` build with the diarizer wired in (not in the repo), live on
-  this Mac with Metal, 300 s each of `en-podcast-lex`,
-  `zh-podcast-roundtable` and `ja-podcast-coten`, gives the right number on 69% of lines with the
-  model's sizes and 79% with FIFO 376, cache 188, update 144. `nemo-speech diarize` on 300 s of
+  this Mac with Metal, 300 s each of `en-podcast-lex`, `zh-podcast-roundtable` and
+  `ja-podcast-coten`, gives the right number on 69% of lines with the model's sizes and 79% with
+  FIFO 376, cache 188, update 144. `nemo-speech diarize` on 300 s of
   `zh-podcast-roundtable` takes 214 s against 323 s on an i5-9300H CPU, and 32 s against 194 s with
   Vulkan on a GTX 1650.
+- Streaming lookup: a local bench build with the diarizer on Metal ran 300 s each of the same three
+  podcasts through the real services. With Qwen Cloud, 278 lines, the voice at a line's start
+  names 65% of them right and the voice covering most of the line 71%; with OpenAI Realtime
+  (`gpt-live-transcribe`), 250 lines, 65% against 77%.
+- Reading segments only when the frame count moves: 20 minutes of the four podcasts through
+  `tomoru-asr diarize` with Metal take 2.0 s of CPU instead of 5.0, with the same 103 turns.

@@ -99,7 +99,7 @@ type Config struct {
 
 type Speakers interface {
 	Observe(pcm []byte, at int64)
-	SpeakerAt(at int64) int
+	SpeakerIn(from, to int64) int
 	Stop()
 }
 
@@ -225,8 +225,9 @@ func (s *Session) waitEndLocked(seq int) {
 
 type queued struct {
 	Line
-	seq int
-	at  time.Time
+	seq      int
+	at       time.Time
+	dialogue bool
 }
 
 func (s *Session) wall(t float64) time.Time {
@@ -479,7 +480,7 @@ func (s *Session) handle(ev engine.Event) {
 		}
 		spk := a.Commit.Speaker
 		if spk == 0 && s.speakers != nil {
-			spk = s.speakers.SpeakerAt(int64(a.Commit.Start * 16000))
+			spk = s.speakers.SpeakerIn(int64(a.Commit.Start*16000), int64(a.Commit.End*16000))
 		}
 		q := queued{Line: Line{Src: a.Commit.Text, Lang: l, Speaker: spk}, seq: a.Commit.Seq, at: now}
 		if src, _ := s.terms(q.Src); src != q.Src {
@@ -515,6 +516,14 @@ func (s *Session) handle(ev engine.Event) {
 			if s.cfg.LineMetadata != nil {
 				metadata = s.cfg.LineMetadata()
 			}
+			switch {
+			case q.Speaker == 0:
+			case s.firstVoice == 0:
+				s.firstVoice = q.Speaker
+			case q.Speaker != s.firstVoice:
+				st.ManyVoices = true
+			}
+			q.dialogue = st.ManyVoices
 			s.active[q.ID] = activeLine{Line: q.Line, metadata: metadata}
 			s.emitLineLocked(LineCommitted, q.Line, metadata)
 			if s.cfg.Translator == nil || q.Lang == s.cfg.Tgt {
@@ -533,13 +542,6 @@ func (s *Session) handle(ev engine.Event) {
 			}
 			st.Lines = append(st.Lines, q.Line)
 			st.Stats.Lines++
-			switch {
-			case q.Speaker == 0:
-			case s.firstVoice == 0:
-				s.firstVoice = q.Speaker
-			case q.Speaker != s.firstVoice:
-				st.ManyVoices = true
-			}
 		}
 		for _, e := range spoke {
 			if !e.at.IsZero() {
@@ -627,10 +629,7 @@ func (s *Session) maybeDraftLocked(st *State) {
 	if !s.draft.due(n, draftStep(st.PendingLang), time.Now()) {
 		return
 	}
-	text, src, spk := st.Pending, st.PendingLang, 0
-	if n := len(st.Lines); n > 0 {
-		spk = st.Lines[n-1].Speaker
-	}
+	text, src, dialogue := st.Pending, st.PendingLang, st.ManyVoices
 	if lang.Spaced(src) {
 		if i := strings.LastIndexByte(text, ' '); i > 0 && !strings.HasSuffix(text, " ") {
 			text = text[:i]
@@ -641,7 +640,7 @@ func (s *Session) maybeDraftLocked(st *State) {
 	gen := s.draft.start(n, time.Now(), cancel)
 	s.spawnLocked(func() {
 		defer cancel()
-		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Speaker: spk}, nil)
+		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Dialogue: dialogue}, nil)
 		s.update(func(st *State) {
 			if !s.draft.finish(gen) {
 				return
@@ -666,7 +665,7 @@ func (s *Session) translateLoop() {
 			}
 			s.update(func(st *State) { st.Stats.Latency.Queue.Add(time.Since(l.at)) })
 			_, terms := s.terms(l.Src)
-			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Speaker: l.Speaker}
+			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Dialogue: l.dialogue}
 			shown := false
 			first := func(st *State) {
 				if shown {

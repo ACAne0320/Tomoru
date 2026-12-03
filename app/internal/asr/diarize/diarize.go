@@ -156,17 +156,28 @@ func (t *Tracker) Poll() (cut int64, speaker int, switched bool) {
 	return t.cut(e), e.speaker, true
 }
 
-func (t *Tracker) SpeakerAt(at int64) int {
+func (t *Tracker) SpeakerIn(from, to int64) int {
 	t.arrive()
 	for len(t.pending) > 0 {
 		t.cut(t.pending[0])
 	}
-	spk := 0
+	spk, most, said := 0, int64(0), map[int]int64{}
 	for i, cut := range t.at {
-		if cut > at {
-			break
+		end := to
+		if i+1 < len(t.at) {
+			end = min(to, t.at[i+1])
 		}
-		spk = t.who[i]
+		if lo := max(from, cut); end > lo {
+			said[t.who[i]] += end - lo
+		}
+		if cut <= from {
+			spk = t.who[i]
+		}
+	}
+	for i := range t.who {
+		if n := said[t.who[i]]; n > most {
+			spk, most = t.who[i], n
+		}
 	}
 	return spk
 }
@@ -284,13 +295,13 @@ func (l *Late) Poll() (int64, int, bool) {
 	return l.t.Poll()
 }
 
-func (l *Late) SpeakerAt(at int64) int {
+func (l *Late) SpeakerIn(from, to int64) int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.t == nil {
 		return 0
 	}
-	return l.t.SpeakerAt(at)
+	return l.t.SpeakerIn(from, to)
 }
 
 func (l *Late) Stop() {

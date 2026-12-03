@@ -119,16 +119,19 @@ func TestArchive(t *testing.T) {
 			t.Errorf("the link points at %q, %v", target, err)
 		}
 	}
-	mu.Lock()
-	archives := 0
-	for _, a := range asked {
-		if strings.HasSuffix(a, "/rt.tar.gz") {
-			archives++
+	archives := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		n := 0
+		for _, a := range asked {
+			if strings.HasSuffix(a, "/rt.tar.gz") {
+				n++
+			}
 		}
+		return n
 	}
-	mu.Unlock()
-	if archives != 1 {
-		t.Errorf("the archive was asked for %d times", archives)
+	if n := archives(); n != 1 {
+		t.Errorf("the archive was asked for %d times", n)
 	}
 
 	if err := m.Delete("a"); err != nil || m.Status("a").State != Missing {
@@ -136,6 +139,19 @@ func TestArchive(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "a")); !os.IsNotExist(err) {
 		t.Error("the unpacked directory is left")
+	}
+
+	os.MkdirAll(filepath.Join(dir, "a"), 0o755)
+	if err := os.WriteFile(filepath.Join(dir, "a", "rt.tar.gz"), archive, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if st := m.Status("a"); st.Done != int64(len(archive)) {
+		t.Errorf("a kept archive counts %d of %d", st.Done, len(archive))
+	}
+	m.Download("a")
+	wait(t, m, "a", Ready)
+	if n := archives(); n != 1 {
+		t.Errorf("a kept archive was downloaded again (%d requests)", n)
 	}
 }
 

@@ -501,20 +501,14 @@ func TestWrittenText(t *testing.T) {
 }
 
 func TestDialoguePrompt(t *testing.T) {
-	r := Request{Src: "en", Tgt: "zh", Text: "that is mine", Speaker: 2}
-	if p := indexPrompt(r); !strings.Contains(p, "第 2 位") {
-		t.Errorf("index prompt: %s", p)
-	}
-	if p := hymtPrompt(r); !strings.Contains(p, "第 2 位") {
-		t.Errorf("hy-mt prompt: %s", p)
-	}
-	if p := chatSystem(r); !strings.Contains(p, "speaker 2") {
-		t.Errorf("chat prompt: %s", p)
-	}
+	r := Request{Src: "en", Tgt: "zh", Text: "that is mine", Dialogue: true}
 	plain := Request{Src: "en", Tgt: "zh", Text: "that is mine"}
-	for _, p := range []string{indexPrompt(plain), hymtPrompt(plain), chatSystem(plain)} {
-		if strings.Contains(p, "说话人") || strings.Contains(p, "speaker 2") {
-			t.Errorf("a single voice is called a dialogue: %s", p)
+	for name, prompt := range map[string]func(Request) string{"index": indexPrompt, "hy-mt": hymtPrompt, "chat": chatSystem} {
+		if p := prompt(r); !strings.Contains(p, "多人对话") && !strings.Contains(p, "conversation") {
+			t.Errorf("%s prompt: %s", name, p)
+		}
+		if p := prompt(plain); strings.Contains(p, "多人对话") || strings.Contains(p, "conversation") {
+			t.Errorf("a single voice is called a dialogue in the %s prompt: %s", name, p)
 		}
 	}
 }

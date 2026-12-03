@@ -209,18 +209,26 @@ func (s *Segmenter) Volatile(parts []Token, end float64, speaker int) []Action {
 	return append(acts, s.evaluate()...)
 }
 
-func (s *Segmenter) volStartAt(at int) float64 {
-	var start float64
+func (s *Segmenter) volTimeAt(at int) float64 {
 	n := 0
-	for _, p := range s.volParts {
-		start = p.Start
+	for i, p := range s.volParts {
 		r := []rune(p.Text)
-		if n+len(r) > at && hasSpeech(string(r[max(0, at-n):])) {
-			break
+		if at >= n+len(r) && i < len(s.volParts)-1 {
+			n += len(r)
+			continue
 		}
-		n += len(r)
+		end := s.volEnd
+		if i+1 < len(s.volParts) {
+			end = s.volParts[i+1].Start
+		}
+		total := Letters(p.Text)
+		if total == 0 || end <= p.Start {
+			return p.Start
+		}
+		before := Letters(string(r[:min(len(r), max(0, at-n))]))
+		return p.Start + (end-p.Start)*float64(before)/float64(total)
 	}
-	return start
+	return s.volEnd
 }
 
 func (s *Segmenter) Voice(on bool, t float64) []Action {
@@ -369,7 +377,8 @@ func (s *Segmenter) commit(full []rune, stableLen, cut int, reason Reason) *Segm
 		s.committedUntil = seg.End
 		s.stable = s.stable[k:]
 	} else {
-		seg.Start = s.volStartAt(s.volPendingAt())
+		at := s.volPendingAt()
+		seg.Start, seg.End = s.volTimeAt(at), s.volTimeAt(at+cut-stableLen)
 		if len(s.stable) > 0 {
 			seg.Start = s.stable[0].Start
 			s.committedUntil = s.stable[len(s.stable)-1].End

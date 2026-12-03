@@ -340,8 +340,12 @@ func TestSpeakerTurnBeforeGreyText(t *testing.T) {
 
 func TestGreyTextTimedByPart(t *testing.T) {
 	got := commits(zhVol().Volatile([]Token{{Text: "你好。", Start: 1}, {Text: "再见。", Start: 8}}, 9, 0))
-	if len(got) != 2 || got[0].Start != 1 || got[1].Start != 8 {
+	if len(got) != 2 || got[0].Start != 1 || got[0].End != 8 || got[1].Start != 8 || got[1].End != 9 {
 		t.Fatalf("%+v", got)
+	}
+	got = commits(zhVol().Volatile(vol("你好。再见。", 0), 4, 0))
+	if len(got) != 2 || got[0].Start != 0 || got[0].End != 2 || got[1].Start != 2 || got[1].End != 4 {
+		t.Fatalf("one part, spread by letters: %+v", got)
 	}
 }
 
