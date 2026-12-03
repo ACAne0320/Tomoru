@@ -88,9 +88,9 @@
   "js": {
     "rollLang": "ja",
     "forMac": "适用于 macOS · Apple 芯片",
-    "forWindows": "适用于 Windows 11 · x64",
+    "forWindows": "适用于 Windows 10/11 · x64",
     "forLinux": "适用于 Linux · x64（.deb）",
-    "forWindowsArm": "适用于 Windows 11 · arm64",
+    "forWindowsArm": "适用于 Windows 10/11 · arm64",
     "forLinuxArm": "适用于 Linux · arm64（.deb）",
     "copied": "已复制",
     "roll": [
@@ -297,7 +297,7 @@
   },
   "callback": {
     "lead": "下载之后，app 会自己更新。",
-    "req": "macOS 26 或更新 · Apple 芯片　|　Windows 11 · x64、arm64　|　Linux · x64、arm64",
+    "req": "macOS 26 或更新 · Apple 芯片　|　Windows 10/11 · x64、arm64　|　Linux · x64、arm64",
     "peekAlt": "Tomoru 和头顶的企鹅 ルビ 从屏幕下方探出头"
   },
   "ld": {

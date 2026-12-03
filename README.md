@@ -59,7 +59,7 @@ your screen.
 | Platform | Requirements |
 |---|---|
 | macOS | macOS 26 or later, Apple silicon |
-| Windows | Windows 11, x64 or arm64 |
+| Windows | Windows 10/11, x64 or arm64 |
 | Linux | x64, Ubuntu 22.04 or newer; arm64, Ubuntu 24.04 or newer (GNOME or KDE) |
 
 ### Install from Releases

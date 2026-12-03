@@ -9,13 +9,13 @@
   "install": {
     "meta": {
       "title": "安裝與權限：系統需求、第一次打開被擋住、錄音權限 | Tomoru",
-      "description": "Tomoru 支援 macOS 26（Apple 晶片）、Windows 11（x64 或 arm64）和 Linux（x64 或 arm64）。怎麼安裝，第一次打開被 macOS 或 SmartScreen 擋住怎麼辦，要開哪些權限，字幕沒出來時先查什麼。"
+      "description": "Tomoru 支援 macOS 26（Apple 晶片）、Windows 10/11（x64 或 arm64）和 Linux（x64 或 arm64）。怎麼安裝，第一次打開被 macOS 或 SmartScreen 擋住怎麼辦，要開哪些權限，字幕沒出來時先查什麼。"
     },
     "title": "安裝與權限",
     "lead": "支援哪些系統，怎麼安裝，第一次打開被擋住怎麼辦，要開哪些權限，以及字幕沒出來時先查什麼。",
     "requirements": {
       "title": "系統需求",
-      "body": "<table><thead><tr><th>系統</th><th>需求</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 或更新，Apple 晶片</td></tr><tr><td>Windows</td><td>Windows 11，x64 或 arm64</td></tr><tr><td>Linux</td><td>x64：Ubuntu 22.04 或同樣新的發行版；arm64：Ubuntu 24.04 或同樣新的發行版；GNOME 或 KDE 桌面，PipeWire 或 PulseAudio</td></tr></tbody></table><p>Intel 晶片的 Mac 和 Windows 10 不支援。Windows 版聽電腦聲音用的系統 API 需要 Windows build 20348 或更新，Windows 10 沒有它。</p><p>在本機執行模型對記憶體或顯示記憶體另有需求，見<a href=\"/zh-hant/help/offline/\">本機離線模型</a>。</p>"
+      "body": "<table><thead><tr><th>系統</th><th>需求</th></tr></thead><tbody><tr><td>macOS</td><td>macOS 26 或更新，Apple 晶片</td></tr><tr><td>Windows</td><td>Windows 10/11，x64 或 arm64</td></tr><tr><td>Linux</td><td>x64：Ubuntu 22.04 或同樣新的發行版；arm64：Ubuntu 24.04 或同樣新的發行版；GNOME 或 KDE 桌面，PipeWire 或 PulseAudio</td></tr></tbody></table><p>Intel 晶片的 Mac 和 Windows 10 不支援。Windows 版聽電腦聲音用的系統 API 需要 Windows build 20348 或更新，Windows 10 沒有它。</p><p>在本機執行模型對記憶體或顯示記憶體另有需求，見<a href=\"/zh-hant/help/offline/\">本機離線模型</a>。</p>"
     },
     "download": {
       "title": "安裝",

@@ -2,7 +2,7 @@
 
 [中文](release_zh.md)
 
-How to build a release of Tomoru for macOS, Windows 11 (x64 and arm64) and Linux (x64 and arm64)
+How to build a release of Tomoru for macOS, Windows 10 and 11 (x64 and arm64) and Linux (x64 and arm64)
 and publish it, so that installed apps update to it.
 
 For local contributor builds, use the [development signing instructions](development.md#tools-and-running).
