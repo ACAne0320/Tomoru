@@ -2,7 +2,7 @@
 
 [English](release.md)
 
-怎样为 macOS、Windows 11（x64 和 arm64）和 Linux（x64 和 arm64）构建并发布 Tomoru 的一个版本，让已安装的 app 更新到它。
+怎样为 macOS、Windows 10 和 11（x64 和 arm64）和 Linux（x64 和 arm64）构建并发布 Tomoru 的一个版本，让已安装的 app 更新到它。
 
 贡献者在本机打包时，使用 [开发签名方式](development_zh.md#工具与启动)。下文的证书和更新密钥用于正式发布。
 

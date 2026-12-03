@@ -16,6 +16,11 @@
   Settings › Preferences.
   ([#205](https://github.com/ACAne0320/Tomoru/issues/205) by @vanjune,
   [#206](https://github.com/ACAne0320/Tomoru/pull/206))
+- Installers for Windows on Arm and arm64 Linux, and the download button picks them on those
+  computers. arm64 Linux needs Ubuntu 24.04 or a distribution as new.
+  ([#199](https://github.com/ACAne0320/Tomoru/pull/199),
+  [#200](https://github.com/ACAne0320/Tomoru/pull/200))
+- Windows 10 is supported too. ([#200](https://github.com/ACAne0320/Tomoru/pull/200))
 
 ### Fixed
 

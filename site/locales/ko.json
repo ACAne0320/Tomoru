@@ -88,8 +88,10 @@
   "js": {
     "rollLang": "ja",
     "forMac": "macOS용 · Apple 실리콘",
-    "forWindows": "Windows 11용 · x64",
+    "forWindows": "Windows 10/11용 · x64",
     "forLinux": "Linux용 · x64(.deb)",
+    "forWindowsArm": "Windows 10/11용 · arm64",
+    "forLinuxArm": "Linux용 · arm64(.deb)",
     "copied": "복사됨",
     "roll": [
       {
@@ -295,7 +297,7 @@
   },
   "callback": {
     "lead": "다운로드 후 앱이 자동으로 업데이트됩니다.",
-    "req": "macOS 26 이상 · Apple 실리콘　|　Windows 11 · x64　|　Linux · x64",
+    "req": "macOS 26 이상 · Apple 실리콘　|　Windows 10/11 · x64, arm64　|　Linux · x64, arm64",
     "peekAlt": "Tomoru와 머리 위의 펭귄 루비가 화면 아래에서 빼꼼 고개를 내미는 모습"
   },
   "ld": {
