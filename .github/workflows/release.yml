@@ -24,7 +24,13 @@ jobs:
             echo "::error::The tag $GITHUB_REF_NAME is not the version of app/mygo.json, $version."
             exit 1
           fi
-          awk -v v="## $version" '$0 == v { on = 1; next } on && /^## / { exit } on' app/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          awk -v v="## $version" '$0 == v { on = 1; next } on && /^## / { exit } on' app/CHANGELOG.md |
+            awk '
+              function flush() { if (line != "") print line; line = "" }
+              /^$/ || /^#/ { flush(); print; next }
+              line != "" && !/^ *(- |[0-9]+\. )|^\||^```/ { sub(/^ +/, ""); line = line " " $0; next }
+              { flush(); line = $0 }
+              END { flush() }' > "$RUNNER_TEMP/notes.md"
           if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
             echo "::error::app/CHANGELOG.md has no section for $version."
             exit 1
@@ -45,14 +51,38 @@ jobs:
           | | GitHub | Mainland China |
           |---|---|---|
           | macOS (Apple silicon) | [tomoru-$version-arm64.dmg]($releases/tomoru-$version-arm64.dmg) | [tomoru.acane.dev/download/mac](https://tomoru.acane.dev/download/mac?from=cloudflare) |
-          | Windows 11 x64 | [tomoru-setup-$version-amd64.exe]($releases/tomoru-setup-$version-amd64.exe) | [tomoru.acane.dev/download/windows](https://tomoru.acane.dev/download/windows?from=cloudflare) |
-          | Windows 11 arm64 | [tomoru-setup-$version-arm64.exe]($releases/tomoru-setup-$version-arm64.exe) | [tomoru.acane.dev/download/windows-arm64](https://tomoru.acane.dev/download/windows-arm64?from=cloudflare) |
+          | Windows 10/11 x64 | [tomoru-setup-$version-amd64.exe]($releases/tomoru-setup-$version-amd64.exe) | [tomoru.acane.dev/download/windows](https://tomoru.acane.dev/download/windows?from=cloudflare) |
+          | Windows 10/11 arm64 | [tomoru-setup-$version-arm64.exe]($releases/tomoru-setup-$version-arm64.exe) | [tomoru.acane.dev/download/windows-arm64](https://tomoru.acane.dev/download/windows-arm64?from=cloudflare) |
           | Linux x64 (Debian, Ubuntu) | [$deb]($releases/$deb) | [tomoru.acane.dev/download/linux](https://tomoru.acane.dev/download/linux?from=cloudflare) |
           | Linux arm64 (Debian, Ubuntu) | [$deb_arm]($releases/$deb_arm) | [tomoru.acane.dev/download/linux-arm64](https://tomoru.acane.dev/download/linux-arm64?from=cloudflare) |
 
           The mainland China links give the latest release, half an hour at most after it is published.
           $linux
           NOTES
+          credits() {
+            { grep -o '\[[^]]*\]([^)]*) by @[A-Za-z0-9-]*' || true; } |
+              awk '{ kind = $1 ~ /\/issues\// ? "issue" : "code"; if (!((kind, $NF) in seen)) { seen[kind, $NF]; print kind, $NF, $1 } }'
+          }
+          awk -v v="## $version" 'old { print } $0 == v { on = 1; next } on && /^## / { old = 1; print }' app/CHANGELOG.md |
+            credits | cut -d' ' -f1,2 > "$RUNNER_TEMP/credited.txt"
+          credits < "$RUNNER_TEMP/notes.md" | while read -r kind who link; do
+            grep -qxF "$kind $who" "$RUNNER_TEMP/credited.txt" && continue
+            case $kind in
+            code) echo "- $who made their first pull request in $link" >> "$RUNNER_TEMP/new-code.md" ;;
+            issue) echo "- $who opened their first issue, $link" >> "$RUNNER_TEMP/new-issue.md" ;;
+            esac
+          done
+          if [ -s "$RUNNER_TEMP/new-code.md" ] || [ -s "$RUNNER_TEMP/new-issue.md" ]; then
+            printf '\n## New contributors\n' >> "$RUNNER_TEMP/notes.md"
+            if [ -s "$RUNNER_TEMP/new-code.md" ]; then
+              printf '\n### Pull requests\n\n' >> "$RUNNER_TEMP/notes.md"
+              cat "$RUNNER_TEMP/new-code.md" >> "$RUNNER_TEMP/notes.md"
+            fi
+            if [ -s "$RUNNER_TEMP/new-issue.md" ]; then
+              printf '\n### Issues\n\n' >> "$RUNNER_TEMP/notes.md"
+              cat "$RUNNER_TEMP/new-issue.md" >> "$RUNNER_TEMP/notes.md"
+            fi
+          fi
       - name: Create the draft release, or update its notes
         env:
           GH_TOKEN: ${{ github.token }}
