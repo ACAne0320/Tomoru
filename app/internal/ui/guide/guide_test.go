@@ -169,7 +169,7 @@ func TestSelect(t *testing.T) {
 	if !tt.HasText(locales.ShortcutWorks()) || !tt.HasText(locales.GuideSelectFrame()) || !tt.HasText(locales.GuideSelectHere()) || k.Holds(core.PictureShortcut) {
 		t.Fatalf("works: held %v; %q", k.Holds(core.PictureShortcut), tt.Texts())
 	}
-	k.Image = core.ImageView{PNG: assets.SamplePicture("ja"), Text: "艾露娜：克劳德……"}
+	k.Image = core.ImageView{PNG: assets.SamplePicture("ja"), Text: "**艾露娜：克劳德……**"}
 	tt.Frame()
 	if !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) {
 		t.Errorf("translated: %q", tt.Texts())

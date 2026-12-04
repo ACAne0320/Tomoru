@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"tomoru/internal/core"
 	"tomoru/internal/prefs"
@@ -49,23 +50,24 @@ var phases = []struct {
 }
 
 type Guide struct {
-	core              *core.Core
-	nav               shared.Nav
-	Step              int
-	pendingStep       int
-	try               try
-	startStopRecorder shared.ShortcutRecorder
-	pictureRecorder   shared.ShortcutRecorder
-	awaitingPrompt    bool
-	sample            sample
-	sampleTranslation string
-	swaps             int
-	picks             map[core.Kind]pick
-	scroll            ui.ScrollState
-	selTry            selectionTry
-	keysShown         keysShown
-	resolving         bool
-	shownAt           time.Time
+	core                          *core.Core
+	nav                           shared.Nav
+	Step                          int
+	pendingStep                   int
+	try                           try
+	startStopRecorder             shared.ShortcutRecorder
+	pictureRecorder               shared.ShortcutRecorder
+	awaitingPrompt                bool
+	sample                        sample
+	sampleTranslation             string
+	resultMarkdown, stageMarkdown markdown.Options
+	swaps                         int
+	picks                         map[core.Kind]pick
+	scroll                        ui.ScrollState
+	selTry                        selectionTry
+	keysShown                     keysShown
+	resolving                     bool
+	shownAt                       time.Time
 }
 
 func New(k *core.Core, nav shared.Nav) *Guide {

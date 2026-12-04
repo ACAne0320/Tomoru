@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show formatted translations in both panes of the picture guide.
+
 ## 0.2.7
 
 Tomoru tells two speakers apart, and translating pauses by itself when it is left on with nothing
