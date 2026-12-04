@@ -169,14 +169,14 @@ func TestSelect(t *testing.T) {
 	if !tt.HasText(locales.ShortcutWorks()) || !tt.HasText(locales.GuideSelectFrame()) || !tt.HasText(locales.GuideSelectHere()) || k.Holds(core.PictureShortcut) {
 		t.Fatalf("works: held %v; %q", k.Holds(core.PictureShortcut), tt.Texts())
 	}
-	k.Image = core.ImageView{PNG: assets.SamplePicture("ja"), Text: "艾露娜：克劳德……"}
+	k.Image = core.ImageView{PNG: assets.SamplePicture("ja"), Text: "**艾露娜**：克劳德……"}
 	tt.Frame()
-	if !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) {
+	if got := strings.Join(tt.Texts(), ""); !strings.Contains(got, "艾露娜：克劳德……") || strings.Contains(got, "**") || tt.HasText(locales.GuideSelectHere()) {
 		t.Errorf("translated: %q", tt.Texts())
 	}
 	k.Image = core.ImageView{}
 	tt.Frame()
-	if !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) || !shared.Windows && tt.HasText(locales.GuideSelectAllow()) {
+	if got := strings.Join(tt.Texts(), ""); !strings.Contains(got, "艾露娜：克劳德……") || strings.Contains(got, "**") || tt.HasText(locales.GuideSelectHere()) || !shared.Windows && tt.HasText(locales.GuideSelectAllow()) {
 		t.Errorf("card closed: %q", tt.Texts())
 	}
 }
