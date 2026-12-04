@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"tomoru/internal/core"
 	"tomoru/internal/prefs"
@@ -59,6 +60,8 @@ type Guide struct {
 	awaitingPrompt    bool
 	sample            sample
 	sampleTranslation string
+	sampleMD          markdown.Options
+	paneMD            markdown.Options
 	swaps             int
 	picks             map[core.Kind]pick
 	scroll            ui.ScrollState

@@ -121,7 +121,7 @@ func (g *Guide) pictureChecks(c *ui.Context, keys string, works bool) {
 			return
 		}
 		ui.Column(c).Gap(kit.Space(2)).Padding(kit.Space(3), kit.Space(4)).Margin(0, 0, 0, kit.Space(7)).Radius(kit.RadiusTile).Background(pal.Card).Border(1, pal.Line).Children(func() {
-			ui.Text(c, g.sampleTranslation).FontSize(kit.TextBody).TextColor(pal.Ink).LineHeight(1.4).MaxLines(5)
+			shared.Translated(c, g.sampleTranslation, false, &g.sampleMD)
 		})
 	})
 }
@@ -195,7 +195,7 @@ func (g *Guide) pictureStage(c *ui.Context) {
 		}
 		glass(c, ui.Column(c.Key("translated")).Width(w+2*kit.Space(2)).Padding(kit.Space(3), kit.Space(4)).Clip()).
 			Transition(ui.ElementTransition{Animation: &kit.Resize, Size: true, Enter: &ui.Motion{Collapse: true}}).Children(func() {
-			kit.ArriveAfter(ui.Text(c, translated).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(pal.SubTgt).LineHeight(1.4).MaxLines(4), kit.Settle)
+			shared.Translated(c, translated, g.core.Image.Running, &g.paneMD)
 		})
 	})
 }
