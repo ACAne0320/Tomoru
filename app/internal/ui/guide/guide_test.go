@@ -171,12 +171,12 @@ func TestSelect(t *testing.T) {
 	}
 	k.Image = core.ImageView{PNG: assets.SamplePicture("ja"), Text: "**艾露娜：克劳德……**"}
 	tt.Frame()
-	if !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) {
+	if tt.HasText("**艾露娜：克劳德……**") || !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) {
 		t.Errorf("translated: %q", tt.Texts())
 	}
 	k.Image = core.ImageView{}
 	tt.Frame()
-	if !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) || !shared.Windows && tt.HasText(locales.GuideSelectAllow()) {
+	if tt.HasText("**艾露娜：克劳德……**") || !tt.HasText("艾露娜：克劳德……") || tt.HasText(locales.GuideSelectHere()) || !shared.Windows && tt.HasText(locales.GuideSelectAllow()) {
 		t.Errorf("card closed: %q", tt.Texts())
 	}
 }
