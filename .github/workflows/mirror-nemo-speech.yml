@@ -33,3 +33,6 @@ jobs:
           TAG: ${{ inputs.tag }}
           MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
+          MODELSCOPE_REPO_TREE_PAGE_TIMEOUT_SECONDS: "120"
+          MODELSCOPE_REPO_TREE_PAGE_MAX_ATTEMPTS: "6"
+          MODELSCOPE_REPO_TREE_PAGE_RETRY_MAX_DELAY_SECONDS: "60"
