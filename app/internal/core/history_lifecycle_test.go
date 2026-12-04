@@ -142,3 +142,16 @@ func TestHistoryPolicyUsesCommitMetadataBeforeDelayedDelivery(t *testing.T) {
 		t.Fatalf("queued commitment relabelled: %+v %v", rs, err)
 	}
 }
+
+func TestActiveSessionMarksHistoryStaleOnFirstLine(t *testing.T) {
+	c, _, _ := recordingCore(t)
+	c.listed = true
+	run := c.HistoryService.begin()
+	p := c.policy.Load()
+	now := time.Now()
+	run.accept(live.LineEvent{Line: live.Line{ID: 1, Start: now, End: now, Src: "hello", Tgt: "bonjour", Outcome: live.Translated}}, p)
+	c.HistoryService.drain()
+	if !c.HistoryStale() {
+		t.Fatalf("expected HistoryStale() to be true after writing first line of an active session")
+	}
+}
