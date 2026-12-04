@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show an active session in History as soon as its first subtitle is saved.
+
 ## 0.2.7
 
 Tomoru tells two speakers apart, and translating pauses by itself when it is left on with nothing
