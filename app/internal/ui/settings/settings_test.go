@@ -449,12 +449,12 @@ func TestDiscardChanges(t *testing.T) {
 }
 
 func TestRecognitionCloud(t *testing.T) {
-	k, _, tt := enginesPage(t, nil)
+	k, s, tt := enginesPage(t, nil)
 	if err := tt.Click(locales.EngineQwenAsr()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText(locales.EngineQwenAsrDescription()) || !tt.HasText(locales.AsrCloudIntro()) || !tt.HasText(locales.NeedsKey()) {
+	if !tt.HasText(locales.EngineQwenAsrDescription()) || !tt.HasText(locales.AsrCloudIntro()) || !tt.HasText(locales.NeedsKey()) || !tt.HasText(locales.NeedsKeyOrServer()) {
 		t.Fatalf("texts %q", tt.Texts())
 	}
 	if err := tt.Click(locales.UseEngine(locales.EngineQwenAsr())); err != nil {
@@ -500,7 +500,7 @@ func TestRecognitionCloud(t *testing.T) {
 		t.Errorf("the form stays: %q", tt.Texts())
 	}
 
-	if err := tt.Click("OpenAI"); err != nil {
+	if err := tt.Click(locales.EngineOpenAi()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -517,12 +517,40 @@ func TestRecognitionCloud(t *testing.T) {
 		}
 		tt.Type(text)
 	}
+	for _, d := range s.svc {
+		if d.open {
+			k.Tests[d.test] = core.TestResult{Took: 420 * time.Millisecond, Redecodes: true}
+		}
+	}
+	tt.Frame()
+	if !tt.HasText(locales.TestSucceeded("420")) || !tt.HasText(locales.AsrOpenAiRedecodes()) {
+		t.Errorf("a test without live transcription: %q", tt.Texts())
+	}
 	if err := tt.Click(locales.Save()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if k.Prefs.ASR != core.QwenCloud || !k.API(core.OpenAI).Key || !tt.HasText("gpt-live-transcribe · api.groq.com · "+locales.KeySaved()) {
 		t.Errorf("in use %q, %+v, texts %q", k.Prefs.ASR, k.Prefs.ASRAPIs, tt.Texts())
+	}
+}
+
+func TestOwnServerWithoutKey(t *testing.T) {
+	k, _, tt := enginesPage(t, nil)
+	for _, step := range []string{locales.EngineOpenAi(), locales.ModelAndAddress(), locales.AsrCloudHost()} {
+		if err := tt.Click(step); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	tt.Type("http://192.168.1.8:8080")
+	tt.Frame()
+	if err := tt.Click(locales.Save()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a := k.API(core.OpenAI); a.URL != "http://192.168.1.8:8080" || a.Key || !k.Usable(core.Engine{ID: core.OpenAI, Kind: core.ASR, Cloud: true}) || !tt.HasText("gpt-live-transcribe · 192.168.1.8:8080") {
+		t.Errorf("saved %+v, texts %q", a, tt.Texts())
 	}
 }
 

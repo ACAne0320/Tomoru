@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Improved
+
+- OpenAI recognition is now OpenAI-compatible, for a server of your own too, such as llama.cpp
+  running Qwen3-ASR on another computer. Tomoru uses live transcription where the service has
+  it; where it doesn't, text still shows as it is said, recognized again every half second. On a
+  service billed by use, OpenAI's `gpt-transcribe` included, that costs several times as much;
+  the settings say so. A server of your own needs no API key unless you set one. ([#217](https://github.com/ACAne0320/Tomoru/issues/217) by
+  @fisk26449-sketch)
+
 ## 0.2.7
 
 Tomoru tells two speakers apart, and translating pauses by itself when it is left on with nothing

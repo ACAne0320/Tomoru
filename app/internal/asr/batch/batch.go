@@ -47,6 +47,10 @@ type Decoder interface {
 	Err() error
 }
 
+type Context interface {
+	Heard(final []Piece)
+}
+
 type Turns interface {
 	Observe(pcm []byte, at int64)
 	Poll() (cut int64, speaker int, switched bool)
@@ -311,7 +315,7 @@ func (r *Runner) turn() error {
 	if err != nil {
 		return err
 	}
-	r.send(result(true, r.start, cut, pieces, r.spk))
+	r.finalize(r.start, cut, pieces)
 	r.cut(cut)
 	r.start, r.decoded, r.floor = cut, cut, 0
 	r.last, r.agreed, r.sentenceEnded = nil, nil, false
@@ -395,7 +399,7 @@ func (r *Runner) final(ctx context.Context, end int64) error {
 	if r.caps.TrailingFullStop {
 		pieces = unstopped(pieces)
 	}
-	r.send(result(true, r.start, end, pieces, r.spk))
+	r.finalize(r.start, end, pieces)
 	r.cut(end)
 	r.last, r.agreed = nil, nil
 	return nil
@@ -412,7 +416,7 @@ func (r *Runner) long() error {
 		end = r.start + int64(pieces[n-1].At*rate)
 		pieces = pieces[:n-1]
 	}
-	r.send(result(true, r.start, end, pieces, r.spk))
+	r.finalize(r.start, end, pieces)
 	r.cut(end)
 	r.start, r.decoded = end, r.stepped
 	r.last, r.agreed = nil, nil
@@ -421,10 +425,17 @@ func (r *Runner) long() error {
 
 func (r *Runner) early(agreed []Piece, n int) {
 	end := r.start + int64((agreed[n-1].At+agreed[n].At)/2*rate)
-	r.send(result(true, r.start, end, agreed[:n], r.spk))
+	r.finalize(r.start, end, agreed[:n])
 	r.cut(end)
 	r.start = end
 	r.last, r.agreed = nil, nil
+}
+
+func (r *Runner) finalize(start, end int64, pieces []Piece) {
+	r.send(result(true, start, end, pieces, r.spk))
+	if c, ok := r.dec.(Context); ok {
+		c.Heard(pieces)
+	}
 }
 
 func Sentences(ps []Piece) int {

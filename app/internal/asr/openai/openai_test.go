@@ -16,7 +16,7 @@ func TestDecode(t *testing.T) {
 	var got []map[string]string
 	var auth, path string
 	var audio []byte
-	answers := []string{`{"text":"その後、大事はないか。"}`, `{"text":" Hello."}`}
+	answers := []string{`{"text":"その後、大事はないか。"}`, `{"text":"その後、大事"}`, `{"text":" Hello."}`}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		auth, path = r.Header.Get("Authorization"), r.URL.Path
 		if err := r.ParseMultipartForm(1 << 20); err != nil {
@@ -38,6 +38,11 @@ func TestDecode(t *testing.T) {
 	defer srv.Close()
 	d := New(Config{URL: srv.URL + "/v1/", Key: "sk-1"}, "zh-Hant")
 	defer d.Stop()
+	d.recent = true
+	if _, err := New(Config{URL: srv.URL}, "en").Decode(context.Background(), nil); err != nil || auth != "" {
+		t.Fatalf("no key sent %q: %v", auth, err)
+	}
+	got = got[:0]
 	ps, err := d.Decode(context.Background(), make([]byte, 3200))
 	if err != nil || len(ps) != 11 || ps[0].Text != "そ" || ps[10].Text != "。" {
 		t.Fatalf("%v %v", ps, err)
@@ -52,8 +57,18 @@ func TestDecode(t *testing.T) {
 	if _, err := d.Decode(context.Background(), make([]byte, 3200)); err != nil {
 		t.Fatal(err)
 	}
-	if got[1]["prompt"] != "その後、大事はないか。" {
-		t.Errorf("the next decode's prompt %q", got[1]["prompt"])
+	if got[1]["prompt"] != "" {
+		t.Errorf("a decode before any final text had the prompt %q", got[1]["prompt"])
+	}
+	d.Heard(ps)
+	if _, err := d.Decode(context.Background(), make([]byte, 3200)); err != nil {
+		t.Fatal(err)
+	}
+	if got[2]["prompt"] != "その後、大事はないか。" {
+		t.Errorf("the decode after a final text had the prompt %q", got[2]["prompt"])
+	}
+	if d := New(Config{URL: srv.URL}, "en"); d.recent || !New(Config{URL: DefaultURL + "/v1"}, "en").recent {
+		t.Error("what was said goes to a server other than OpenAI's")
 	}
 }
 
@@ -106,6 +121,24 @@ func TestErrors(t *testing.T) {
 	}
 }
 
+func TestHung(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		if calls.Add(1) == 1 {
+			<-r.Context().Done()
+			return
+		}
+		w.Write([]byte(`{"text":"ok"}`))
+	}))
+	defer srv.Close()
+	d := New(Config{URL: srv.URL}, "en")
+	d.client.Timeout = 100 * time.Millisecond
+	if ps, err := d.Decode(context.Background(), nil); err != nil || len(ps) != 1 || calls.Load() != 2 {
+		t.Errorf("after a hung request: %v %v, %d calls", ps, err, calls.Load())
+	}
+}
+
 func TestStop(t *testing.T) {
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -142,7 +175,8 @@ func TestKeywords(t *testing.T) {
 	names := []string{"一心", "葦<名>", "竜\n胤"}
 	New(Config{URL: srv.URL, Model: "gpt-transcribe", Keywords: names}, "ja").Decode(context.Background(), nil)
 	d := New(Config{URL: srv.URL, Model: "whisper-large-v3", Keywords: names}, "ja")
-	d.Decode(context.Background(), nil)
+	ps, _ := d.Decode(context.Background(), nil)
+	d.Heard(ps)
 	d.Decode(context.Background(), nil)
 	if k := got[0]["keywords[]"]; strings.Join(k, "|") != "一心|葦名|竜 胤" || got[0]["prompt"] != nil {
 		t.Errorf("gpt-transcribe: %v", got[0])
@@ -150,7 +184,7 @@ func TestKeywords(t *testing.T) {
 	if p := got[1]["prompt"]; len(p) != 1 || p[0] != "一心, 葦名, 竜 胤." || got[1]["keywords[]"] != nil {
 		t.Errorf("another model: %v", got[1])
 	}
-	if p := got[2]["prompt"]; len(p) != 1 || p[0] != "一心, 葦名, 竜 胤. 一心様より。" {
+	if p := got[2]["prompt"]; len(p) != 1 || p[0] != "一心, 葦名, 竜 胤." {
 		t.Errorf("then: %v", got[2]["prompt"])
 	}
 }

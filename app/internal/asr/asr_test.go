@@ -3,6 +3,8 @@ package asr
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"tomoru/internal/asr/openai"
@@ -82,9 +84,32 @@ func TestSpecsMake(t *testing.T) {
 	if !ok || !oa.Cloud || !oa.Billed || !oa.Key || oa.FinalsEndUtterances || oa.URL == "" || len(oa.Models) < 2 || oa.Models[0] != "gpt-live-transcribe" {
 		t.Fatalf("OpenAI's entry: %+v", oa)
 	}
-	for _, model := range []string{"", "gpt-transcribe"} {
-		if f, err := oa.New(Env{Service: Service{Model: model, Key: "k"}}); f == nil || err != nil {
-			t.Fatalf("OpenAI's factory of %q: %v", model, err)
+	var warmed []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		warmed = append(warmed, r.URL.Path)
+		if r.Header.Get("Authorization") == "Bearer bad" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		w.Write([]byte(`{"text":""}`))
+	}))
+	defer srv.Close()
+	for _, c := range []struct {
+		env    Env
+		warms  bool
+		refuse bool
+	}{
+		{Env{Service: Service{Key: "k"}, Streams: true}, false, false},
+		{Env{Service: Service{URL: srv.URL, Model: "gpt-transcribe", Key: "k"}}, true, false},
+		{Env{Service: Service{URL: srv.URL, Model: "qwen3-asr", Key: "bad"}}, true, true},
+	} {
+		warmed = nil
+		f, err := oa.New(c.env)
+		if (len(warmed) == 1) != c.warms || c.warms && warmed[0] != "/v1/audio/transcriptions" {
+			t.Errorf("%+v: requests %q", c.env, warmed)
+		}
+		if c.refuse != errors.Is(err, openai.ErrAuth) || !c.refuse && (f == nil || err != nil) {
+			t.Errorf("%+v: OpenAI's factory: %v", c.env, err)
 		}
 	}
 	if _, ok := ByID("unknown"); ok {
@@ -103,7 +128,7 @@ func TestStreams(t *testing.T) {
 		{"sensevoice-small", "", false},
 		{"apple", "", false},
 	} {
-		if got := Streams(c.id, c.model); got != c.streams {
+		if got, err := Streams(context.Background(), c.id, Service{Model: c.model}); err != nil || got != c.streams {
 			t.Errorf("%s %s streams %v, want %v", c.id, c.model, got, c.streams)
 		}
 	}

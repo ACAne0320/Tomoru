@@ -146,14 +146,29 @@ func (c *Core) TestAPI(test string, a prefs.Service, key string) {
 	c.EngineService.testAPI(test, a, key)
 }
 
-func needsKey(id string) bool {
+func NeedsKey(id, url string) bool {
 	s, ok := asr.ByID(id)
 	_, mt := MTServiceByID(id)
-	return mt || ok && s.Key
+	return mt || ok && s.NeedsKey(url)
+}
+
+func SelfHosted(id string) bool {
+	s, ok := asr.ByID(id)
+	return ok && s.SelfHosted
+}
+
+func needsKey(id string, apis []prefs.Service) bool {
+	url := ""
+	for _, a := range apis {
+		if a.ID == id {
+			url = a.URL
+		}
+	}
+	return NeedsKey(id, url)
 }
 
 func hasKey(id string, apis []prefs.Service) bool {
-	if !needsKey(id) {
+	if !needsKey(id, apis) {
 		return true
 	}
 	for _, a := range apis {

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"tomoru/internal/scene"
 
+	"tomoru/internal/asr"
 	"tomoru/internal/models"
 	"tomoru/internal/prefs"
 	"tomoru/internal/translate"
@@ -307,6 +308,26 @@ func TestCloudRecognition(t *testing.T) {
 	}
 }
 
+func TestOwnServerKey(t *testing.T) {
+	c, _, _, _, _ := engineCore(t)
+	openAI, _ := asr.ByID(OpenAI)
+	if c.Usable(Engine{ID: OpenAI, Kind: ASR, Cloud: true}) {
+		t.Error("OpenAI usable with no key")
+	}
+	c.SaveAPI(prefs.Service{ID: OpenAI, URL: "http://192.168.1.8:8080", Model: "qwen3-asr"}, "")
+	if !c.Usable(Engine{ID: OpenAI, Kind: ASR, Cloud: true}) || !hasKey(OpenAI, c.Prefs.ASRAPIs) {
+		t.Errorf("an own server without a key: %+v", c.Prefs.ASRAPIs)
+	}
+	for _, u := range []string{"", " https://api.openai.com/v1/ "} {
+		if !NeedsKey(OpenAI, u) || !openAI.NeedsKey(u) {
+			t.Errorf("OpenAI at %q takes no key", u)
+		}
+	}
+	if NeedsKey(OpenAI, "http://localhost:8080/v1") || !NeedsKey(QwenCloud, "dashscope-intl.aliyuncs.com") {
+		t.Error("keys by address")
+	}
+}
+
 func TestCloudSizes(t *testing.T) {
 	c, f, _, _, _ := engineCore(t)
 	var family []Engine
@@ -379,9 +400,19 @@ func TestCloudTranslation(t *testing.T) {
 }
 
 func TestOpenAIRecognition(t *testing.T) {
+	var calls []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls = append(calls, r.URL.Path)
+		if r.URL.Path != "/openai/v1/audio/transcriptions" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte(`{"text":""}`))
+	}))
+	defer srv.Close()
 	c, f, _, _, sec := engineCore(t)
 	c.SaveAPI(prefs.Service{ID: QwenCloud}, "sk-qwen")
-	c.SaveAPI(prefs.Service{ID: OpenAI, URL: "https://api.groq.com/openai", Model: "whisper-large-v3"}, "sk-oa")
+	c.SaveAPI(prefs.Service{ID: OpenAI, URL: srv.URL + "/openai", Model: "whisper-large-v3"}, "sk-oa")
 	c.Use(ASR, OpenAI)
 	if c.Prefs.ASR != OpenAI || string(sec["asr-key:openai"]) != "sk-oa" || string(sec["asr-key:qwen-cloud"]) != "sk-qwen" {
 		t.Fatalf("in use %q, keys %v", c.Prefs.ASR, sec)
@@ -393,6 +424,9 @@ func TestOpenAIRecognition(t *testing.T) {
 	f.flush(t, 1)
 	if len(f.sessions) == 0 || f.sessions[0].cfg.Recognize == nil || f.sessions[0].cfg.FinalsEndUtterances {
 		t.Fatal("no recognizer, or one whose finals end utterances")
+	}
+	if !slices.Equal(calls, []string{"/openai/v1/realtime", "/openai/v1/audio/transcriptions"}) {
+		t.Errorf("requests %q, want a realtime probe then one warm-up", calls)
 	}
 	if e := engines(c.Prefs); e.ASRModel != "whisper-large-v3" {
 		t.Errorf("usage notes %+v", e)

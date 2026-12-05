@@ -26,11 +26,12 @@ import (
 )
 
 type TestResult struct {
-	Running bool
-	Text    string
-	Err     error
-	Took    time.Duration
-	Vision  prefs.Vision
+	Running   bool
+	Text      string
+	Err       error
+	Took      time.Duration
+	Vision    prefs.Vision
+	Redecodes bool
 }
 
 const TestSample = "Good evening, everyone. Today's stream will run a bit longer than usual."
@@ -203,8 +204,8 @@ func (s *EngineService) testAPI(test string, a prefs.Service, key string) {
 		return
 	}
 	s.startTest(test, 15*time.Second, func(ctx context.Context) TestResult {
-		took, err := spec.Test(ctx, s.cloudConfig(a, key))
-		return TestResult{Err: err, Took: took}
+		tested, err := spec.Test(ctx, s.cloudConfig(a, key))
+		return TestResult{Err: err, Took: tested.Took, Redecodes: tested.Redecodes}
 	}, nil)
 }
 
@@ -423,7 +424,7 @@ func (s *EngineService) chosen(kind Kind, current string) string {
 }
 func (s *EngineService) cancelPending(kind Kind) { delete(s.pending, kind) }
 func (s *EngineService) usable(e Engine, apis []prefs.Service) bool {
-	if !hasKey(e.ID, apis) || needsKey(e.ID) && !s.hasSecret(apiKey(e.ID)) {
+	if !hasKey(e.ID, apis) || needsKey(e.ID, apis) && !s.hasSecret(apiKey(e.ID)) {
 		return false
 	}
 	return e.Model == nil || s.ModelStatus(e.ID).State == models.Ready

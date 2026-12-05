@@ -158,7 +158,7 @@ func EngineName(e core.Engine) string {
 	case e.ID == core.QwenCloud:
 		return locales.EngineQwenAsr()
 	case e.ID == core.OpenAI:
-		return "OpenAI"
+		return locales.EngineOpenAi()
 	case e.ID == core.HyMTCloud:
 		return locales.EngineHyMtCloud()
 	}

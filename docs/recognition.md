@@ -375,10 +375,32 @@ Step 6, OpenAI Realtime, done 2026-10-31 (the quick set on the M5, 4 cases at on
   session's subtitles say the network is unstable, to check it or the proxy, naming no service;
   the notice goes once its last three took under 2 s. A recognizer added measures, and needs no
   more.
-- One OpenAI in the settings: its model empty, or `gpt-live-transcribe`, is live transcription;
-  another, `gpt-transcribe` or a compatible service's, goes to the transcription API (step 5),
-  more accurate, its text later. The settings show that under the model field, and choose
-  nothing for the user.
+- One OpenAI-compatible service in the settings. Its model empty at OpenAI's address, or
+  `gpt-live-transcribe`, is live transcription; `gpt-transcribe` is the transcription API (step
+  5). Any other model or address is asked as a session starts (`openai.Streams`): a live
+  transcription session that opens is used; one the service refuses (an `error` event, an
+  answer that isn't OpenAI's realtime API, or HTTP 400, 404, 405, 426, 501) means the
+  transcription API; a refused key or a network error stops the session as before. The settings
+  say under the model field that the transcription API is recognized again every half second,
+  which costs several times as much on a billed service, and a test that finds no live
+  transcription says so. A key is needed only at OpenAI's address (`Spec.SelfHosted`): a server
+  of the user's own may have none, and then no `Authorization` header is sent
+  ([#217](https://github.com/ACAne0320/Tomoru/issues/217)).
+- A session on the transcription API sends one second of silence before it starts
+  (`openai.Warm`, up to 2 min), the way the app warms its own servers, and the settings test
+  sends the same request. A GPU server's first request can be slow: llama-server with CUDA on a
+  GTX 1650 answered it in 2.4 s after a restart (1.2 s once warm) and in 60 s the first time a
+  build ran on that GPU, which would otherwise make the first decode fall behind
+  (`batch.ErrBehind`) and stop the session. A refused key stops the session; other errors are
+  logged and the session starts.
+- What was said before goes in `prompt` only at OpenAI's address. llama-server puts `prompt` into
+  Qwen3-ASR's context, and the model copies it: with "Let's go and see." in it, 行きましょうか came
+  back as that English line, and one such line fed the next. Without it, on the quick set against
+  that server: English 7.4 → 2.3 % errors, Japanese 43–57 → 26 %, Chinese 9.6 → 9.5 %. llama-server
+  ignores `language` for Qwen3-ASR (the same tokens either way). Scene names still go in `prompt`.
+- Each request waits 10 s (it was 30 s), so the one try again fits before 25 s of audio piles up
+  (`batch.ErrBehind`). Over Wi-Fi to the laptop one request got no answer for 31 s while the
+  server's slowest took 1.9 s, and the session stopped.
 
 ### Hints
 
@@ -468,8 +490,8 @@ Qwen3-ASR decodes a stretch whole; a slow GPU, decoding less often, sees it more
 | `qwen-cloud` | Stream | `cloudasr` moved to `asr/qwencloud`; the hang-up on silence moves to `asr` for every billed adapter |
 | `sensevoice-small` | Batch | `tomoru-asr serve`, `--lang auto` for Auto-detect; Timed; Volatile 0.4 s; Gap and Longest by measurement (now 0.5 s, 12 s; 0.25 s before the engine's detector, see local-asr.md) |
 | `qwen3-asr-0.6b`, `qwen3-asr-1.7b` | Batch | llama-server with the model's audio projector, chat API with the stretch as `input_audio` WAV and `reasoning_format: none`; the reply is `language Japanese<asr_text>…`; the model tells the language, kept when it is sure that is not the session's (see Another language), else decoded again with a grammar limiting the language to the session's or `None`, no speech; for Auto-detect, see The language heard; a system message always, as the model was trained, with the scene's names or empty; `max_tokens` by the stretch's length (12 a second and 16), and an answer that uses them all is dropped; untimed. GPU only: on the CPU it falls behind |
-| `openai` | Stream | Realtime transcription by default: a WebSocket session, 24 kHz, turns by the engine's voice detection, each committed; `…transcription.delta` as volatile, `…completed` as final, in the commit order of items, as completions may come out of order; billed |
-| `openai` with another model | Batch | `POST {base}/v1/audio/transcriptions`, multipart WAV; `model`, `language`, `prompt` (the stretch before); Volatile 0 (each decode costs money and a round trip); Gap 0.5 s, Longest 5 s, for latency |
+| `openai` | Stream | Realtime transcription where the service has it: a WebSocket session, 24 kHz, turns by the engine's voice detection, each committed; `…transcription.delta` as volatile, `…completed` as final, in the commit order of items, as completions may come out of order; billed |
+| `openai` without live transcription | Batch | `POST {base}/v1/audio/transcriptions`, multipart WAV; `model`, `language`, `prompt` (at OpenAI's address, the end of the final text before, never a volatile decode's: `batch.Context`); 10 s a try; Volatile 0.5 s, so text shows as it is said, at several times the cost on a billed service; Gap 0.5 s, Longest 5 s |
 
 ### Two llama-servers
 
@@ -492,9 +514,9 @@ models together leave little of 8 GB of VRAM to a game; the page says so.
   settings are read, and the old field goes (step 5).
 - The default stays SenseVoice (small, any computer). Where Qwen3-ASR's `Needs` are met (a GPU with
   the VRAM, or a Mac with the memory), the engines page recommends Qwen3-ASR.
-- On the engines page, the cloud group lists Qwen and OpenAI, OpenAI's at an address of the
-  user's for a compatible service; "Add API…", for more than one compatible service, waits until
-  someone needs it. The local group lists SenseVoice and Qwen3-ASR, each size with what it needs.
+- On the engines page, the cloud group lists Qwen and OpenAI-compatible, the latter at an address
+  of the user's for a compatible service, such as their own llama.cpp or vLLM server; "Add API…",
+  for more than one compatible service, waits until someone needs it. The local group lists SenseVoice and Qwen3-ASR, each size with what it needs.
 
 ## Affected code
 

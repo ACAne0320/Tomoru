@@ -64,7 +64,7 @@ func TestWatched(t *testing.T) {
 	}
 	for _, s := range specs("darwin") {
 		if s.Cloud {
-			if _, err := s.New(Env{Service: Service{Key: "k"}}); err != nil {
+			if _, err := s.New(Env{Service: Service{Key: "k"}, Streams: true}); err != nil {
 				t.Errorf("%s: %v", s.ID, err)
 			}
 		}

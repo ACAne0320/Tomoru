@@ -317,6 +317,9 @@ func (s *Settings) choice(c *ui.Context, f []core.Engine, shown bool) kit.Choice
 		}
 	case f[0].Cloud && !usable:
 		r.Meta = locales.NeedsKey()
+		if core.SelfHosted(f[0].ID) {
+			r.Meta = locales.NeedsKeyOrServer()
+		}
 	case f[0].Model != nil && len(have) == 0:
 		r.Meta = locales.NotDownloaded(shared.Size(f[0].Model.Size))
 		if sizes {
@@ -352,10 +355,13 @@ func summary(k *core.Core, e core.Engine) string {
 	switch {
 	case e.Endpoint != nil:
 		return e.Endpoint.Model + " · " + host(e.Endpoint.URL)
-	case e.Cloud && k.API(e.ID).Key:
+	case e.Cloud && (k.API(e.ID).Key || k.API(e.ID).URL != "" && !core.NeedsKey(e.ID, k.API(e.ID).URL)):
 		a := k.API(e.ID)
 		info := core.ServiceOf(e.ID)
 		u, model := cmp.Or(a.URL, info.URL), cmp.Or(a.Model, info.Default())
+		if !a.Key {
+			return model + " · " + host(u)
+		}
 		return model + " · " + host(u) + " · " + locales.KeySaved()
 	}
 	return ""

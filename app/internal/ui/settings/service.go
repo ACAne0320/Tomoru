@@ -90,7 +90,7 @@ func (s *Settings) serviceForm(c *ui.Context, d *serviceEdit, setUp bool) {
 	if names != nil {
 		d.service.Model = d.info.Models[d.modelIndex].ID
 	}
-	valid := d.service.Key || !d.keepsKey()
+	valid := d.service.Key || !d.keepsKey() || !core.NeedsKey(d.service.ID, d.service.URL)
 	if r, ok := k.Tests[d.test]; ok {
 		ms := fmt.Sprint(r.Took.Milliseconds())
 		switch {
@@ -98,6 +98,8 @@ func (s *Settings) serviceForm(c *ui.Context, d *serviceEdit, setUp bool) {
 			kit.Waiting(c, locales.Testing())
 		case r.Err != nil:
 			kit.Result(c, false, locales.TestFailed(ms), shared.ErrorText(r.Err))
+		case r.Redecodes:
+			kit.Result(c, true, locales.TestSucceeded(ms), locales.AsrOpenAiRedecodes())
 		default:
 			kit.Result(c, true, locales.TestSucceeded(ms), "")
 		}

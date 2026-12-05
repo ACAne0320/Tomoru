@@ -66,12 +66,6 @@ func (c *Core) Start() {
 	cfg := live.Config{Now: c.now, Engine: bin, Recognize: recognize, Src: p.Src, Tgt: p.Tgt, App: p.Source, Draft: p.Draft && p.Translates(), Terms: c.applyTerms}
 	if spec, ok := asr.ByID(p.ASR); ok {
 		cfg.CommitVolatileSentences, cfg.FinalsEndUtterances = spec.CommitVolatileSentences, spec.FinalsEndUtterances
-		if asr.Streams(p.ASR, c.API(p.ASR).Model) {
-			cfg.Speakers = func() live.Speakers {
-				t, _ := turns().(live.Speakers)
-				return t
-			}
-		}
 		if spec.Finalizer != nil {
 			cfg.Finalizer = spec.Finalizer(p.Src)
 		}
@@ -106,8 +100,17 @@ func (c *Core) Start() {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			var err error
-			cfg.Recognize, err = spec.New(asr.Env{Service: cloud, Scene: hints, Turns: turns})
+			streams, err := asr.Streams(ctx, p.ASR, cloud)
+			if err != nil {
+				return err
+			}
+			if streams {
+				cfg.Speakers = func() live.Speakers {
+					t, _ := turns().(live.Speakers)
+					return t
+				}
+			}
+			cfg.Recognize, err = spec.New(asr.Env{Context: ctx, Service: cloud, Streams: streams, Scene: hints, Turns: turns})
 			return err
 		}
 	case served:

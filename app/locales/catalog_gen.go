@@ -3599,18 +3599,34 @@ func (msgs Messages) EngineQwenAsrDescription() string {
 	return Catalog.Format(msgs.locale, "engineQwenAsrDescription", nil)
 }
 
-// EngineOpenAiDescription says "Billed by the length of the speech sent. Services compatible with OpenAI's transcription API work too."
+// EngineOpenAi says "OpenAI-compatible"
 // in the language the app shows.
 //
-// Under OpenAI's speech recognition: what it costs, and that compatible
-// services work.
-func EngineOpenAiDescription() string { return In(i18n.Locale()).EngineOpenAiDescription() }
+// The name of the speech recognition that talks OpenAI's speech API:
+// OpenAI's own or a compatible server's.
+func EngineOpenAi() string { return In(i18n.Locale()).EngineOpenAi() }
 
-// EngineOpenAiDescription says "Billed by the length of the speech sent. Services compatible with OpenAI's transcription API work too."
+// EngineOpenAi says "OpenAI-compatible"
 // in the language of msgs.
 //
-// Under OpenAI's speech recognition: what it costs, and that compatible
-// services work.
+// The name of the speech recognition that talks OpenAI's speech API:
+// OpenAI's own or a compatible server's.
+func (msgs Messages) EngineOpenAi() string {
+	return Catalog.Format(msgs.locale, "engineOpenAi", nil)
+}
+
+// EngineOpenAiDescription says "OpenAI, or a server of your own with its speech API, such as llama.cpp or vLLM. OpenAI bills by the length of the spe…"
+// in the language the app shows.
+//
+// Under the OpenAI-compatible speech recognition: that OpenAI and servers
+// of the user's own with its speech API work, and what OpenAI costs.
+func EngineOpenAiDescription() string { return In(i18n.Locale()).EngineOpenAiDescription() }
+
+// EngineOpenAiDescription says "OpenAI, or a server of your own with its speech API, such as llama.cpp or vLLM. OpenAI bills by the length of the spe…"
+// in the language of msgs.
+//
+// Under the OpenAI-compatible speech recognition: that OpenAI and servers
+// of the user's own with its speech API work, and what OpenAI costs.
 func (msgs Messages) EngineOpenAiDescription() string {
 	return Catalog.Format(msgs.locale, "engineOpenAiDescription", nil)
 }
@@ -3631,18 +3647,20 @@ func (msgs Messages) AsrCloudIntro() string {
 	return Catalog.Format(msgs.locale, "asrCloudIntro", nil)
 }
 
-// AsrOpenAiIntro says "Create an API key on the OpenAI platform, or use one of a service compatible with its transcription API."
+// AsrOpenAiIntro says "Create an API key on the OpenAI platform, or use a compatible service's. A server of your own without a key needs none."
 // in the language the app shows.
 //
-// Under the API key field of OpenAI's recognition: where to get one,
-// asrOpenAiPlatform linking there.
+// Under the API key field of OpenAI-compatible recognition: where to get
+// one, asrOpenAiPlatform linking there, and that a server of the user's own
+// without a key takes none.
 func AsrOpenAiIntro() string { return In(i18n.Locale()).AsrOpenAiIntro() }
 
-// AsrOpenAiIntro says "Create an API key on the OpenAI platform, or use one of a service compatible with its transcription API."
+// AsrOpenAiIntro says "Create an API key on the OpenAI platform, or use a compatible service's. A server of your own without a key needs none."
 // in the language of msgs.
 //
-// Under the API key field of OpenAI's recognition: where to get one,
-// asrOpenAiPlatform linking there.
+// Under the API key field of OpenAI-compatible recognition: where to get
+// one, asrOpenAiPlatform linking there, and that a server of the user's own
+// without a key takes none.
 func (msgs Messages) AsrOpenAiIntro() string {
 	return Catalog.Format(msgs.locale, "asrOpenAiIntro", nil)
 }
@@ -3691,22 +3709,42 @@ func (msgs Messages) AsrOpenAiHostDescription() string {
 	return Catalog.Format(msgs.locale, "asrOpenAiHostDescription", nil)
 }
 
-// AsrOpenAiModelDescription says "Empty for live transcription. A model of the transcription API, gpt-transcribe or a compatible service's, is more acc…"
+// AsrOpenAiModelDescription says "Empty for OpenAI's live transcription. Another model streams if the service has live transcription; if not, Tomoru us…"
 // in the language the app shows.
 //
-// Under the model field of the dialog setting up OpenAI's speech
-// recognition: what leaving it empty does, and what a model of the
-// transcription API does.
+// Under the model field of the dialog setting up OpenAI-compatible
+// recognition: empty is OpenAI's live transcription; another model streams
+// where the service can, and otherwise is recognized again every half
+// second, costing more on a billed service.
 func AsrOpenAiModelDescription() string { return In(i18n.Locale()).AsrOpenAiModelDescription() }
 
-// AsrOpenAiModelDescription says "Empty for live transcription. A model of the transcription API, gpt-transcribe or a compatible service's, is more acc…"
+// AsrOpenAiModelDescription says "Empty for OpenAI's live transcription. Another model streams if the service has live transcription; if not, Tomoru us…"
 // in the language of msgs.
 //
-// Under the model field of the dialog setting up OpenAI's speech
-// recognition: what leaving it empty does, and what a model of the
-// transcription API does.
+// Under the model field of the dialog setting up OpenAI-compatible
+// recognition: empty is OpenAI's live transcription; another model streams
+// where the service can, and otherwise is recognized again every half
+// second, costing more on a billed service.
 func (msgs Messages) AsrOpenAiModelDescription() string {
 	return Catalog.Format(msgs.locale, "asrOpenAiModelDescription", nil)
+}
+
+// AsrOpenAiRedecodes says "No live transcription here: Tomoru recognizes each sentence several times while it is said, which costs several times…"
+// in the language the app shows.
+//
+// Under a successful test of OpenAI-compatible recognition, when the
+// service has no live transcription: what Tomoru does instead, and that it
+// costs more on a billed service.
+func AsrOpenAiRedecodes() string { return In(i18n.Locale()).AsrOpenAiRedecodes() }
+
+// AsrOpenAiRedecodes says "No live transcription here: Tomoru recognizes each sentence several times while it is said, which costs several times…"
+// in the language of msgs.
+//
+// Under a successful test of OpenAI-compatible recognition, when the
+// service has no live transcription: what Tomoru does instead, and that it
+// costs more on a billed service.
+func (msgs Messages) AsrOpenAiRedecodes() string {
+	return Catalog.Format(msgs.locale, "asrOpenAiRedecodes", nil)
 }
 
 // ErrAsrCloudKey says "Cloud recognition has no API key. Set it up in Settings › Speech & translation."
@@ -4869,6 +4907,24 @@ func NeedsKey() string { return In(i18n.Locale()).NeedsKey() }
 // Under a cloud recognition service in the list, before it is set up.
 func (msgs Messages) NeedsKey() string {
 	return Catalog.Format(msgs.locale, "needsKey", nil)
+}
+
+// NeedsKeyOrServer says "Add an API key or your own server to use it"
+// in the language the app shows.
+//
+// Under the OpenAI-compatible service in the list, before it is set up: it
+// takes an API key, or the address of a server of the user's own that needs
+// none.
+func NeedsKeyOrServer() string { return In(i18n.Locale()).NeedsKeyOrServer() }
+
+// NeedsKeyOrServer says "Add an API key or your own server to use it"
+// in the language of msgs.
+//
+// Under the OpenAI-compatible service in the list, before it is set up: it
+// takes an API key, or the address of a server of the user's own that needs
+// none.
+func (msgs Messages) NeedsKeyOrServer() string {
+	return Catalog.Format(msgs.locale, "needsKeyOrServer", nil)
 }
 
 // NotDownloaded says "Not downloaded · {size}"
