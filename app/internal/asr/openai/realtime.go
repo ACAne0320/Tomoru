@@ -46,7 +46,7 @@ func Streams(ctx context.Context, cfg Config) (bool, error) {
 
 func refusesRealtime(err error) bool {
 	var e *Error
-	if errors.Is(err, errUnreadable) {
+	if errors.Is(err, errUnreadable) || errors.Is(err, errUnanswered) {
 		return true
 	}
 	if !errors.As(err, &e) {
@@ -59,7 +59,10 @@ func refusesRealtime(err error) bool {
 	return false
 }
 
-var errUnreadable = errors.New("not an event of OpenAI's realtime API")
+var (
+	errUnreadable = errors.New("not an event of OpenAI's realtime API")
+	errUnanswered = errors.New("openai: live transcription opened but never answered")
+)
 
 const (
 	engineRate  = 16000
@@ -73,6 +76,8 @@ const (
 	late        = 2 * time.Second
 	finishing   = 5 * time.Second
 )
+
+var opening = 10 * time.Second
 
 type RealtimeConfig struct {
 	Config
@@ -252,7 +257,7 @@ func dial(ctx context.Context, cfg RealtimeConfig, lang string) (*websocket.Conn
 	if err != nil {
 		return nil, err
 	}
-	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	dctx, cancel := context.WithTimeout(ctx, opening)
 	defer cancel()
 	header := http.Header{"User-Agent": {"Tomoru"}}
 	if cfg.Key != "" {
@@ -299,6 +304,9 @@ func dial(ctx context.Context, cfg RealtimeConfig, lang string) (*websocket.Conn
 		var ev rtEvent
 		if err := readEvent(dctx, c, &ev); err != nil {
 			c.CloseNow()
+			if ctx.Err() == nil && dctx.Err() != nil {
+				return nil, errUnanswered
+			}
 			return nil, err
 		}
 		switch ev.Type {

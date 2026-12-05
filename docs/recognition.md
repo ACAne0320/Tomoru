@@ -379,8 +379,8 @@ Step 6, OpenAI Realtime, done 2026-10-31 (the quick set on the M5, 4 cases at on
   `gpt-live-transcribe`, is live transcription; `gpt-transcribe` is the transcription API (step
   5). Any other model or address is asked as a session starts (`openai.Streams`): a live
   transcription session that opens is used; one the service refuses (an `error` event, an
-  answer that isn't OpenAI's realtime API, or HTTP 400, 404, 405, 426, 501) means the
-  transcription API; a refused key or a network error stops the session as before. The settings
+  answer that isn't OpenAI's realtime API, no `session.updated` within 10 s of the WebSocket
+  opening, or HTTP 400, 404, 405, 426, 501) means the transcription API; a refused key or a network error stops the session as before. The settings
   say under the model field that the transcription API is recognized again every half second,
   which costs several times as much on a billed service, and a test that finds no live
   transcription says so. A key is needed only at OpenAI's address (`Spec.SelfHosted`): a server
@@ -414,7 +414,7 @@ another's crowd, were written as its subtitles.
 | Adapter | Told |
 |---|---|
 | OpenAI, live transcription | `keywords`, the names (no `<`, `>` or line breaks, which it refuses); `prompt`, the description |
-| OpenAI, transcription API | `keywords` with `gpt-transcribe`; another model has the names before its `prompt`, as `whisper-1` takes keywords |
+| OpenAI, transcription API | `keywords` with `gpt-transcribe` at OpenAI's address; another model or address has the names before its `prompt`, as `whisper-1` takes keywords |
 | Qwen cloud | `vocabulary`, the names at weight 4 of 5; `input.context`, the description and the names, 400 characters at most |
 | Qwen3-ASR | the names in a system message, 300 characters at most; not the description: in the reader's language, Chinese for Japanese speech, it had the model answer in it ("アシナ" as "阿信") |
 | Apple, SenseVoice | nothing: Apple's SpeechTranscriber ignores `contextualStrings` (tried again 2026-10-31: the same transcript to the letter), SenseVoice has no hot words |
