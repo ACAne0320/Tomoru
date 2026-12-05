@@ -2,7 +2,7 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-repo=$(cd "$here/../../.." && pwd)
+repo=$(cd "$here/.." && pwd)
 root=${TOMORU_VERIFY_ROOT:-${TMPDIR:-/tmp}/tomoru-verify}
 root=${root%/}
 app="$root/build/darwin-arm64/Tomoru.app"
@@ -10,14 +10,14 @@ exe="$app/Contents/MacOS/Tomoru"
 axbin="$root/ax"
 state="$root/current"
 
-die() { echo "tomoru-verify: $*" >&2; exit 1; }
+die() { echo "verify-tomoru: $*" >&2; exit 1; }
 run_dir() { [ -f "$state" ] || die "no instance: run launch first"; cat "$state"; }
 pid_of() { cat "$(run_dir)/pid"; }
 alive() { kill -0 "$1" 2>/dev/null; }
 ours() { alive "$1" && [ "$(ps -o comm= -p "$1")" = "$exe" ]; }
 ax() {
-	if [ ! -x "$axbin" ] || [ "$here/ax.swift" -nt "$axbin" ]; then
-		mkdir -p "$root" && swiftc -O -o "$axbin" "$here/ax.swift" >&2
+	if [ ! -x "$axbin" ] || [ "$here/verify-tomoru-ax.swift" -nt "$axbin" ]; then
+		mkdir -p "$root" && swiftc -O -o "$axbin" "$here/verify-tomoru-ax.swift" >&2
 	fi
 	"$axbin" "$(pid_of)" "$@"
 }
@@ -30,6 +30,11 @@ revision() {
 	} | shasum | cut -c1-12
 }
 data_dir() { echo "$(run_dir)/home/Library/Application Support/Tomoru"; }
+starts_audio() {
+	case "$1" in
+	Start | "Start translating" | "Try it" | "Try it now" | --start) [ "${TOMORU_VERIFY_AUDIO:-}" = 1 ] || die "\"$1\" starts translating: macOS asks the user for System Audio Recording and sound may play aloud. Ask the user first, then run again with TOMORU_VERIFY_AUDIO=1" ;;
+	esac
+}
 
 cmd=${1:-}; shift || true
 case "$cmd" in
@@ -52,7 +57,7 @@ launch)
 		case "$1" in
 		--onboarded) onboarded=1; shift ;;
 		--lang) lang=$2; shift 2 ;;
-		--) shift; break ;;
+		--) shift; for a in "$@"; do starts_audio "$a"; done; break ;;
 		*) die "unknown flag $1" ;;
 		esac
 	done
@@ -91,7 +96,12 @@ doctor)
 	ax tree >/dev/null || die "accessibility can't read the app"
 	echo "windows: $(ax tree | grep '^AXWindow' | sed 's/AXWindow name=//' | paste -sd, -)"
 	;;
-tree | press | tray) ax "$cmd" "$@" ;;
+press)
+	[ "${1:-}" = "Open at login" ] && die "Open at login would register this build as a login item of the user's account"
+	starts_audio "${1:-}"
+	ax press "$@"
+	;;
+tree | tray) ax "$cmd" "$@" ;;
 type)
 	[ $# -ge 2 ] || die "type <field> <text> [window]"
 	ax focus "$1" "${3:-}" AXTextField
@@ -140,19 +150,28 @@ stop)
 	echo "stopped; evidence stays in $root/evidence/$(basename "$dir")"
 	;;
 *) cat >&2 <<'USAGE'
-tomoru-verify build [--sign ID]          a debug Tomoru.app of the working tree (default: ad hoc)
-tomoru-verify launch [--onboarded] [--lang L] [-- app args]
-tomoru-verify doctor                     is the running instance ours, current and reachable
-tomoru-verify tree [window]              the accessibility tree
-tomoru-verify press <name> [window] [role]
-tomoru-verify pick <item> [item...]      choose in the native menu that press just opened
-tomoru-verify type <field> <text> [window]  replace a text field's text (pasted)
-tomoru-verify tray                       click the menu bar icon (opens the panel)
-tomoru-verify shot <name> [window]       screenshot + tree into the evidence directory
-tomoru-verify settings                   the instance's settings.json
-tomoru-verify data                       the instance's data directory (settings, scenes, history)
-tomoru-verify log                        the instance's tomoru.log
-tomoru-verify stop                       quit the instance and remove its data; evidence stays
+Drives the real Tomoru on macOS as a user does, through accessibility, with its own HOME, so the
+user's Tomoru and Tomoru Dev are untouched. State: $TOMORU_VERIFY_ROOT (default $TMPDIR/tomoru-verify).
+Needs scripts/setup.sh once, and Accessibility (and Screen Recording for shots) for the terminal.
+
+verify-tomoru build [--sign ID]          a debug Tomoru.app of the working tree (default: ad hoc)
+verify-tomoru launch [--onboarded] [--lang L] [-- app args]
+verify-tomoru doctor                     is the running instance ours, current and reachable
+verify-tomoru tree [window]              the accessibility tree
+verify-tomoru press <name> [window] [role]
+verify-tomoru pick <item> [item...]      choose in the native menu that press just opened
+verify-tomoru type <field> <text> [window]  replace a text field's text (pasted)
+verify-tomoru tray                       click the menu bar icon (opens the panel)
+verify-tomoru shot <name> [window]       screenshot + tree into the evidence directory
+verify-tomoru settings                   the instance's settings.json
+verify-tomoru data                       the instance's data directory (settings, scenes, history)
+verify-tomoru log                        the instance's tomoru.log
+verify-tomoru stop                       quit the instance and remove its data; evidence stays; run it after every run
+
+Windows by part of their title: Settings, Welcome (the guide), Tomoru (the panel). Names are matched
+exactly as tree prints them; pass the role when a name is shared. Proof is a shot before and after
+the action and the saved settings, never an edited settings.json. Judge the overlay with another
+app in front.
 USAGE
 	exit 2 ;;
 esac

@@ -212,7 +212,7 @@ repeated here.
 
 Much of the overlay depends on how MyGo and each window system treat a transparent window that
 lets clicks through; a MyGo upgrade or a new desktop is checked on screen with another app in
-front, as AGENTS.md asks. The guide relies on macOS's own permission prompts and relaunch, which
+front. The guide relies on macOS's own permission prompts and relaunch, which
 are only tested by hand.
 
 ## Evidence

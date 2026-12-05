@@ -1,8 +1,7 @@
 # Local only: the validation work and design material stay out of the repository
 /spikes/
 /design/
-/.claude/skills/*
-!/.claude/skills/verify-tomoru/
+/.claude/skills/
 
 .DS_Store
 build/
