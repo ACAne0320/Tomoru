@@ -132,7 +132,14 @@ repeated here.
     the unlocked block takes the mouse while it shows something and trusts its own hover for as
     long as it lasts, so a pointer resting on the block keeps it clickable. Where the desktop does
     not tell the window that the pointer left (XWayland, for a Wayland window), the hover lasts
-    until the pointer crosses the block again. Locked, it can't show the lock. The first-run guide
+    until the pointer crosses the block again. Locked, where the pointer is not seen it cannot
+    tell a pointer resting on the subtitles from one elsewhere, so `View` keeps a 140 × 56 pt
+    zone around the lock, and the lock shows only while the pointer is in it. The input region
+    is that zone alone, so the subtitles and the rest of the screen keep passing clicks through
+    (Hyprland 0.57.2, 2026-12-05: with the pointer away no lock showed, a click on the subtitles
+    reached the window under the overlay, a click elsewhere reached nothing of the overlay, and
+    the lock appeared and unlocked only inside the zone). The lock toast rises above the lock
+    while it shows. The first-run guide
     and Subtitle style offer to install the extension on GNOME, since a GNOME Shell extension
     loads only at login.
 23. `watchPointer` parks while nothing can be grabbed: its ticker stops until `View` or
@@ -157,7 +164,8 @@ repeated here.
     the compositor has already sent carry the old place, so through a fitted window the block
     trailed the pointer at half its speed and the resize shook (Hyprland 0.57.2, 2026-12-05: a
     200 pt move of the pointer moved the block 97 pt, and a fitted window redrew 31 frames in
-    3.2 s against 693 on the canvas). The input region keeps the rest of the canvas clickable.
+    3.2 s against 693 on the canvas). The input region keeps the rest of the canvas clickable,
+    and locked, only the lock takes the mouse (22).
 27. `fades` (`overlay/overlay.go`) animates colors only (`Colors: true`). A transition animates
     position too unless told otherwise, and the controls trailed the dragged block.
 28. `View` (`overlay/overlay.go`) keeps the block at the height it had when hovered, or while the

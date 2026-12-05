@@ -15,9 +15,10 @@ import (
 	"tomoru/locales"
 )
 
+const dwell, still, linger, peekFor = 400 * time.Millisecond, 8, 500 * time.Millisecond, 3 * time.Second
+
 func (o *Overlay) watchPointer() {
 	const tick = 50 * time.Millisecond
-	const dwell, still, linger, peekFor = 400 * time.Millisecond, 8, 500 * time.Millisecond, 3 * time.Second
 	hover, peek, leftSinceLock := false, false, false
 	parked := true
 	var taking []mygo.Rectangle
@@ -35,6 +36,7 @@ func (o *Overlay) watchPointer() {
 		}
 		at, followed := o.core.PointerAt()
 		p, seen := mygo.Point{X: at.X, Y: at.Y}, followed || !pointerUnseen
+		o.unseen.Store(!seen)
 		if !followed {
 			p = mygo.Screen.CursorScreenPoint()
 		}
@@ -42,8 +44,6 @@ func (o *Overlay) watchPointer() {
 		locked, grabbable := o.locked.Load(), o.grabbable.Load()
 		over := within(p, b)
 		if !seen && !locked {
-			// Without the engine's pointer, the pane's own hover is all that tells where the pointer is,
-			// and it stays true for as long as the pointer is on the pane: a resting pointer keeps it clickable.
 			over = o.pointerOn.Load()
 		}
 		in := over && (hover || peek || grabbable)
@@ -63,8 +63,9 @@ func (o *Overlay) watchPointer() {
 		if locked {
 			leftSinceLock = leftSinceLock || !over
 			onLock = peek && within(p, lock)
-			pk = leftSinceLock && (in && (peek || rested) && (onLock || time.Since(restAt) < dwell+peekFor) ||
-				peek && !in && time.Since(left) < linger)
+			if seen {
+				pk = unlockShown(leftSinceLock, in, peek, rested, onLock, time.Since(restAt), time.Since(left))
+			}
 		} else {
 			leftSinceLock = false
 			h = (in && (hover || rested || o.adjusting.Load())) || (hover && time.Since(left) < linger)
@@ -81,6 +82,9 @@ func (o *Overlay) watchPointer() {
 			}
 		}
 		region := inputRegion(h || !seen && !locked && grabbable, pk, o)
+		if locked && !seen {
+			region = lockZone(grabbable, o)
+		}
 		if h != hover || pk != peek || park != parked || !slices.Equal(region, taking) {
 			woke := parked && !park
 			hover, peek, parked, taking = h, pk, park, region
@@ -105,6 +109,11 @@ func (o *Overlay) watchPointer() {
 }
 
 func parks(grabbable, hover, peek bool) bool { return !grabbable && !hover && !peek }
+
+func unlockShown(leftSinceLock, in, peek, rested, onLock bool, sinceRest, sinceLeft time.Duration) bool {
+	return leftSinceLock && (in && (peek || rested) && (onLock || sinceRest < dwell+peekFor) ||
+		peek && !in && sinceLeft < linger)
+}
 
 func (o *Overlay) wake() {
 	select {
@@ -131,6 +140,12 @@ func (o *Overlay) hitArea() (block, lock mygo.Rectangle) {
 	return around(o.block), around(o.lock)
 }
 
+func (o *Overlay) zoneArea() mygo.Rectangle {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return around(o.zone)
+}
+
 func inputRegion(hover, peek bool, o *Overlay) []mygo.Rectangle {
 	hit, lock := o.hitArea()
 	switch {
@@ -142,12 +157,22 @@ func inputRegion(hover, peek bool, o *Overlay) []mygo.Rectangle {
 	return []mygo.Rectangle{}
 }
 
+func lockZone(grabbable bool, o *Overlay) []mygo.Rectangle {
+	z := o.zoneArea()
+	if !grabbable || z.Width == 0 {
+		return []mygo.Rectangle{}
+	}
+	return []mygo.Rectangle{z}
+}
+
 func around(r ui.Rect) mygo.Rectangle {
 	x, y := int(math.Floor(float64(r.X))), int(math.Floor(float64(r.Y)))
 	return mygo.Rectangle{X: x, Y: y, Width: int(math.Ceil(float64(r.X+r.W))) - x, Height: int(math.Ceil(float64(r.Y+r.H))) - y}
 }
 
 const toolbarH = 36
+
+const lockZoneW, lockZonePad = 140, 10
 
 func (o *Overlay) toolbar(c *ui.Context, bottom float32, shown bool) ui.Element {
 	k := o.core
@@ -303,8 +328,6 @@ func (o *Overlay) follow(c *ui.Context, h ui.Element, kind int) {
 	if kind == moveArea && o.win != nil {
 		at = mygo.Screen.CursorScreenPoint()
 		if pointerUnseen {
-			// Under Wayland GDK reports the pointer relative to the window, which is the whole
-			// canvas: the frame is what turns it into a place on the screen.
 			if b := o.win.Bounds(); b.Width > 0 {
 				at.X, at.Y = at.X+b.X, at.Y+b.Y
 			}

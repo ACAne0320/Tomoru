@@ -107,10 +107,6 @@ func abs(v int) int { return max(v, -v) }
 func (o *Overlay) around(r ui.Rect) mygo.Rectangle {
 	whole := o.whole()
 	if o.wholeFrame {
-		// A window that moves under the pointer changes every coordinate GDK reports for it, and
-		// the events the compositor has already sent carry the old place: through a fitted window
-		// the block trailed the pointer at half its speed and the resize shook. The input region
-		// keeps the rest of the canvas clickable.
 		return whole
 	}
 	x0 := max(whole.X, whole.X+int(r.X)-fitMargin)
