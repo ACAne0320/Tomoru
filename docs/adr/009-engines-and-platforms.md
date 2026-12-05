@@ -108,7 +108,7 @@ is not repeated here.
 
 The macOS engine depends on two private symbols and on undocumented behavior (a silent denial,
 the locale reservation); its fallbacks keep it working, with less, if Apple changes them. The Go
-engines' C code and thread locking are tested only on their own platforms, as AGENTS.md asks.
+engines' C code and thread locking are tested only on their own platforms, so a change to them is tested there before it merges.
 
 ## Evidence
 

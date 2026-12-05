@@ -44,7 +44,7 @@ or remove it, once it ships.
 
 The pages were judged from the galleries the tests render (`TOMORU_GALLERY=<dir> go test
 ./internal/ui/settings ./internal/ui/guide ./internal/ui/panel -run 'Gallery|Panel'`, with
-`TOMORU_GALLERY_LOCALE=zh-Hans` for Chinese), then checked in the real app with `verify-tomoru`:
+`TOMORU_GALLERY_LOCALE=zh-Hans` for Chinese), then checked in the real app with `scripts/verify-tomoru`:
 
 - The guide's translation step shows the new sentence; the Cloud card was cut at the list's bottom
   (finding 6, fixed since).
