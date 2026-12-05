@@ -77,7 +77,8 @@ repeated here.
     and the subtitle block is laid out on that canvas. On macOS and Linux, `place` (`overlay/fit.go`)
     then fits the window to what it draws: the column's width, from the topmost line, notice or
     toolbar down to the block, its height in 40 pt steps so changing text rarely resizes it. With
-    nothing drawn it stays around the block at opacity 0. The screenshot picker (⌘⇧5) takes a window wherever it has a layer
+    nothing drawn it stays around the block at opacity 0. Under Wayland it stays on the whole canvas
+    instead (26). The screenshot picker (⌘⇧5) takes a window wherever it has a layer
     under the pointer, transparent or not, and captures all of it; MyGo draws a window into one
     layer, so a window over the whole screen was picked on every click, and gave the whole screen,
     while a window at opacity 0 is passed over (2026-11-23). Hovering stays fitted, as the
@@ -128,10 +129,12 @@ repeated here.
     script, #192) and
     polls that position instead, so locked subtitles show their lock there as elsewhere. Until the
     engine follows it (another Wayland desktop, or the extension not installed or not loaded yet),
-    the unlocked block takes the mouse while it shows something and trusts its own hover until the
-    pointer is still for 3 s, as XWayland does not tell an X11 window that the pointer left for a
-    Wayland one, and locked, it can't show the lock. The first-run guide and Subtitle style offer to
-    install the extension on GNOME, since a GNOME Shell extension loads only at login.
+    the unlocked block takes the mouse while it shows something and trusts its own hover for as
+    long as it lasts, so a pointer resting on the block keeps it clickable. Where the desktop does
+    not tell the window that the pointer left (XWayland, for a Wayland window), the hover lasts
+    until the pointer crosses the block again. Locked, it can't show the lock. The first-run guide
+    and Subtitle style offer to install the extension on GNOME, since a GNOME Shell extension
+    loads only at login.
 23. `watchPointer` parks while nothing can be grabbed: its ticker stops until `View` or
     `SetLocked` wakes it, and the window ignores the mouse with no input region, since an empty
     region still has MyGo follow every mouse move on macOS and poll at each system tick on Windows.
@@ -147,7 +150,14 @@ repeated here.
     scene's name (Noto Sans on Linux, #100).
 26. `follow` (`overlay/handles.go`) moves and resizes while the handle is `Dragged()`, not
     `Pressed()`: a press ends as the pointer leaves the element, which a narrow side handle,
-    following a frame behind, does at once.
+    following a frame behind, does at once. Under Wayland it adds the window's place to the pointer,
+    since GDK reports the pointer relative to the window. `around` (`overlay/fit.go`) gives a
+    Wayland window the whole canvas instead of fitting it around the block, for the same reason: a
+    window that moves under the pointer changes the coordinates GDK reports for it, and the events
+    the compositor has already sent carry the old place, so through a fitted window the block
+    trailed the pointer at half its speed and the resize shook (Hyprland 0.57.2, 2026-12-05: a
+    200 pt move of the pointer moved the block 97 pt, and a fitted window redrew 31 frames in
+    3.2 s against 693 on the canvas). The input region keeps the rest of the canvas clickable.
 27. `fades` (`overlay/overlay.go`) animates colors only (`Colors: true`). A transition animates
     position too unless told otherwise, and the controls trailed the dragged block.
 28. `View` (`overlay/overlay.go`) keeps the block at the height it had when hovered, or while the

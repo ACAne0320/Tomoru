@@ -435,4 +435,8 @@ func TestFitsDrawing(t *testing.T) {
 	if whole := o.whole(); tall != whole {
 		t.Errorf("many sentences: %+v, not the canvas %+v", tall, whole)
 	}
+	o.wholeFrame = true
+	if got := o.around(ui.Rect{X: 300, Y: 700, W: 900, H: 140}); got != o.whole() {
+		t.Errorf("a window that must stay put: %+v, not the canvas %+v", got, o.whole())
+	}
 }

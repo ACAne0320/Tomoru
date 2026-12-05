@@ -21,8 +21,8 @@ func (o *Overlay) watchPointer() {
 	hover, peek, leftSinceLock := false, false, false
 	parked := true
 	var taking []mygo.Rectangle
-	var left, restAt, movedAt time.Time
-	var restP, lastP mygo.Point
+	var left, restAt time.Time
+	var restP mygo.Point
 	ticker := time.NewTicker(tick)
 	ticker.Stop()
 	defer ticker.Stop()
@@ -41,11 +41,10 @@ func (o *Overlay) watchPointer() {
 		b, lock := o.blockRect(o.win.Bounds())
 		locked, grabbable := o.locked.Load(), o.grabbable.Load()
 		over := within(p, b)
-		if p != lastP {
-			lastP, movedAt = p, time.Now()
-		}
 		if !seen && !locked {
-			over = o.pointerOn.Load() && time.Since(movedAt) < peekFor
+			// Without the engine's pointer, the pane's own hover is all that tells where the pointer is,
+			// and it stays true for as long as the pointer is on the pane: a resting pointer keeps it clickable.
+			over = o.pointerOn.Load()
 		}
 		in := over && (hover || peek || grabbable)
 		switch {
@@ -301,8 +300,15 @@ func (o *Overlay) follow(c *ui.Context, h ui.Element, kind int) {
 	p := before.Clone()
 	defer func() { o.core.ApplyPreferences(before, p) }()
 	var at mygo.Point
-	if kind == moveArea {
+	if kind == moveArea && o.win != nil {
 		at = mygo.Screen.CursorScreenPoint()
+		if pointerUnseen {
+			// Under Wayland GDK reports the pointer relative to the window, which is the whole
+			// canvas: the frame is what turns it into a place on the screen.
+			if b := o.win.Bounds(); b.Width > 0 {
+				at.X, at.Y = at.X+b.X, at.Y+b.Y
+			}
+		}
 	}
 	if o.resize == nil {
 		o.resize = &resize{kind: kind, x0: x, y0: y, areaX: p.AreaX, areaW: p.AreaW,
