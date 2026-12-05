@@ -338,6 +338,9 @@ func TestUnlock(t *testing.T) {
 	if !ok || o.lock.W == 0 || o.lock.W > 60 || r.X < o.lock.X || r.X+r.W > o.lock.X+o.lock.W {
 		t.Fatalf("the lock %v, at %v", o.lock, r)
 	}
+	if o.zone.W != 0 {
+		t.Errorf("a desktop that sees the pointer keeps no zone: %v", o.zone)
+	}
 	if o.lock.Y < o.block.Y || o.lock.Y+o.lock.H > o.block.Y+o.block.H {
 		t.Errorf("the lock %v, out of the block %v the pointer keeps it shown in", o.lock, o.block)
 	}
@@ -357,8 +360,8 @@ func TestUnlock(t *testing.T) {
 	}
 	o.toastUntil = tt.Now().Add(time.Second)
 	tt.Frame()
-	if r, ok := tt.Find(locales.LockedToast()); !ok || r.Y+r.H > o.lock.Y {
-		t.Errorf("the toast %v over the lock %v", r, o.lock)
+	if r, ok := tt.Find(locales.LockedToast()); !ok || r.Y < o.lock.Y {
+		t.Errorf("the toast %v moved on a desktop that sees the pointer, lock %v", r, o.lock)
 	}
 }
 
@@ -403,6 +406,13 @@ func TestLockNear(t *testing.T) {
 	tt.Frame()
 	if r, ok := tt.Find(locales.UnlockSubtitles()); !ok || o.lock.W == 0 || r.X < o.zone.X || r.X+r.W > o.zone.X+o.zone.W {
 		t.Fatalf("the pointer in the zone: the lock %v, at %v, zone %v", o.lock, r, o.zone)
+	}
+	o.toastUntil = tt.Now().Add(time.Second)
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if r, ok := tt.Find(locales.LockedToast()); !ok || r.Y+r.H > o.lock.Y {
+		t.Errorf("the toast %v over the lock %v", r, o.lock)
 	}
 	tt.Move(o.zone.X+o.zone.W/2, o.zone.Y+o.zone.H+40)
 	tt.Frame()

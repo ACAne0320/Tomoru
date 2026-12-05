@@ -303,7 +303,7 @@ func (o *Overlay) View(c *ui.Context) {
 			if r := o.toolbar(c, barBottom, hover).Bounds(); hover {
 				bar = r
 			}
-		} else {
+		} else if o.unseen.Load() {
 			z := ui.Box(c.Key("zone")).Absolute().Left((width - lockZoneW) / 2).Width(lockZoneW).
 				Bottom(barBottom - lockZonePad).Height(toolbarH + 2*lockZonePad)
 			z.Children(func() {
@@ -312,6 +312,8 @@ func (o *Overlay) View(c *ui.Context) {
 				}
 			})
 			near, zone = z.Hovered(), z.Bounds()
+		} else if r := o.unlock(c, barBottom, peek).Bounds(); peek {
+			bar, lock = r, ui.Rect{X: r.X + (r.W-o.barW)/2, Y: r.Y, W: o.barW, H: r.H}
 		}
 		if bar.H > 0 {
 			hit.H += hit.Y - bar.Y
@@ -339,7 +341,7 @@ func (o *Overlay) View(c *ui.Context) {
 		toast = o.toastUntil.Sub(now) > 0
 		if until := o.toastUntil.Sub(now); toast {
 			up := float32(0)
-			if peek {
+			if peek && o.unseen.Load() {
 				up = toolbarH + 8
 			}
 			rise := column.AnimateTo("rise", up, ui.Animation{Duration: fades.Duration})

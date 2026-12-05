@@ -139,7 +139,9 @@ repeated here.
     (Hyprland 0.57.2, 2026-12-05: with the pointer away no lock showed, a click on the subtitles
     reached the window under the overlay, a click elsewhere reached nothing of the overlay, and
     the lock appeared and unlocked only inside the zone). The lock toast rises above the lock
-    while it shows. The first-run guide
+    while it shows. Where the pointer is seen (macOS, Windows, X11, and Wayland with the engine's
+    pointer follower) none of this applies: no zone is built, and the lock, its input region and
+    the toast stay as they were. The first-run guide
     and Subtitle style offer to install the extension on GNOME, since a GNOME Shell extension
     loads only at login.
 23. `watchPointer` parks while nothing can be grabbed: its ticker stops until `View` or
