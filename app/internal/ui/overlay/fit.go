@@ -105,6 +105,9 @@ func abs(v int) int { return max(v, -v) }
 
 func (o *Overlay) around(r ui.Rect) mygo.Rectangle {
 	whole := o.whole()
+	if o.waylandWindow {
+		return whole
+	}
 	x0 := max(whole.X, whole.X+int(r.X)-fitMargin)
 	x1 := min(whole.X+whole.Width, whole.X+int(r.X+r.W)+fitMargin)
 	y1 := min(whole.Y+whole.Height, int(r.Y+r.H)+fitMargin)

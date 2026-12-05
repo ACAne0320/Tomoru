@@ -435,4 +435,24 @@ func TestFitsDrawing(t *testing.T) {
 	if whole := o.whole(); tall != whole {
 		t.Errorf("many sentences: %+v, not the canvas %+v", tall, whole)
 	}
+	o.waylandWindow = true
+	if got := o.around(ui.Rect{X: 300, Y: 700, W: 900, H: 140}); got != o.whole() {
+		t.Errorf("a Wayland window: %+v, not the canvas %+v", got, o.whole())
+	}
+}
+
+func TestHoverHeld(t *testing.T) {
+	for _, c := range []struct {
+		waylandWindow bool
+		sinceMoved    time.Duration
+		held          bool
+	}{
+		{false, time.Second, true},
+		{false, 4 * time.Second, false},
+		{true, time.Minute, true},
+	} {
+		if got := hoverHeld(c.waylandWindow, c.sinceMoved); got != c.held {
+			t.Errorf("Wayland window %v, still for %v: held %v", c.waylandWindow, c.sinceMoved, got)
+		}
+	}
 }

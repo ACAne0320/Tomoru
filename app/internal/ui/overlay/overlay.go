@@ -26,6 +26,8 @@ type Overlay struct {
 	display mygo.Display
 	area    mygo.Rectangle
 
+	waylandWindow bool
+
 	pointerShared
 
 	adjustUntil   time.Time
@@ -61,6 +63,7 @@ func New(k *core.Core, nav shared.Nav) *Overlay {
 	o.area = o.display.WorkArea
 	o.locked.Store(k.Preferences().Locked)
 	o.frame = o.whole()
+	o.waylandWindow = isWaylandWindow()
 	o.asked = placement{frame: o.frame}
 	o.win = mygo.NewWindow(windowOptions(o.area, ui.View(o.View)))
 	toolWindow(o.win)

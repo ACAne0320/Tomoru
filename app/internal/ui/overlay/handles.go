@@ -15,9 +15,10 @@ import (
 	"tomoru/locales"
 )
 
+const dwell, still, linger, peekFor = 400 * time.Millisecond, 8, 500 * time.Millisecond, 3 * time.Second
+
 func (o *Overlay) watchPointer() {
 	const tick = 50 * time.Millisecond
-	const dwell, still, linger, peekFor = 400 * time.Millisecond, 8, 500 * time.Millisecond, 3 * time.Second
 	hover, peek, leftSinceLock := false, false, false
 	parked := true
 	var taking []mygo.Rectangle
@@ -36,7 +37,7 @@ func (o *Overlay) watchPointer() {
 		at, followed := o.core.PointerAt()
 		p, seen := mygo.Point{X: at.X, Y: at.Y}, followed || !pointerUnseen
 		if !followed {
-			p = mygo.Screen.CursorScreenPoint()
+			p = o.cursor()
 		}
 		b, lock := o.blockRect(o.win.Bounds())
 		locked, grabbable := o.locked.Load(), o.grabbable.Load()
@@ -45,7 +46,7 @@ func (o *Overlay) watchPointer() {
 			lastP, movedAt = p, time.Now()
 		}
 		if !seen && !locked {
-			over = o.pointerOn.Load() && time.Since(movedAt) < peekFor
+			over = o.pointerOn.Load() && hoverHeld(o.waylandWindow, time.Since(movedAt))
 		}
 		in := over && (hover || peek || grabbable)
 		switch {
@@ -106,6 +107,19 @@ func (o *Overlay) watchPointer() {
 }
 
 func parks(grabbable, hover, peek bool) bool { return !grabbable && !hover && !peek }
+
+func hoverHeld(waylandWindow bool, sinceMoved time.Duration) bool {
+	return waylandWindow || sinceMoved < peekFor
+}
+
+func (o *Overlay) cursor() mygo.Point {
+	at := mygo.Screen.CursorScreenPoint()
+	if o.waylandWindow {
+		b := o.win.Bounds()
+		at.X, at.Y = at.X+b.X, at.Y+b.Y
+	}
+	return at
+}
 
 func (o *Overlay) wake() {
 	select {
@@ -302,7 +316,7 @@ func (o *Overlay) follow(c *ui.Context, h ui.Element, kind int) {
 	defer func() { o.core.ApplyPreferences(before, p) }()
 	var at mygo.Point
 	if kind == moveArea {
-		at = mygo.Screen.CursorScreenPoint()
+		at = o.cursor()
 	}
 	if o.resize == nil {
 		o.resize = &resize{kind: kind, x0: x, y0: y, areaX: p.AreaX, areaW: p.AreaW,
