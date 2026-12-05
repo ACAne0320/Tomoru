@@ -392,7 +392,8 @@ jobs:
             name in sums && sums[name] != sum { print name " has two different SHA-256 sums" > "/dev/stderr"; bad = 1 }
             { sums[name] = sum }
             END { if (bad) exit 1; for (name in sums) print sums[name] "  " name }
-          ' shared/*/SHA256SUMS "$released" | LC_ALL=C sort -k2 > "$RUNNER_TEMP/SHA256SUMS"
+          ' shared/*/SHA256SUMS "$released" > "$RUNNER_TEMP/merged-SHA256SUMS"
+          LC_ALL=C sort -k2 "$RUNNER_TEMP/merged-SHA256SUMS" > "$RUNNER_TEMP/SHA256SUMS"
           cat "$RUNNER_TEMP/SHA256SUMS"
           files=("$RUNNER_TEMP/SHA256SUMS")
           for script in install.sh install.ps1; do
