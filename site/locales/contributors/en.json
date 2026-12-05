@@ -16,6 +16,7 @@
   "next": "The next line could be yours: ",
   "nextLink": "open an issue",
   "credits": {
+    "zhangnjsd-227": "Made subtitles follow the pointer when dragged or resized on Wayland",
     "fisk26449-sketch-217": "Suggested showing text as it is said with self-hosted speech servers like llama.cpp",
     "vanjune-205": "Suggested pausing translation automatically after a while without subtitles",
     "shirazunagisa-187": "Suggested telling speakers apart in subtitles",

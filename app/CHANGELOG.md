@@ -13,6 +13,9 @@
   ([#207](https://github.com/ACAne0320/Tomoru/issues/207))
 - History lists a session while it is still running, and its open lines grow as they are said,
   instead of showing it only after translating stops. ([#208](https://github.com/ACAne0320/Tomoru/issues/208))
+- On Wayland desktops such as KDE Plasma and Hyprland, dragged subtitles keep up with the pointer
+  instead of moving half as far, and resizing them no longer shakes.
+  ([#227](https://github.com/ACAne0320/Tomoru/pull/227) by @zhangnjsd)
 
 ## 0.2.8
 

@@ -16,6 +16,7 @@
   "next": "下一行，也許是你的：",
   "nextLink": "開一個 issue",
   "credits": {
+    "zhangnjsd-227": "讓字幕在 Wayland 下拖曳和調整大小時跟著游標走",
     "fisk26449-sketch-217": "提議讓 llama.cpp 等自己架設的辨識服務也能邊說邊出字幕",
     "vanjune-205": "提議一段時間沒有字幕後自動暫停翻譯",
     "shirazunagisa-187": "提議在字幕裡區分說話者",
