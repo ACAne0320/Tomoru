@@ -338,9 +338,6 @@ func TestUnlock(t *testing.T) {
 	if !ok || o.lock.W == 0 || o.lock.W > 60 || r.X < o.lock.X || r.X+r.W > o.lock.X+o.lock.W {
 		t.Fatalf("the lock %v, at %v", o.lock, r)
 	}
-	if o.zone.W != 0 {
-		t.Errorf("a desktop that sees the pointer keeps no zone: %v", o.zone)
-	}
 	if o.lock.Y < o.block.Y || o.lock.Y+o.lock.H > o.block.Y+o.block.H {
 		t.Errorf("the lock %v, out of the block %v the pointer keeps it shown in", o.lock, o.block)
 	}
@@ -357,82 +354,6 @@ func TestUnlock(t *testing.T) {
 	}
 	if !tt.HasText("还有一句。") || o.lock != lock {
 		t.Errorf("more subtitles: the lock %v moved from %v, %q", o.lock, lock, tt.Texts())
-	}
-	o.toastUntil = tt.Now().Add(time.Second)
-	tt.Frame()
-	if r, ok := tt.Find(locales.LockedToast()); !ok || r.Y < o.lock.Y {
-		t.Errorf("the toast %v moved on a desktop that sees the pointer, lock %v", r, o.lock)
-	}
-}
-
-func TestUnlockShown(t *testing.T) {
-	type state struct {
-		leftSinceLock, in, peek, rested, onLock bool
-		sinceRest, sinceLeft                    time.Duration
-	}
-	for _, c := range []struct {
-		state
-		shown bool
-		why   string
-	}{
-		{state{}, false, "not left the subtitles since the lock"},
-		{state{leftSinceLock: true, in: true, rested: true, sinceRest: time.Second}, true, "rested on the subtitles"},
-		{state{leftSinceLock: true, in: true, sinceRest: time.Second}, false, "only just arrived on the subtitles"},
-		{state{leftSinceLock: true, in: true, peek: true, onLock: true, sinceRest: 10 * time.Second}, true, "on the lock"},
-		{state{leftSinceLock: true, peek: true, sinceRest: 10 * time.Second, sinceLeft: 10 * time.Second}, false, "left long ago"},
-		{state{leftSinceLock: true, peek: true, sinceRest: 10 * time.Second, sinceLeft: 100 * time.Millisecond}, true, "just left"},
-	} {
-		if got := unlockShown(c.leftSinceLock, c.in, c.peek, c.rested, c.onLock, c.sinceRest, c.sinceLeft); got != c.shown {
-			t.Errorf("%s: shown %v", c.why, got)
-		}
-	}
-}
-
-func TestLockNear(t *testing.T) {
-	k := coretest.New()
-	o := &Overlay{core: k, nav: &coretest.Nav{}, area: mygo.Rectangle{Width: 1000, Height: 520}}
-	k.Running, k.Updated = true, time.Now()
-	k.State = live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "Hello there.", Tgt: "你好。", Outcome: live.Translated}}}
-	k.Prefs.Locked = true
-	o.unseen.Store(true)
-	tt := ui.NewTester(o.View, 1000, 600)
-	tt.Frame()
-	if _, ok := tt.Find(locales.UnlockSubtitles()); ok || o.zone.W != lockZoneW || o.zone.W >= o.block.W {
-		t.Fatalf("the lock shows with the pointer away: %q, zone %v, block %v", tt.Texts(), o.zone, o.block)
-	}
-	tt.Move(o.zone.X+o.zone.W/2, o.zone.Y+o.zone.H/2)
-	tt.Frame()
-	tt.Advance(20 * time.Millisecond)
-	tt.Frame()
-	if r, ok := tt.Find(locales.UnlockSubtitles()); !ok || o.lock.W == 0 || r.X < o.zone.X || r.X+r.W > o.zone.X+o.zone.W {
-		t.Fatalf("the pointer in the zone: the lock %v, at %v, zone %v", o.lock, r, o.zone)
-	}
-	o.toastUntil = tt.Now().Add(time.Second)
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-	if r, ok := tt.Find(locales.LockedToast()); !ok || r.Y+r.H > o.lock.Y {
-		t.Errorf("the toast %v over the lock %v", r, o.lock)
-	}
-	tt.Move(o.zone.X+o.zone.W/2, o.zone.Y+o.zone.H+40)
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-	if _, ok := tt.Find(locales.UnlockSubtitles()); ok || o.lock.W != 0 {
-		t.Errorf("the lock stays after the pointer left: %q, lock %v", tt.Texts(), o.lock)
-	}
-}
-
-func TestLockZone(t *testing.T) {
-	o := &Overlay{zone: ui.Rect{X: 430.4, Y: 100.6, W: 140.2, H: 56}}
-	if got := lockZone(true, o); len(got) != 1 || got[0] != (mygo.Rectangle{X: 430, Y: 100, Width: 141, Height: 57}) {
-		t.Errorf("subtitles show: %v", got)
-	}
-	if got := lockZone(false, o); got == nil || len(got) != 0 {
-		t.Errorf("nothing shows: %v", got)
-	}
-	if got := lockZone(true, &Overlay{}); got == nil || len(got) != 0 {
-		t.Errorf("not drawn yet: %v", got)
 	}
 }
 
@@ -514,8 +435,24 @@ func TestFitsDrawing(t *testing.T) {
 	if whole := o.whole(); tall != whole {
 		t.Errorf("many sentences: %+v, not the canvas %+v", tall, whole)
 	}
-	o.wholeFrame = true
+	o.waylandWindow = true
 	if got := o.around(ui.Rect{X: 300, Y: 700, W: 900, H: 140}); got != o.whole() {
-		t.Errorf("a window that must stay put: %+v, not the canvas %+v", got, o.whole())
+		t.Errorf("a Wayland window: %+v, not the canvas %+v", got, o.whole())
+	}
+}
+
+func TestHoverHeld(t *testing.T) {
+	for _, c := range []struct {
+		waylandWindow bool
+		sinceMoved    time.Duration
+		held          bool
+	}{
+		{false, time.Second, true},
+		{false, 4 * time.Second, false},
+		{true, time.Minute, true},
+	} {
+		if got := hoverHeld(c.waylandWindow, c.sinceMoved); got != c.held {
+			t.Errorf("Wayland window %v, still for %v: held %v", c.waylandWindow, c.sinceMoved, got)
+		}
 	}
 }

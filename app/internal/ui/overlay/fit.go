@@ -16,7 +16,6 @@ const (
 )
 
 type fit struct {
-	wholeFrame  bool
 	frame       mygo.Rectangle
 	fitted      bool
 	hidden      bool
@@ -106,7 +105,7 @@ func abs(v int) int { return max(v, -v) }
 
 func (o *Overlay) around(r ui.Rect) mygo.Rectangle {
 	whole := o.whole()
-	if o.wholeFrame {
+	if o.waylandWindow {
 		return whole
 	}
 	x0 := max(whole.X, whole.X+int(r.X)-fitMargin)

@@ -22,8 +22,8 @@ func (o *Overlay) watchPointer() {
 	hover, peek, leftSinceLock := false, false, false
 	parked := true
 	var taking []mygo.Rectangle
-	var left, restAt time.Time
-	var restP mygo.Point
+	var left, restAt, movedAt time.Time
+	var restP, lastP mygo.Point
 	ticker := time.NewTicker(tick)
 	ticker.Stop()
 	defer ticker.Stop()
@@ -36,15 +36,17 @@ func (o *Overlay) watchPointer() {
 		}
 		at, followed := o.core.PointerAt()
 		p, seen := mygo.Point{X: at.X, Y: at.Y}, followed || !pointerUnseen
-		o.unseen.Store(!seen)
 		if !followed {
-			p = mygo.Screen.CursorScreenPoint()
+			p = o.cursor()
 		}
 		b, lock := o.blockRect(o.win.Bounds())
 		locked, grabbable := o.locked.Load(), o.grabbable.Load()
 		over := within(p, b)
+		if p != lastP {
+			lastP, movedAt = p, time.Now()
+		}
 		if !seen && !locked {
-			over = o.pointerOn.Load()
+			over = o.pointerOn.Load() && hoverHeld(o.waylandWindow, time.Since(movedAt))
 		}
 		in := over && (hover || peek || grabbable)
 		switch {
@@ -63,9 +65,8 @@ func (o *Overlay) watchPointer() {
 		if locked {
 			leftSinceLock = leftSinceLock || !over
 			onLock = peek && within(p, lock)
-			if seen {
-				pk = unlockShown(leftSinceLock, in, peek, rested, onLock, time.Since(restAt), time.Since(left))
-			}
+			pk = leftSinceLock && (in && (peek || rested) && (onLock || time.Since(restAt) < dwell+peekFor) ||
+				peek && !in && time.Since(left) < linger)
 		} else {
 			leftSinceLock = false
 			h = (in && (hover || rested || o.adjusting.Load())) || (hover && time.Since(left) < linger)
@@ -82,9 +83,6 @@ func (o *Overlay) watchPointer() {
 			}
 		}
 		region := inputRegion(h || !seen && !locked && grabbable, pk, o)
-		if locked && !seen {
-			region = lockZone(grabbable, o)
-		}
 		if h != hover || pk != peek || park != parked || !slices.Equal(region, taking) {
 			woke := parked && !park
 			hover, peek, parked, taking = h, pk, park, region
@@ -110,9 +108,17 @@ func (o *Overlay) watchPointer() {
 
 func parks(grabbable, hover, peek bool) bool { return !grabbable && !hover && !peek }
 
-func unlockShown(leftSinceLock, in, peek, rested, onLock bool, sinceRest, sinceLeft time.Duration) bool {
-	return leftSinceLock && (in && (peek || rested) && (onLock || sinceRest < dwell+peekFor) ||
-		peek && !in && sinceLeft < linger)
+func hoverHeld(waylandWindow bool, sinceMoved time.Duration) bool {
+	return waylandWindow || sinceMoved < peekFor
+}
+
+func (o *Overlay) cursor() mygo.Point {
+	at := mygo.Screen.CursorScreenPoint()
+	if o.waylandWindow {
+		b := o.win.Bounds()
+		at.X, at.Y = at.X+b.X, at.Y+b.Y
+	}
+	return at
 }
 
 func (o *Overlay) wake() {
@@ -140,12 +146,6 @@ func (o *Overlay) hitArea() (block, lock mygo.Rectangle) {
 	return around(o.block), around(o.lock)
 }
 
-func (o *Overlay) zoneArea() mygo.Rectangle {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	return around(o.zone)
-}
-
 func inputRegion(hover, peek bool, o *Overlay) []mygo.Rectangle {
 	hit, lock := o.hitArea()
 	switch {
@@ -157,22 +157,12 @@ func inputRegion(hover, peek bool, o *Overlay) []mygo.Rectangle {
 	return []mygo.Rectangle{}
 }
 
-func lockZone(grabbable bool, o *Overlay) []mygo.Rectangle {
-	z := o.zoneArea()
-	if !grabbable || z.Width == 0 {
-		return []mygo.Rectangle{}
-	}
-	return []mygo.Rectangle{z}
-}
-
 func around(r ui.Rect) mygo.Rectangle {
 	x, y := int(math.Floor(float64(r.X))), int(math.Floor(float64(r.Y)))
 	return mygo.Rectangle{X: x, Y: y, Width: int(math.Ceil(float64(r.X+r.W))) - x, Height: int(math.Ceil(float64(r.Y+r.H))) - y}
 }
 
 const toolbarH = 36
-
-const lockZoneW, lockZonePad = 140, 10
 
 func (o *Overlay) toolbar(c *ui.Context, bottom float32, shown bool) ui.Element {
 	k := o.core
@@ -325,13 +315,8 @@ func (o *Overlay) follow(c *ui.Context, h ui.Element, kind int) {
 	p := before.Clone()
 	defer func() { o.core.ApplyPreferences(before, p) }()
 	var at mygo.Point
-	if kind == moveArea && o.win != nil {
-		at = mygo.Screen.CursorScreenPoint()
-		if pointerUnseen {
-			if b := o.win.Bounds(); b.Width > 0 {
-				at.X, at.Y = at.X+b.X, at.Y+b.Y
-			}
-		}
+	if kind == moveArea {
+		at = o.cursor()
 	}
 	if o.resize == nil {
 		o.resize = &resize{kind: kind, x0: x, y0: y, areaX: p.AreaX, areaW: p.AreaW,

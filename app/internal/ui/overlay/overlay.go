@@ -26,6 +26,8 @@ type Overlay struct {
 	display mygo.Display
 	area    mygo.Rectangle
 
+	waylandWindow bool
+
 	pointerShared
 
 	adjustUntil   time.Time
@@ -48,14 +50,11 @@ type pointerShared struct {
 	grabbable atomic.Bool
 	adjusting atomic.Bool
 	pointerOn atomic.Bool
-	unseen    atomic.Bool
-	lockNear  atomic.Bool
 	woken     chan struct{}
 
 	mu    sync.Mutex
 	block ui.Rect
 	lock  ui.Rect
-	zone  ui.Rect
 }
 
 func New(k *core.Core, nav shared.Nav) *Overlay {
@@ -64,7 +63,7 @@ func New(k *core.Core, nav shared.Nav) *Overlay {
 	o.area = o.display.WorkArea
 	o.locked.Store(k.Preferences().Locked)
 	o.frame = o.whole()
-	o.wholeFrame = pointerUnseen
+	o.waylandWindow = isWaylandWindow()
 	o.asked = placement{frame: o.frame}
 	o.win = mygo.NewWindow(windowOptions(o.area, ui.View(o.View)))
 	toolWindow(o.win)
@@ -186,9 +185,6 @@ func (o *Overlay) View(c *ui.Context) {
 	c.Root().Background(ui.Transparent)
 	holdGlass(c)
 	hover, peek := o.hover && !p.Locked, o.showingUnlock && p.Locked
-	if p.Locked && o.unseen.Load() {
-		peek = o.lockNear.Load()
-	}
 	entries := subtitle.Visible(k.State, k.Since, p)
 	now := c.Now()
 	idle := now.Sub(k.Updated)
@@ -244,7 +240,6 @@ func (o *Overlay) View(c *ui.Context) {
 	var hit ui.Rect
 	var drawn span
 	toast := false
-	near := false
 	column := ui.Box(c.Key("column")).Absolute().Left(left).Width(width).Top(0).Bottom(0)
 	column.Children(func() {
 		if hasGlass() && (hover || adjusting) {
@@ -298,20 +293,11 @@ func (o *Overlay) View(c *ui.Context) {
 		})
 		hit = block.Bounds()
 		barBottom := min(bottom+h+8, canvasH-toolbarH)
-		var bar, lock, zone ui.Rect
+		var bar, lock ui.Rect
 		if !p.Locked {
 			if r := o.toolbar(c, barBottom, hover).Bounds(); hover {
 				bar = r
 			}
-		} else if o.unseen.Load() {
-			z := ui.Box(c.Key("zone")).Absolute().Left((width - lockZoneW) / 2).Width(lockZoneW).
-				Bottom(barBottom - lockZonePad).Height(toolbarH + 2*lockZonePad)
-			z.Children(func() {
-				if r := o.unlock(c, lockZonePad, peek).Bounds(); peek {
-					bar, lock = r, ui.Rect{X: r.X + (r.W-o.barW)/2, Y: r.Y, W: o.barW, H: r.H}
-				}
-			})
-			near, zone = z.Hovered(), z.Bounds()
 		} else if r := o.unlock(c, barBottom, peek).Bounds(); peek {
 			bar, lock = r, ui.Rect{X: r.X + (r.W-o.barW)/2, Y: r.Y, W: o.barW, H: r.H}
 		}
@@ -340,24 +326,16 @@ func (o *Overlay) View(c *ui.Context) {
 		}
 		toast = o.toastUntil.Sub(now) > 0
 		if until := o.toastUntil.Sub(now); toast {
-			up := float32(0)
-			if peek && o.unseen.Load() {
-				up = toolbarH + 8
-			}
-			rise := column.AnimateTo("rise", up, ui.Animation{Duration: fades.Duration})
-			drawn.add(blockBottom-h-12-30-rise, blockBottom-h-12-rise)
+			drawn.add(blockBottom-h-12-30, blockBottom-h-12)
 			c.After(until)
-			ui.Row(c).Absolute().Left(0).Right(0).Bottom(bottom + h + 12 + rise).Justify(ui.Center).Transition(fades).Children(func() {
+			ui.Row(c).Absolute().Left(0).Right(0).Bottom(bottom + h + 12).Justify(ui.Center).Transition(fades).Children(func() {
 				pill(c, locales.LockedToast())
 			})
 		}
 		o.mu.Lock()
-		o.block, o.lock, o.zone = hit, lock, zone
+		o.block, o.lock = hit, lock
 		o.mu.Unlock()
 	})
-	if o.unseen.Load() && o.lockNear.Swap(near) != near {
-		c.After(16 * time.Millisecond)
-	}
 	o.pointerOn.Store(column.Hovered())
 	drawn.add(blockBottom-h, blockBottom)
 	o.reach = span{top: drawn.top - blockBottom, bottom: drawn.bottom - blockBottom, set: true}

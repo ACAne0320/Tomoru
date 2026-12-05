@@ -77,8 +77,9 @@ repeated here.
     and the subtitle block is laid out on that canvas. On macOS and Linux, `place` (`overlay/fit.go`)
     then fits the window to what it draws: the column's width, from the topmost line, notice or
     toolbar down to the block, its height in 40 pt steps so changing text rarely resizes it. With
-    nothing drawn it stays around the block at opacity 0. Under Wayland it stays on the whole canvas
-    instead (26). The screenshot picker (⌘⇧5) takes a window wherever it has a layer
+    nothing drawn it stays around the block at opacity 0. A Wayland window stays on the whole
+    canvas instead (26); on GNOME the app is an X11 window under XWayland and is fitted as on macOS.
+    The screenshot picker (⌘⇧5) takes a window wherever it has a layer
     under the pointer, transparent or not, and captures all of it; MyGo draws a window into one
     layer, so a window over the whole screen was picked on every click, and gave the whole screen,
     while a window at opacity 0 is passed over (2026-11-23). Hovering stays fitted, as the
@@ -129,21 +130,13 @@ repeated here.
     script, #192) and
     polls that position instead, so locked subtitles show their lock there as elsewhere. Until the
     engine follows it (another Wayland desktop, or the extension not installed or not loaded yet),
-    the unlocked block takes the mouse while it shows something and trusts its own hover for as
-    long as it lasts, so a pointer resting on the block keeps it clickable. Where the desktop does
-    not tell the window that the pointer left (XWayland, for a Wayland window), the hover lasts
-    until the pointer crosses the block again. Locked, where the pointer is not seen it cannot
-    tell a pointer resting on the subtitles from one elsewhere, so `View` keeps a 140 × 56 pt
-    zone around the lock, and the lock shows only while the pointer is in it. The input region
-    is that zone alone, so the subtitles and the rest of the screen keep passing clicks through
-    (Hyprland 0.57.2, 2026-12-05: with the pointer away no lock showed, a click on the subtitles
-    reached the window under the overlay, a click elsewhere reached nothing of the overlay, and
-    the lock appeared and unlocked only inside the zone). The lock toast rises above the lock
-    while it shows. Where the pointer is seen (macOS, Windows, X11, and Wayland with the engine's
-    pointer follower) none of this applies: no zone is built, and the lock, its input region and
-    the toast stay as they were. The first-run guide
-    and Subtitle style offer to install the extension on GNOME, since a GNOME Shell extension
-    loads only at login.
+    the unlocked block takes the mouse while it shows something and trusts its own hover. A Wayland
+    window is told when the pointer leaves, so its hover lasts as long as the pointer is on the block,
+    resting or not. XWayland does not tell an X11 window that the pointer left for a Wayland one, so
+    there the hover ends once the pointer is still for 3 s. Locked, it can't show the lock, and the
+    subtitles pass every click through as elsewhere: a zone around the lock that took the mouse to
+    see the pointer also swallowed clicks there (#227). The first-run guide and Subtitle style offer to
+    install the extension on GNOME, since a GNOME Shell extension loads only at login.
 23. `watchPointer` parks while nothing can be grabbed: its ticker stops until `View` or
     `SetLocked` wakes it, and the window ignores the mouse with no input region, since an empty
     region still has MyGo follow every mouse move on macOS and poll at each system tick on Windows.
@@ -159,15 +152,14 @@ repeated here.
     scene's name (Noto Sans on Linux, #100).
 26. `follow` (`overlay/handles.go`) moves and resizes while the handle is `Dragged()`, not
     `Pressed()`: a press ends as the pointer leaves the element, which a narrow side handle,
-    following a frame behind, does at once. Under Wayland it adds the window's place to the pointer,
-    since GDK reports the pointer relative to the window. `around` (`overlay/fit.go`) gives a
-    Wayland window the whole canvas instead of fitting it around the block, for the same reason: a
-    window that moves under the pointer changes the coordinates GDK reports for it, and the events
-    the compositor has already sent carry the old place, so through a fitted window the block
-    trailed the pointer at half its speed and the resize shook (Hyprland 0.57.2, 2026-12-05: a
-    200 pt move of the pointer moved the block 97 pt, and a fitted window redrew 31 frames in
-    3.2 s against 693 on the canvas). The input region keeps the rest of the canvas clickable,
-    and locked, only the lock takes the mouse (22).
+    following a frame behind, does at once. A Wayland window is told the pointer's place relative to
+    itself, so `cursor` adds the window's place, and `around` (`overlay/fit.go`) keeps it on the whole
+    canvas: under a window that moves with the block, the events already sent carry the old place,
+    and the block trailed the pointer at half its speed and the resize shook (Hyprland 0.57.2,
+    2026-12-05: a 200 pt move moved the block 97 pt fitted and 200 pt on the canvas; Plasma 6.8.2,
+    2026-12-06: 100 and 200 px, the block drawn at the same place). Under XWayland (GNOME) X11 gives
+    the place on the screen and the window stays fitted: the whole canvas kept new windows from
+    getting focus (17, #185), and the added place moved the subtitles to another screen (#227).
 27. `fades` (`overlay/overlay.go`) animates colors only (`Colors: true`). A transition animates
     position too unless told otherwise, and the controls trailed the dragged block.
 28. `View` (`overlay/overlay.go`) keeps the block at the height it had when hovered, or while the
