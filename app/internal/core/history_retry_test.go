@@ -15,7 +15,7 @@ func TestHistoryRetriesFailedWritesAcrossSessionRestart(t *testing.T) {
 	if err := os.WriteFile(blocked, []byte("blocks directory creation"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s := &HistoryService{}
+	s := &HistoryService{changed: func() {}}
 	s.configure(blocked, true, history.Head{Src: "en", Tgt: "zh"})
 	first := s.begin()
 	policy := s.policy.Load()
@@ -77,7 +77,7 @@ func TestHistoryRetryStillHonorsRevokedConsent(t *testing.T) {
 	if err := os.WriteFile(blocked, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	s := &HistoryService{}
+	s := &HistoryService{changed: func() {}}
 	s.configure(blocked, true, history.Head{})
 	r := s.begin()
 	r.accept(live.LineEvent{Line: live.Line{ID: 1, Src: "revoked", Outcome: live.Translated}}, s.policy.Load())
