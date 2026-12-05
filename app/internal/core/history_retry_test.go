@@ -72,6 +72,18 @@ func TestHistoryRetriesFailedWritesAcrossSessionRestart(t *testing.T) {
 	}
 }
 
+func TestHistoryListRefreshesWhenSessionFileAppears(t *testing.T) {
+	s := &HistoryService{}
+	s.configure(t.TempDir(), true, history.Head{Src: "en", Tgt: "zh"})
+	r := s.begin()
+	r.accept(live.LineEvent{Line: live.Line{ID: 1, Src: "hello", Tgt: "你好", Outcome: live.Translated}}, s.policy.Load())
+	s.listed = true
+	s.drain()
+	if !s.HistoryStale() {
+		t.Fatal("history list not refreshed after session file appeared")
+	}
+}
+
 func TestHistoryRetryStillHonorsRevokedConsent(t *testing.T) {
 	blocked := filepath.Join(t.TempDir(), "history")
 	if err := os.WriteFile(blocked, nil, 0600); err != nil {

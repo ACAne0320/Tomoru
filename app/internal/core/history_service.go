@@ -121,7 +121,8 @@ func (s *HistoryService) drainRun(r *historyRun) bool {
 		current := s.policy.Load()
 		keep := !alreadyKept && p != nil && p.enabled && current != nil && current.enabled && p.epoch == current.epoch
 		if keep {
-			if s.hist == nil || s.hist.Broken() || s.writing != p || s.writingRun != r {
+			fresh := s.hist == nil || s.hist.Broken() || s.writing != p || s.writingRun != r
+			if fresh {
 				s.replaceWriter(p, r, l.Start)
 			}
 			tgt, errText := l.Tgt, ""
@@ -145,6 +146,9 @@ func (s *HistoryService) drainRun(r *historyRun) bool {
 				return false
 			}
 			s.History.Err = nil
+			if fresh {
+				s.histChanged()
+			}
 		}
 		r.mu.Lock()
 		delete(r.lines, r.next)

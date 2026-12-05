@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- History lists a session as soon as its first line is kept, not only after translating stops.
+
 ## 0.2.8
 
 Recognition can run on a speech server of your own, such as llama.cpp with Qwen3-ASR on another
