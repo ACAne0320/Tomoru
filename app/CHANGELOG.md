@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.8
+
+Recognition can run on a speech server of your own, such as llama.cpp with Qwen3-ASR on another
+computer, and its text shows as it is said even when the server has no live transcription.
 
 ### Improved
 
@@ -9,7 +12,7 @@
   it; where it doesn't, text still shows as it is said, recognized again every half second. On a
   service billed by use, OpenAI's `gpt-transcribe` included, that costs several times as much;
   the settings say so. A server of your own needs no API key unless you set one. ([#217](https://github.com/ACAne0320/Tomoru/issues/217) by
-  @fisk26449-sketch)
+  @fisk26449-sketch, [#218](https://github.com/ACAne0320/Tomoru/pull/218))
 
 ## 0.2.7
 
