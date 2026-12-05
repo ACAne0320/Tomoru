@@ -36,7 +36,7 @@
 - 插件系统：适配器编译进程序，和引擎的决定一致（local-asr_zh.md）。
 - 下文列出的之外，不改翻译、字幕层和采集引擎。
 
-## 现在的做法
+## 原来的做法
 
 ```
 引擎 listen ──result/clock/voice────────────────────────────► live.Session ─► segment ─► translate
@@ -46,9 +46,9 @@
                                          └ cloudasr（Qwen，WebSocket）
 ```
 
-- `live.Recognizer`（`app/internal/live/live.go`）有 `Audio`、`Finalize`、`Stop`、`Done`、`Err`；识别器报告的是 `engine.Event`，即引擎协议（`docs/engine-protocol_zh.md`），所以断句器对所有识别器一视同仁。这部分好用，保留。
-- `provider.Recognizer`（`app/internal/provider/provider.go`）按字符串分支：`apple`、`local`、`qwen-cloud`。`core.engineCatalog`（`app/internal/core/catalog.go`）把列表写死：macOS 上的 Apple、`models.All` 里的识别模型、`QwenCloud`。Qwen 的设置是单独的结构 `prefs.ASRCloud`。
-- `tomoru-asr`（`engine/asr/stream.go`）自己做人声检测（sherpa-onnx 跑 Silero，静音 0.25 s 结束一段），每 0.4 s 重新解码正在变长的这段作为临时结果，只显示两次解码一致的部分且不往回缩，12 s 强制定稿。
+- `live` 里的识别器接口（`app/internal/live/live.go`）有 `Audio`、`Finalize`、`Stop`、`Done`、`Err`；识别器报告的是 `engine.Event`，即引擎协议（`docs/engine-protocol_zh.md`），所以断句器对所有识别器一视同仁。这部分好用，保留。
+- `provider`（`app/internal/provider/provider.go`）按字符串分支：`apple`、`local`、`qwen-cloud`。`core.engineCatalog`（`app/internal/core/catalog.go`）把列表写死：macOS 上的 Apple、`models.All` 里的识别模型、`QwenCloud`。Qwen 的设置是单独的结构 `prefs.ASRCloud`。
+- `tomoru-asr`（`engine/asr/`）自己做人声检测（sherpa-onnx 跑 Silero，静音 0.25 s 结束一段），每 0.4 s 重新解码正在变长的这段作为临时结果，只显示两次解码一致的部分且不往回缩，12 s 强制定稿。
 - `segment`（`app/internal/segment/`）大部分句子边界由自己决定：定稿字之后的停顿（`FinalPause` 0.6 s）、临时结果不变的停顿（`VolatilePause` 1.3 s）、中文按人声停顿切分句（`VoiceCuts`）、超过长度时在分句标点和语言的连接处切开，并在停顿处要求识别器 `finalize`。
 - `models.Server`（`app/internal/models/server.go`）一次只用一个模型跑一个 llama-server。
 

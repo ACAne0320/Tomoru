@@ -343,7 +343,6 @@
   "downloaded": "已下载",
   "tooLarge": "需要 {need} GB 内存，这台电脑只有 {has} GB",
   "tooLargeGpu": "需要 {need} GB 显存，这台电脑只有 {has} GB",
-  "notSetUp": "还没设置",
   "modelDownloaded": "{name} 已下载",
   "downloadModel": "下载",
   "appearance": "外观",

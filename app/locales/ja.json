@@ -343,7 +343,6 @@
   "downloaded": "ダウンロード済み",
   "tooLarge": "{need} GB のメモリが必要です。このコンピュータは {has} GB です",
   "tooLargeGpu": "{need} GB のビデオメモリが必要です。このコンピュータは {has} GB です",
-  "notSetUp": "未設定",
   "modelDownloaded": "{name} をダウンロードしました",
   "downloadModel": "ダウンロード",
   "appearance": "外観",

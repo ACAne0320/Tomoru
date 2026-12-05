@@ -44,7 +44,10 @@ jobs:
             engine/shared/go.sum
             engine/windows/go.sum
             engine/linux/go.sum
-      - run: scripts/test.sh go --race
+      - name: Run scripts/test.sh in a zone far from UTC and from the maintainer's
+        env:
+          TZ: Pacific/Chatham
+        run: scripts/test.sh go --race
 
   macos:
     needs: changes

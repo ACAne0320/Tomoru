@@ -61,7 +61,7 @@ func TestComments(t *testing.T) {
 	for _, file := range slices.Sorted(maps.Keys(files)) {
 		switch n, allowed := got[file], want[file]; {
 		case n > allowed:
-			t.Errorf("%s: %d comment lines, the baseline allows %d; say it in code, or record the decision in docs/adr", file, n, allowed)
+			t.Errorf("%s: %d comment lines, the baseline allows %d; say it with names and types, record a decision in docs/adr (both languages), or file an issue for a workaround", file, n, allowed)
 		case n < allowed:
 			t.Errorf("%s: %d comment lines, the baseline still allows %d; lower it: go test -count=1 comments_test.go -update-comments", file, n, allowed)
 		}

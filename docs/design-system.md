@@ -414,6 +414,6 @@ can't be: `kit.Popconfirm` by its button, or `kit.Confirm`
 when the model is in use, which also says what takes over. Both have the question, Cancel (focused
 by default) and a red Delete.
 
-A dialog with changes not saved asks before Escape or a click outside closes it: `kit.Guard` keeps
-it open and `kit.Discard` asks in its buttons' place, Keep editing (focused) or a red Discard.
+A dialog with changes not saved asks before Escape or a click outside closes it: `kit.DiscardGuard`'s `Guard` keeps
+it open and its `Actions` ask in its buttons' place, Keep editing (focused) or a red Discard.
 Cancel closes it without asking. While Learn names works, Escape stops it, as its Cancel does.
