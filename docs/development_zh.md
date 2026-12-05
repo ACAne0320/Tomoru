@@ -87,7 +87,8 @@ scripts/test.sh --race      # 开启 Go 的 race detector
 
 | | 部分 | 运行内容 |
 |---|---|---|
-| `check.sh` | `go` | 许可证清单、`gofmt`；app 针对 macOS、Windows 和 Linux、各引擎针对本平台和 Windows（Linux 引擎只在 Linux 上，需要 `apt install libpulse-dev libgtk-3-dev`）的 `go vet`、`.golangci.yml` 里的 linter 和没有调用方的函数（`deadcode`；`//export` 列出的函数由 C 调用，算有调用方）（需要 mingw-w64：`brew install mingw-w64`，`apt install gcc-mingw-w64-x86-64`）；以及 app 的分层、平台和设计规则；还有不加新注释，每个文件的注释行数不超过 `app/comments.txt` 里的数（`app/comments_test.go`；在 `app/` 里运行 `go test -count=1 comments_test.go -update-comments` 调低）。linter 的版本写在脚本里，第一次运行时构建到 `~/.cache/tomoru-tools` |
+| `check.sh` | `go` | 许可证清单、`gofmt`；app 针对 macOS、Windows 和 Linux、各引擎针对本平台和 Windows（Linux 引擎只在 Linux 上，需要 `apt install libpulse-dev libgtk-3-dev`）的 `go vet`、`.golangci.yml` 里的 linter 和没有调用方的函数（`deadcode`；`//export` 列出的函数由 C 调用，算有调用方）（需要 mingw-w64：`brew install mingw-w64`，`apt install gcc-mingw-w64-x86-64`）；以及 app 的分层、平台和设计规则；还有不加新注释，每个文件的注释行数不超过 `app/comments.txt` 里的数（`app/comments_test.go`；在 `app/` 里运行 `go test -count=1 comments_test.go -update-comments` 调低）；以及文本检查。linter 的版本写在脚本里，第一次运行时构建到 `~/.cache/tomoru-tools` |
+| | `text` | `app/text_test.go`：文档成对且结构一致，其中的链接、路径和 Go 名字与代码一致，每条界面文字都有用处，协议文档覆盖 `protocol/fixtures.json`，不提交录音和密钥；以及目录生成的代码是最新的（`go tool mygo generate`） |
 | | `swift` | Swift 引擎的类型检查，警告视为错误 |
 | `test.sh` | `go` | `app`、`engine/asr`、`engine/shared` 和 `engine/windows/display` 的测试，含 benchmark，不含 UI 和 `core/coretest` 桌面适配器 |
 | | `ui` | app 的 UI 测试 |
@@ -95,7 +96,7 @@ scripts/test.sh --race      # 开启 Go 的 race detector
 
 两者都不构建要发布的包，那是发布时的事（`go tool mygo build`，见 [发布指南](release_zh.md)）。测试不使用缓存。本地 ASR 使用 cgo，`test.sh go` 需要本机 C 编译器。
 
-CI 在 Checks 和 Tests 两个 workflow 里运行同样的脚本，触发于推送到 `main` 和 pull request。每个 job 只在它关心的路径有改动时运行（`.github/paths.yml`），只改文档时一个都不跑；被跳过的 job 算作通过。Go 在 Linux 上跑，UI 和 Swift 在 `macos-26` 上跑（[官方镜像列表](https://github.com/actions/runner-images/blob/main/README.md)）。
+CI 在 Checks 和 Tests 两个 workflow 里运行同样的脚本，触发于推送到 `main` 和 pull request。每个 job 只在它关心的路径有改动时运行（`.github/paths.yml`），只改文档时只跑文本检查；被跳过的 job 算作通过。Go 在 Linux 上跑，测试用 `Pacific/Chatham` 时区；UI 和 Swift 在 `macos-26` 上跑（[官方镜像列表](https://github.com/actions/runner-images/blob/main/README.md)）。Titles workflow 用 `scripts/commit-title.sh` 检查 pull request 标题和推送的提交，并检查 `app/` 或 `engine/` 里的 `feat`、`fix` 在 `app/CHANGELOG.md` 加了条目，或带 `no-changelog` 标签。
 
 仅针对修改运行测试时：
 
@@ -114,7 +115,7 @@ go test ./...
 | 层级 | 作用 | 执行时机 |
 | --- | --- | --- |
 | 受影响包测试 | 验证当前行为、失败与取消路径 | 每次功能变更 |
-| `check.sh` | 格式、针对 macOS、Windows 和 Linux 的 vet 和 lint、无用代码、注释、包边界和平台边界、设计规则、许可证、Swift 引擎的类型 | 每次代码变更、CI |
+| `check.sh` | 格式、针对 macOS、Windows 和 Linux 的 vet 和 lint、无用代码、注释、包边界和平台边界、设计规则、文档和界面文字目录、许可证、Swift 引擎的类型 | 每次代码变更、CI |
 | `test.sh --race` | 业务规则、持久化、子进程、并发、协议实现、UI、Swift 契约 | 每次代码变更、CI、发布门槛 |
 | 人工录音与桌面验收 | 权限、真实录音、快捷键、跨屏字幕、退出、打包资源 | 发布前及平台行为变更 |
 | Windows 11 x64 实机 | 在 MSYS2 里运行 `scripts/check.sh go` 和 `scripts/test.sh go`（或用 `GOOS=windows GOARCH=amd64 go test -c` 交叉编译测试程序，在包目录运行）、引导全流程、采集、截图、托盘 | Windows 自己的代码（`engine/windows`、`capture`、`shell`）变更；发布前测上次发布以来的改动 |
@@ -141,8 +142,7 @@ go test ./...
 - UI 控件编辑副本；持久化、词表更新、会话切换放到应用命令。新增菜单需验证回调在绘制结束后仍能提交。
 - 新增后台任务必须说明谁取消它、何时等待、如何拒绝旧结果。新子进程需测试无响应退出。
 - 新增句子记录消费者订阅 `OnLine`，不能读取十行显示快照来猜完成状态。
-- 新增包族更新分层规则及规则测试；不要为了让测试通过放开整个上层依赖。
-- 协议变更同时修改共享 fixtures、四个实现（app、tomoru-asr、Windows 引擎、Swift）的契约检查和协议文档。
-- 平台差异放在边界（引擎、`capture`、`resource.Hide`、`resource.DisableVulkanLayers`、`shell` 的托盘图标）；界面上只有说法不同时用 `shared.MacOr`。领域包可以读取平台事实（系统有什么、文件放在哪），但不按平台改变行为。提到平台的文件要加入 `app/layers_test.go` 的 `platformFiles`。
+- 不要为了让测试通过在分层规则里放开整个上层依赖。
+- 界面上只有说法因平台不同时，用 `shared.MacOr`。
 
 发布步骤与签名要求见 [发布指南](release_zh.md)。贡献流程见 [贡献指南](../CONTRIBUTING_zh.md)。

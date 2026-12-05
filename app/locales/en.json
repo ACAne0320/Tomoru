@@ -1731,10 +1731,6 @@
       }
     }
   },
-  "notSetUp": "Not set up",
-  "@notSetUp": {
-    "description": "A cloud recognition service's row, before it is set up."
-  },
   "modelDownloaded": "{name} downloaded",
   "@modelDownloaded": {
     "description": "A toast once a model has downloaded, beside a button that uses it.",

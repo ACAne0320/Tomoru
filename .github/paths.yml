@@ -10,6 +10,11 @@ ui:
 swift:
   - engine/mac/**
   - protocol/**
+text:
+  - "**/*.md"
+  - app/locales/**
+  - protocol/**
+  - .gitignore
 licenses:
   - third_party/**
   - scripts/package-licenses.sh

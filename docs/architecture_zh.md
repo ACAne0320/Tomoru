@@ -33,25 +33,7 @@
 | `bench/` | 用例、评分和评测材料；运行产物不进入源码 |
 | `scripts/` | 检查、引擎构建及随包资源准备 |
 
-```mermaid
-flowchart TD
-    desktop[桌面入口] --> shell[ui/shell]
-    desktop --> core[core 应用命令与功能服务]
-    shell --> surfaces[各界面]
-    surfaces --> core
-    surfaces --> shared[ui/shared]
-    surfaces --> kit[ui/kit]
-    shared --> core
-    shared --> kit
-    core --> live[live 会话]
-    core --> provider[provider 构造]
-    bench[benchmark 入口] --> provider
-    bench --> live
-    live --> engine[engine 进程协议]
-    live --> segment[segment 断句]
-    live --> translate[translate 翻译]
-    core --> data[prefs / scene / history / usage]
-```
+哪个包可以依赖哪个包，以 `app/layers_test.go` 里的 `packageDependencies` 为准。
 
 ## 状态与命令
 
@@ -87,6 +69,4 @@ UI 主线程调度使用可取消 FIFO；生产者不等待主线程消费，避
 
 ## 约束的验证
 
-`app/layers_test.go` 为每个内部包族列出允许依赖，并解析各平台源码。新包族必须分类；子包继承约束。`kit` 不能依赖业务包，界面不能互相依赖，应用/流水线不能依赖 MyGo 的任意子包。`core/coretest` 仅是桌面测试适配器，不得进入生产依赖。
-
-同一文件还禁止 UI 访问可变设置/场景字段或调用保存，并列出提到平台的文件（`platformFiles`）：新增的文件要先加入这份清单才能通过，领域代码只能因读取平台事实而加入，不能因按平台改变行为而加入；`design_test.go` 维护设计 token 和依赖约束。协议 fixtures 由应用 Go、ASR Go、Swift 验证器读取；检查还会对 Swift 生产代码做类型检查。检查和测试不访问真实音频、不下载模型、不使用云端密钥。
+`app/layers_test.go`（包依赖、UI 对设置和场景的使用、`platformFiles`）、`design_test.go`（设计 token）、`comments_test.go`（不加注释）和 `text_test.go`（文档成对且与代码一致、界面文字都有用处、协议文档、不提交媒体和密钥）承载这些约束；每条失败信息都写明该怎么做。检查和测试不访问真实音频、不下载模型、不使用云端密钥。

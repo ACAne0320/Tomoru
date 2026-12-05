@@ -37,25 +37,7 @@ decisions behind each area are in [`adr/`](adr/), from [ADR 002](adr/002-live-se
 | `bench/` | Cases, scoring and benchmark material; run output stays out of the source |
 | `scripts/` | Checks, engine builds, and preparing bundled resources |
 
-```mermaid
-flowchart TD
-    desktop[desktop entry] --> shell[ui/shell]
-    desktop --> core[core commands and feature services]
-    shell --> surfaces[surfaces]
-    surfaces --> core
-    surfaces --> shared[ui/shared]
-    surfaces --> kit[ui/kit]
-    shared --> core
-    shared --> kit
-    core --> live[live session]
-    core --> provider[provider construction]
-    bench[benchmark entry] --> provider
-    bench --> live
-    live --> engine[engine process protocol]
-    live --> segment[segment]
-    live --> translate[translate]
-    core --> data[prefs / scene / history / usage]
-```
+Which package may import which is `packageDependencies` in `app/layers_test.go`.
 
 ## State and commands
 
@@ -159,15 +141,8 @@ and reads neither UI settings nor platform APIs.
 
 ## How the rules are checked
 
-`app/layers_test.go` lists the dependencies allowed for each family of internal packages, and
-parses the sources for every platform. A new package family must be classified; subpackages
-inherit the rules. `kit` can't depend on domain packages, surfaces can't depend on each other,
-and the app and pipeline can't depend on any part of MyGo. `core/coretest` is only a desktop test
-adapter and must not reach production dependencies.
-
-The same file forbids the UI from touching mutable settings or scene fields, or calling save, and
-lists the files that name the platform (`platformFiles`): a new one fails until it is added there,
-and a domain file goes on it only for a platform fact, never to behave differently by platform;
-`design_test.go` keeps the design tokens and the dependency list. The protocol fixtures are read
-by the app's Go, the ASR engine's Go and a Swift checker; the checks also type-check the Swift
-production code. Checks and tests use no real audio, download no models and use no cloud keys.
+`app/layers_test.go` (package dependencies, the UI's use of settings and scenes, `platformFiles`),
+`design_test.go` (the design tokens), `comments_test.go` (no comments) and `text_test.go` (documents
+in pairs and true to the code, UI strings in use, the protocol document, no media or keys) hold the
+rules; each failure says what to do. Checks and tests use no real audio, download no models and use
+no cloud keys.

@@ -5091,20 +5091,6 @@ func (msgs Messages) TooLargeGpu(need int, has int) string {
 	return Catalog.Format(msgs.locale, "tooLargeGpu", map[string]any{"need": need, "has": has})
 }
 
-// NotSetUp says "Not set up"
-// in the language the app shows.
-//
-// A cloud recognition service's row, before it is set up.
-func NotSetUp() string { return In(i18n.Locale()).NotSetUp() }
-
-// NotSetUp says "Not set up"
-// in the language of msgs.
-//
-// A cloud recognition service's row, before it is set up.
-func (msgs Messages) NotSetUp() string {
-	return Catalog.Format(msgs.locale, "notSetUp", nil)
-}
-
 // ModelDownloaded says "{name} downloaded"
 // in the language the app shows.
 //

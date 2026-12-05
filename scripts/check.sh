@@ -3,22 +3,25 @@ set -eu
 
 go=0
 swift=0
+text=0
 for arg in "$@"; do
     case "$arg" in
         go) go=1 ;;
         swift) swift=1 ;;
+        text) text=1 ;;
         --help)
-            echo "Usage: scripts/check.sh [go] [swift]"
+            echo "Usage: scripts/check.sh [go] [swift] [text]"
             echo "go: licenses, gofmt, go vet, linters and unreachable functions for macOS, Windows and"
             echo "    Linux (the Linux engine on Linux only), layering and design rules. The linters are built"
             echo "    once into ~/.cache/tomoru-tools."
             echo "swift: type-checks the Swift engine (macOS), warnings as errors."
-            echo "With neither, both, swift only on macOS."
+            echo "text: docs in pairs and true to the code, UI strings used and generated, no media or keys."
+            echo "go runs text too. With none, all, swift only on macOS."
             exit 0 ;;
         *) echo "Unknown option: $arg" >&2; exit 2 ;;
     esac
 done
-if [ "$go$swift" = 00 ]; then
+if [ "$go$swift$text" = 000 ]; then
     go=1
     [ "$(uname -s)" = Darwin ] && swift=1
 fi
@@ -32,6 +35,35 @@ tool() {
     echo "$dir/$1"
 }
 
+check_text() {
+    (
+        cd "$root/app"
+        go test -count=1 text_test.go
+        before=$(cat locales/*_gen.go | cksum)
+        go tool mygo generate >/dev/null
+        if [ "$(cat locales/*_gen.go | cksum)" != "$before" ]; then
+            echo "The catalogs' generated code was stale; go tool mygo generate has rewritten app/locales: keep its changes." >&2
+            exit 1
+        fi
+    )
+}
+
+remind_docs() {
+    (
+        cd "$root"
+        changed=$({
+            git diff --name-only HEAD
+            git ls-files --others --exclude-standard
+            if base=$(git merge-base HEAD origin/main 2>/dev/null); then git diff --name-only "$base" HEAD; fi
+        } | sort -u)
+        for f in $(echo "$changed" | grep -E '^(app|engine)/.*\.(go|swift)$' | grep -v '_test\.go$'); do
+            for doc in $(git grep -l -F "$f" -- '*.md' ':!app/CHANGELOG.md'); do
+                echo "$changed" | grep -qx "$doc" || echo "Note: $doc names $f, which changed; update it if what it says no longer holds." >&2
+            done
+        done
+    )
+}
+
 test_adapters='^internal/core/coretest/'
 
 has_program() {
@@ -40,7 +72,7 @@ has_program() {
 
 analyze() {
     go vet ./...
-    "$lint" run ./...
+    "$lint" run --allow-serial-runners ./...
     has_program || return 0
     unreachable=$("$deadcode" ./...)
     unreachable=$(echo "$unreachable" | grep -v "$test_adapters" || true)
@@ -53,6 +85,12 @@ analyze() {
         exit 1
     fi
 }
+
+if [ "$text" = 1 ] && [ "$go" = 0 ]; then
+    check_text
+    remind_docs
+    echo "Text checks passed."
+fi
 
 if [ "$go" = 1 ]; then
     if ! command -v x86_64-w64-mingw32-gcc >/dev/null; then
@@ -77,6 +115,7 @@ if [ "$go" = 1 ]; then
         unset GOOS GOARCH CGO_ENABLED
         go test -count=1 layers_test.go design_test.go comments_test.go
     )
+    check_text
     for m in engine/asr engine/shared engine/windows engine/linux; do
         (
             cd "$root/$m"
@@ -93,6 +132,7 @@ if [ "$go" = 1 ]; then
             analyze
         )
     done
+    remind_docs
     echo "Go checks passed."
 fi
 

@@ -277,7 +277,7 @@ func TestPlatformEdges(t *testing.T) {
 	}
 	for _, path := range found {
 		if !slices.Contains(platformFiles, path) {
-			t.Errorf("%s names the platform: keep that at the edges, or add the file to platformFiles", path)
+			t.Errorf("%s names the platform: keep platform differences at the edges (engines, capture, shell); add the file to platformFiles only to read a platform fact (what the system has, where files go), never to behave differently by platform", path)
 		}
 	}
 	for _, path := range platformFiles {

@@ -54,7 +54,7 @@ speech does to recognition as it is:
 - A plugin system: adapters are compiled in, as decided for engines (local-asr.md).
 - Changing translation, the overlay, or the capture engines beyond what's listed below.
 
-## How it works now
+## How it worked before
 
 ```
 engine listen ──result/clock/voice──────────────────────────► live.Session ─► segment ─► translate
@@ -64,14 +64,14 @@ engine listen --asr none ──audio/voice──► live.Recognizer ──result
                                            └ cloudasr (Qwen, WebSocket)
 ```
 
-- `live.Recognizer` (`app/internal/live/live.go`) is `Audio`, `Finalize`, `Stop`, `Done`, `Err`;
+- The recognizer interface in `live` (`app/internal/live/live.go`) was `Audio`, `Finalize`, `Stop`, `Done`, `Err`;
   recognizers report `engine.Event`s, the engine protocol (`docs/engine-protocol.md`), so the
   segmenter takes every recognizer alike. That part works and stays.
-- `provider.Recognizer` (`app/internal/provider/provider.go`) switches on a kind string: `apple`,
+- `provider` (`app/internal/provider/provider.go`) switched on a kind string: `apple`,
   `local`, `qwen-cloud`. `core.engineCatalog` (`app/internal/core/catalog.go`) hard-codes the list:
   Apple on macOS, the ASR models of `models.All`, then `QwenCloud`. Its settings are their own
   struct, `prefs.ASRCloud`.
-- `tomoru-asr` (`engine/asr/stream.go`) does voice detection (Silero through sherpa-onnx, 0.25 s
+- `tomoru-asr` (`engine/asr/`) did voice detection (Silero through sherpa-onnx, 0.25 s
   of silence ends a stretch), re-decodes a growing stretch every 0.4 s as volatile results, shows
   only what two decodes agree on and never shrinks it, finalizes at 12 s.
 - `segment` (`app/internal/segment/`) decides most sentence ends itself: pauses after final tokens

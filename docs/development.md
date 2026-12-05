@@ -129,7 +129,8 @@ Each takes the parts to run; with none it runs all this platform can (`ui` and `
 
 | | Part | What it runs |
 |---|---|---|
-| `check.sh` | `go` | The license inventory, `gofmt`; `go vet`, the linters of `.golangci.yml` and functions nothing reaches (`deadcode`; C reaches those named in `//export`) of the app for macOS, Windows and Linux and of the engines for this platform and Windows (mingw-w64 needed: `brew install mingw-w64`, `apt install gcc-mingw-w64-x86-64`), the Linux engine on Linux only (`apt install libpulse-dev libgtk-3-dev`); the app's layering, platform and design rules; and no new comments, each file held to its count in `app/comments.txt` (`app/comments_test.go`, `go test -count=1 comments_test.go -update-comments` in `app/` lowers it). The linters are pinned in the script and built the first time into `~/.cache/tomoru-tools` |
+| `check.sh` | `go` | The license inventory, `gofmt`; `go vet`, the linters of `.golangci.yml` and functions nothing reaches (`deadcode`; C reaches those named in `//export`) of the app for macOS, Windows and Linux and of the engines for this platform and Windows (mingw-w64 needed: `brew install mingw-w64`, `apt install gcc-mingw-w64-x86-64`), the Linux engine on Linux only (`apt install libpulse-dev libgtk-3-dev`); the app's layering, platform and design rules; no new comments, each file held to its count in `app/comments.txt` (`app/comments_test.go`, `go test -count=1 comments_test.go -update-comments` in `app/` lowers it); and the text checks. The linters are pinned in the script and built the first time into `~/.cache/tomoru-tools` |
+| | `text` | `app/text_test.go`: documents in pairs of the same shape, their links, paths and Go names true to the code, every UI string in use, the protocol document covering `protocol/fixtures.json`, no recordings or keys; and the catalogs' generated code up to date (`go tool mygo generate`) |
 | | `swift` | A type check of the Swift engine, warnings as errors |
 | `test.sh` | `go` | The tests of `app`, `engine/asr`, `engine/shared` and `engine/windows/display` but the UI's and the `core/coretest` desktop adapter, the benchmark's included |
 | | `ui` | The app's UI tests |
@@ -141,8 +142,11 @@ compiler.
 
 CI runs the same scripts, in the Checks and Tests workflows, on pushes to `main` and on pull
 requests. A job runs only when a path it looks at changed (`.github/paths.yml`), so a change to
-docs alone runs none; a skipped job counts as passing. Go runs on Linux; the UI and Swift on
-`macos-26` ([image list](https://github.com/actions/runner-images/blob/main/README.md)).
+docs alone runs only the text checks; a skipped job counts as passing. Go runs on Linux, its tests
+in the `Pacific/Chatham` time zone; the UI and Swift on `macos-26`
+([image list](https://github.com/actions/runner-images/blob/main/README.md)). The Titles workflow
+checks pull request titles and pushed commits with `scripts/commit-title.sh`, and that a `feat` or
+`fix` in `app/` or `engine/` adds its item to `app/CHANGELOG.md` or carries the `no-changelog` label.
 
 To test only what you changed:
 
@@ -162,7 +166,7 @@ local ports. Tests use only local fake servers and need no external API by defau
 | Tier | What it covers | When |
 | --- | --- | --- |
 | Tests of affected packages | Current behavior, failure and cancellation paths | Every change |
-| `check.sh` | Formatting, vet and lint for macOS, Windows and Linux, unused code, comments, package and platform boundaries, design rules, licenses, the Swift engine's types | Every code change; CI |
+| `check.sh` | Formatting, vet and lint for macOS, Windows and Linux, unused code, comments, package and platform boundaries, design rules, documents and catalogs, licenses, the Swift engine's types | Every code change; CI |
 | `test.sh --race` | Domain rules, persistence, child processes, concurrency, the protocol implementations, the UI, the Swift contracts | Every code change; CI; the release gate |
 | Real audio and desktop acceptance | Permissions, real audio, shortcuts, subtitles across screens, quitting, packaged resources | Before a release, and when platform behavior changes |
 | A real Windows 11 x64 machine | `scripts/check.sh go` and `scripts/test.sh go` in MSYS2 (or test binaries cross-compiled with `GOOS=windows GOARCH=amd64 go test -c`, run in the package directory), the whole guide, capture, screen selection, the tray | Changes to Windows's own code (`engine/windows`, `capture`, `shell`); before a release, what changed since the last one |
@@ -200,14 +204,8 @@ engine's voice activity.
   are rejected. A new child process needs a test that it exits when it stops responding.
 - A new consumer of sentence records subscribes to `OnLine`; it must not guess completion from the
   ten-line display snapshot.
-- A new package family updates the layering rules and their tests; don't open up a whole upper
-  layer to make a test pass.
-- A protocol change updates the shared fixtures, the contract checks of all four implementations
-  (app, tomoru-asr, the Windows engine, Swift) and the protocol document together.
-- Platform differences stay at the edges (engines, `capture`, `resource.Hide`,
-  `resource.DisableVulkanLayers`, the tray icon in `shell`); when only the wording differs on
-  screen, use `shared.MacOr`. Domain packages may read a platform fact (what the system has, where
-  files go) but never behave differently by platform. A file that names the platform joins `platformFiles` in `app/layers_test.go`.
+- Don't open up a whole upper layer in the layering rules to make a test pass.
+- When only the wording differs on screen by platform, use `shared.MacOr`.
 
 Releasing and signing are in the [release guide](release.md). How to contribute is in
 [CONTRIBUTING](../CONTRIBUTING.md).
