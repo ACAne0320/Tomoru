@@ -128,16 +128,36 @@ jobs:
         run: |
           scripts/setup.sh darwin-arm64
           scripts/package-licenses.sh --release-check darwin-arm64
-      - name: Build and upload
+      - name: Build
         working-directory: app
         env:
-          GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: go tool mygo build -upload
+        run: go tool mygo build
+      - name: Upload the installers, update archives and deltas to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ls app/build/*/update-*.json > /dev/null; then
+            echo "The build wrote no update manifest: is MYGO_UPDATER_PRIVATE_KEY set?"
+            exit 1
+          fi
+          files=$(find app/build -mindepth 2 -maxdepth 2 -type f \( -name '*.dmg' -o -name '*-setup-*.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.tar.gz' -o -name '*.delta' \))
+          echo "$files"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber $files
+      - name: Keep the checksums, install scripts and update manifest for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-darwin-arm64
+          path: |
+            app/build/SHA256SUMS
+            app/build/*/update-*.json
+            app/build/*/install.sh
+            app/build/*/install.ps1
+          if-no-files-found: error
+          overwrite: true
 
   windows:
-    needs: [draft, macos]
-    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    needs: draft
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -165,16 +185,36 @@ jobs:
         run: |
           scripts/setup.sh windows-amd64
           scripts/package-licenses.sh --release-check windows-amd64
-      - name: Build and upload
+      - name: Build
         working-directory: app
         env:
-          GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: go tool mygo build -upload
+        run: go tool mygo build
+      - name: Upload the installers, update archives and deltas to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ls app/build/*/update-*.json > /dev/null; then
+            echo "The build wrote no update manifest: is MYGO_UPDATER_PRIVATE_KEY set?"
+            exit 1
+          fi
+          files=$(find app/build -mindepth 2 -maxdepth 2 -type f \( -name '*.dmg' -o -name '*-setup-*.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.tar.gz' -o -name '*.delta' \))
+          echo "$files"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber $files
+      - name: Keep the checksums, install scripts and update manifest for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-amd64
+          path: |
+            app/build/SHA256SUMS
+            app/build/*/update-*.json
+            app/build/*/install.sh
+            app/build/*/install.ps1
+          if-no-files-found: error
+          overwrite: true
 
   windows-arm64:
-    needs: [draft, windows]
-    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    needs: draft
     runs-on: windows-11-arm
     timeout-minutes: 60
     defaults:
@@ -202,16 +242,36 @@ jobs:
         run: |
           scripts/setup.sh windows-arm64
           scripts/package-licenses.sh --release-check windows-arm64
-      - name: Build and upload
+      - name: Build
         working-directory: app
         env:
-          GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: go tool mygo build -upload
+        run: go tool mygo build
+      - name: Upload the installers, update archives and deltas to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ls app/build/*/update-*.json > /dev/null; then
+            echo "The build wrote no update manifest: is MYGO_UPDATER_PRIVATE_KEY set?"
+            exit 1
+          fi
+          files=$(find app/build -mindepth 2 -maxdepth 2 -type f \( -name '*.dmg' -o -name '*-setup-*.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.tar.gz' -o -name '*.delta' \))
+          echo "$files"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber $files
+      - name: Keep the checksums, install scripts and update manifest for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-arm64
+          path: |
+            app/build/SHA256SUMS
+            app/build/*/update-*.json
+            app/build/*/install.sh
+            app/build/*/install.ps1
+          if-no-files-found: error
+          overwrite: true
 
   linux:
-    needs: [draft, windows-arm64]
-    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    needs: draft
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
@@ -230,16 +290,36 @@ jobs:
         run: |
           scripts/setup.sh linux-amd64
           scripts/package-licenses.sh --release-check linux-amd64
-      - name: Build and upload
+      - name: Build
         working-directory: app
         env:
-          GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: go tool mygo build -upload
+        run: go tool mygo build
+      - name: Upload the installers, update archives and deltas to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ls app/build/*/update-*.json > /dev/null; then
+            echo "The build wrote no update manifest: is MYGO_UPDATER_PRIVATE_KEY set?"
+            exit 1
+          fi
+          files=$(find app/build -mindepth 2 -maxdepth 2 -type f \( -name '*.dmg' -o -name '*-setup-*.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.tar.gz' -o -name '*.delta' \))
+          echo "$files"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber $files
+      - name: Keep the checksums, install scripts and update manifest for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-amd64
+          path: |
+            app/build/SHA256SUMS
+            app/build/*/update-*.json
+            app/build/*/install.sh
+            app/build/*/install.ps1
+          if-no-files-found: error
+          overwrite: true
 
   linux-arm64:
-    needs: [draft, linux]
-    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    needs: draft
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
@@ -258,9 +338,67 @@ jobs:
         run: |
           scripts/setup.sh linux-arm64
           scripts/package-licenses.sh --release-check linux-arm64
-      - name: Build and upload
+      - name: Build
         working-directory: app
         env:
-          GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: go tool mygo build -upload
+        run: go tool mygo build
+      - name: Upload the installers, update archives and deltas to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ls app/build/*/update-*.json > /dev/null; then
+            echo "The build wrote no update manifest: is MYGO_UPDATER_PRIVATE_KEY set?"
+            exit 1
+          fi
+          files=$(find app/build -mindepth 2 -maxdepth 2 -type f \( -name '*.dmg' -o -name '*-setup-*.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.tar.gz' -o -name '*.delta' \))
+          echo "$files"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber $files
+      - name: Keep the checksums, install scripts and update manifest for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-arm64
+          path: |
+            app/build/SHA256SUMS
+            app/build/*/update-*.json
+            app/build/*/install.sh
+            app/build/*/install.ps1
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [draft, macos, windows, windows-arm64, linux, linux-arm64]
+    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: shared
+      - name: Upload the merged SHA256SUMS and the install scripts, then the update manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          released="$RUNNER_TEMP/released-SHA256SUMS"
+          : > "$released"
+          assets=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if printf '%s\n' "$assets" | grep -qx SHA256SUMS; then
+            gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --output "$released" --clobber
+          fi
+          awk -v released="$released" '
+            { sum = $1; name = substr($0, 67) }
+            FILENAME == released { if (!(name in sums)) sums[name] = sum; next }
+            name in sums && sums[name] != sum { print name " has two different SHA-256 sums" > "/dev/stderr"; bad = 1 }
+            { sums[name] = sum }
+            END { if (bad) exit 1; for (name in sums) print sums[name] "  " name }
+          ' shared/*/SHA256SUMS "$released" > "$RUNNER_TEMP/merged-SHA256SUMS"
+          LC_ALL=C sort -k2 "$RUNNER_TEMP/merged-SHA256SUMS" > "$RUNNER_TEMP/SHA256SUMS"
+          cat "$RUNNER_TEMP/SHA256SUMS"
+          files=("$RUNNER_TEMP/SHA256SUMS")
+          for script in install.sh install.ps1; do
+            found=$(find shared -name "$script" | head -n 1)
+            if [ -n "$found" ]; then files+=("$found"); fi
+          done
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber shared/*/*/update-*.json
