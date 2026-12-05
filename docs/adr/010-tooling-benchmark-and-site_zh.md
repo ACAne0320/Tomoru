@@ -17,7 +17,7 @@
 
 ### 发布与网站部署
 
-3. `release.yml` 让各平台的任务依次运行，不管上一个成败都接着跑（`!cancelled()`）：`go tool mygo build -upload` 会把发布里的 `SHA256SUMS` 和自己的合并，两个同时上传会互相覆盖。
+3. `release.yml` 用 `go tool mygo build`（不带 `-upload`）同时构建各平台：每个任务只上传文件名属于自己的文件（安装包、更新包、增量包），把 `SHA256SUMS`、`install.sh`、`install.ps1` 和自己的更新清单存成 artifact。`publish` 任务在所有构建之后运行，不管成败（`!cancelled()`）：把各构建的 `SHA256SUMS` 和草稿里已有的合并，同一个文件名有两个校验和就失败，先上传它和安装脚本，再上传更新清单。以前每个任务都用 `-upload` 读取、合并、替换同一个 `SHA256SUMS`，两个同时上传会丢掉对方的行，所以只能依次运行（0.2.8 用了 23 分钟，而最慢的 macOS 只要 7 分钟左右）。
 4. `release.yml` 在预发布的说明里写 `sh install.sh <tarball>`，而不是 `curl … | sh` 那行，因为 `install.sh` 下载的是 `releases/latest`，预发布不算。
 5. `release.yml` 用 `tr -- '-+' '..'` 拼出 Debian 包的文件名：MyGo 用 `~` 写预发布的 Debian 版本号，让它排在正式版之前，而 GitHub 会把文件名里的 `~` 换成 `.`（0.2.0-beta.1 的是 `tomoru_0.2.0.beta.1_amd64.deb`）。
 6. `release.yml` 给 MSYS2 设 `path-type: inherit`，让它的 shell 找到 setup-go 装的 Go 和 runner 上的 `gh`，默认设置会把它们藏起来。
@@ -54,7 +54,7 @@
 
 ## 影响与取舍
 
-发布任务依次运行会更慢，前一个失败后一个仍会运行；“Re-run failed jobs” 只重建失败的部分。好几个脚本步骤只是为了应对模块缓存、macOS 签名和 ggml 加载的行为；去掉其中一个，就会在某个平台上构建失败。
+发布耗时等于最慢的平台；一个平台失败不影响其他平台，“Re-run failed jobs” 只重建失败的部分，再重新合并校验和，草稿里原有的校验和会保留。`release.yml` 重复了 MyGo 上传哪些文件，MyGo 多出一种产物时那里要加一行。好几个脚本步骤只是为了应对模块缓存、macOS 签名和 ggml 加载的行为；去掉其中一个，就会在某个平台上构建失败。
 
 ## 证据
 

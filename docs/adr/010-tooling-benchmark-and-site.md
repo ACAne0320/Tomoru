@@ -25,9 +25,14 @@ and `site/README.md` already say is not repeated here.
 
 ### Release and site deploy
 
-3. `release.yml` runs the platform jobs one after another, each after the last whether it passed
-   or not (`!cancelled()`): `go tool mygo build -upload` merges the release's `SHA256SUMS` with its
-   own, and two uploads at once replace each other's.
+3. `release.yml` builds the platforms at once with `go tool mygo build`, not `-upload`: each job
+   uploads only the files whose names are its own (installers, update archives, deltas) and keeps
+   `SHA256SUMS`, `install.sh`, `install.ps1` and its update manifest as an artifact. The `publish`
+   job, after every build whether it passed or not (`!cancelled()`), merges the builds'
+   `SHA256SUMS` with the draft's, fails when one name has two sums, and uploads it and the install
+   scripts, then the manifests. `-upload` in every job read, merged and replaced the one
+   `SHA256SUMS`, so two at once dropped each other's lines, and the jobs had to run one after
+   another (23 minutes for 0.2.8, against about 7 for the slowest, macOS).
 4. `release.yml` gives a prerelease's notes `sh install.sh <tarball>` instead of the
    `curl … | sh` line, because `install.sh` downloads `releases/latest`, which a prerelease is not.
 5. `release.yml` builds the Debian asset's name with `tr -- '-+' '..'`: MyGo writes a
@@ -96,8 +101,10 @@ and `site/README.md` already say is not repeated here.
 
 ## Consequences
 
-The release jobs take longer one after another, and a later one still runs when an earlier fails;
-"Re-run failed jobs" builds only what failed. Several script steps exist only for how the module
+A release takes as long as its slowest platform; one that fails does not stop the others, and
+"Re-run failed jobs" builds only what failed, then merges the checksums again, keeping the draft's earlier
+checksums. `release.yml` repeats which files MyGo uploads, so a new kind of artifact in MyGo needs
+a line there. Several script steps exist only for how the module
 cache, macOS signing and ggml's loading behave; dropping one breaks a build on one platform.
 
 ## Evidence

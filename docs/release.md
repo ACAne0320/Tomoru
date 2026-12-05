@@ -69,10 +69,11 @@ The certificate and update key below are for official releases.
    installers' links (on GitHub, and the website's for mainland China) and New contributors:
    who the section credits for a pull request or commits, and who for an issue, that no earlier
    section credits for that kind. Then it builds on macOS, on
-   Windows x64 and arm64 (MSYS2) and on Linux x64 (Ubuntu 22.04) and arm64 (Ubuntu 24.04), one after the other: `scripts/setup.sh`, the license release check, then
-   `go tool mygo build -upload`, which signs the apps and their updates and uploads them to the
-   draft. A tag with a hyphen (`v0.2.0-beta.1`) makes a prerelease. "Re-run failed jobs" builds a
-   failed platform again into the same draft.
+   Windows x64 and arm64 (MSYS2) and on Linux x64 (Ubuntu 22.04) and arm64 (Ubuntu 24.04), all at once: `scripts/setup.sh`, the license release check, then
+   `go tool mygo build`, which signs the apps and their updates, and uploads its installers and
+   updates to the draft. A last job merges the builds' `SHA256SUMS` and uploads it, the install
+   scripts and the update manifests. It takes about 7 minutes. A tag with a hyphen (`v0.2.0-beta.1`) makes a prerelease. "Re-run failed jobs" builds a
+   failed platform again into the same draft, and merges the checksums again.
 5. Try the draft's files before publishing. On a Mac, `tomoru-<version>-arm64.dmg`: first-run
    permissions, real audio with Apple and local ASR, language and scene changes, shortcuts,
    subtitle placement, history after a slow translation, settings after relaunch, and quitting
