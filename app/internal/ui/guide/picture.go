@@ -12,6 +12,8 @@ import (
 	"tomoru/locales"
 )
 
+func tallFor(lines int) float32 { return float32(lines)*kit.TextBody*1.4 + 2*kit.Space(3) }
+
 type sample struct {
 	lang   string
 	bitmap *ui.Bitmap
@@ -120,8 +122,9 @@ func (g *Guide) pictureChecks(c *ui.Context, keys string, works bool) {
 		if !done {
 			return
 		}
-		ui.Column(c).Gap(kit.Space(2)).Padding(kit.Space(3), kit.Space(4)).Margin(0, 0, 0, kit.Space(7)).Radius(kit.RadiusTile).Background(pal.Card).Border(1, pal.Line).Children(func() {
-			ui.Text(c, g.sampleTranslation).FontSize(kit.TextBody).TextColor(pal.Ink).LineHeight(1.4).MaxLines(5)
+		ui.Column(c).Gap(kit.Space(2)).Padding(kit.Space(3), kit.Space(4)).Margin(0, 0, 0, kit.Space(7)).MaxHeight(tallFor(5)).Clip().
+			Radius(kit.RadiusTile).Background(pal.Card).Border(1, pal.Line).Children(func() {
+			shared.Translated(c, g.sampleTranslation, im.Running, pal.Ink, &g.sampleResultMD)
 		})
 	})
 }
@@ -193,9 +196,11 @@ func (g *Guide) pictureStage(c *ui.Context) {
 		if translated == "" {
 			return
 		}
-		glass(c, ui.Column(c.Key("translated")).Width(w+2*kit.Space(2)).Padding(kit.Space(3), kit.Space(4)).Clip()).
+		glass(c, ui.Column(c.Key("translated")).Width(w+2*kit.Space(2)).MaxHeight(tallFor(4)).Padding(kit.Space(3), kit.Space(4)).Clip()).
 			Transition(ui.ElementTransition{Animation: &kit.Resize, Size: true, Enter: &ui.Motion{Collapse: true}}).Children(func() {
-			kit.ArriveAfter(ui.Text(c, translated).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(pal.SubTgt).LineHeight(1.4).MaxLines(4), kit.Settle)
+			kit.ArriveAfter(ui.Column(c), kit.Settle).Children(func() {
+				shared.Translated(c, translated, g.core.Image.Running, pal.SubTgt, &g.sampleStageMD)
+			})
 		})
 	})
 }

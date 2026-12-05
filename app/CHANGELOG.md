@@ -8,6 +8,9 @@
   recognizing again every half second, instead of stopping the session, and scene names go to a
   server of your own as a prompt even when the model is named `gpt-transcribe`.
   ([#217](https://github.com/ACAne0320/Tomoru/issues/217) by @fisk26449-sketch, [#220](https://github.com/ACAne0320/Tomoru/pull/220))
+- The first-run guide's Select to translate step shows a translation's bold names and other
+  formatting as the picture card does, instead of the asterisks around them.
+  ([#207](https://github.com/ACAne0320/Tomoru/issues/207))
 
 ## 0.2.8
 
