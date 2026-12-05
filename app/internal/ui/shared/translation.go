@@ -15,8 +15,8 @@ import (
 	"tomoru/locales"
 )
 
-func Translated(c *ui.Context, text string, running bool, md *markdown.Options) {
-	md.Theme = &markdown.Theme{FontSize: kit.TextBody, Text: kit.Colors(c).Ink, LineHeight: 1.4}
+func Translated(c *ui.Context, text string, running bool, ink ui.Color, md *markdown.Options) {
+	md.Theme = &markdown.Theme{FontSize: kit.TextBody, Text: ink, LineHeight: 1.4}
 	md.Extensions = parser.GFM
 	md.Reveal = &markdown.Reveal{Unit: markdown.ByCharacter}
 	md.ShareSelection = true
@@ -62,7 +62,7 @@ func LookupResult(c *ui.Context, k *core.Core, md *markdown.Options) {
 	l := k.Lookup
 	switch {
 	case l.Text != "":
-		Translated(c, l.Text, l.Running, md)
+		Translated(c, l.Text, l.Running, kit.Colors(c).Ink, md)
 	case l.Running:
 		Translating(c)
 	}
