@@ -207,6 +207,58 @@ func TestRealtimeRefused(t *testing.T) {
 	}
 }
 
+func TestStreams(t *testing.T) {
+	f := &fakeRealtime{t: t}
+	live := httptest.NewServer(http.HandlerFunc(f.serve))
+	defer live.Close()
+	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		c.Write(r.Context(), websocket.MessageText, []byte(`{"type":"error","error":{"type":"invalid_request_error","message":"The current model does not support realtime transcription."}}`))
+		c.Close(websocket.StatusNormalClosure, "")
+	}))
+	defer refusing.Close()
+	otherProtocol := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		c.Write(r.Context(), websocket.MessageText, []byte(`{"type":"error","error":"Missing required field: model","code":"invalid_event"}`))
+		c.Read(r.Context())
+	}))
+	defer otherProtocol.Close()
+	httpOnly := httptest.NewServer(http.NotFoundHandler())
+	defer httpOnly.Close()
+	busy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "busy", http.StatusServiceUnavailable)
+	}))
+	defer busy.Close()
+	for _, c := range []struct {
+		name    string
+		cfg     Config
+		streams bool
+		err     bool
+	}{
+		{"live transcription", Config{URL: live.URL, Model: "voxtral"}, true, false},
+		{"no model at another address", Config{URL: live.URL}, true, false},
+		{"a model without it", Config{URL: refusing.URL, Model: "qwen3-asr"}, false, false},
+		{"another realtime protocol", Config{URL: otherProtocol.URL, Model: "qwen3-asr"}, false, false},
+		{"no WebSocket", Config{URL: httpOnly.URL, Model: "whisper"}, false, false},
+		{"a refused key", Config{URL: live.URL, Key: "bad", Model: "voxtral"}, false, true},
+		{"a busy service", Config{URL: busy.URL, Model: "voxtral"}, false, true},
+		{"OpenAI's live model", Config{URL: busy.URL, Model: LiveModel}, true, false},
+		{"OpenAI's transcription model", Config{URL: busy.URL, Model: Models[0]}, false, false},
+		{"OpenAI's default", Config{}, true, false},
+	} {
+		streams, err := Streams(context.Background(), c.cfg)
+		if streams != c.streams || (err != nil) != c.err {
+			t.Errorf("%s: streams %v, %v", c.name, streams, err)
+		}
+	}
+}
+
 func TestUpsample(t *testing.T) {
 	in := make([]byte, 0, 200)
 	for i := range 100 {

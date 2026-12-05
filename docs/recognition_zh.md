@@ -231,7 +231,10 @@ Qwen3-ASR 0.6B，2026-11-07 加入，给显存不够跑 1.7B 的 GPU：适配器
 - 连接断开时丢弃它：欠定稿的轮次用已流出的文字作为定稿，下一轮重新连接。一轮的定稿迟到 2 s 也这样处理：为了顺序，后面的轮次要等它，起初等 10 s，丢一个定稿就冻住后面所有字幕。
 - 网络慢时，怎么优化都做不成实时字幕，所以改为提示用户。在 Windows 上经一条不稳定的代理实测（一次请求 20 s 超时，TLS 握手 7.5 s），定稿迟到 10 s 以上，发送音频卡住 5 s。
 - 所有云端识别用同一套方式判断网络慢。每个适配器只测自己能测的，作为 `lag` 事件发出（`batch.Took`、`batch.Stalled`）：OpenAI 实时转写测一轮提交后多久收到定稿（正常 0.5 s）；转写接口测每次解码（2–5 s 音频 1–1.8 s），由整段运行器对 `Remote` 解码器计时；Qwen 云端每 3 s ping 一次 WebSocket（正常中位数 0.37 s，最慢 2.6 s），因为它的定稿要等它听到静音，正常网络下句末之后中位数 1.4 s，有音乐时到 7.4 s；另外都测发送音频是否卡住。`asr` 给每个云端识别包一层（`watched`）统一判断：最近五次测量有三次 ≥4 s，或发送卡住 4 s，字幕处提示网络不稳定，请检查网络或代理（不点名服务）；最近三次都在 2 s 内时提示消失。以后加新的云端识别，只要报测量值，不用再写判断。
-- 设置里只有一个 OpenAI：模型留空或填 `gpt-live-transcribe` 是实时转写；填别的模型（`gpt-transcribe` 或兼容服务的模型）走转写接口（第 5 步），更准，文字出得晚。设置页在模型栏下面说明这一点，不替用户做选择。
+- 设置里只有一个 OpenAI 兼容服务。OpenAI 的地址且模型留空，或填 `gpt-live-transcribe`，是实时转写；`gpt-transcribe` 走转写接口（第 5 步）。别的模型或地址在会话开始时问一次（`openai.Streams`）：实时转写会话能打开就用它；服务拒绝（`error` 事件、回的不是 OpenAI Realtime 的事件，或 HTTP 400、404、405、426、501）就走转写接口；密钥被拒或网络出错时会话照旧带着错误停止。设置页在模型栏下面说明转写接口每半秒重新识别一次，按用量计费的服务会贵好几倍；测试发现没有实时转写时也会说明。只有 OpenAI 自己的地址必须填 Key（`Spec.SelfHosted`）：用户自己搭的服务可以没有 Key，这时不发 `Authorization` 头（[#217](https://github.com/ACAne0320/Tomoru/issues/217)）。
+- 走转写接口的会话开始前先发一秒静音（`openai.Warm`，最多等 2 min），和 app 预热自己的服务一样；设置页的测试也发同样的请求。GPU 服务的第一次请求可能很慢：GTX 1650 上的 CUDA llama-server 重启后第一次 2.4 s（热了 1.2 s），某个版本在这块 GPU 上第一次跑要 60 s，不预热的话第一次解码会跟不上（`batch.ErrBehind`），会话停止。密钥被拒时会话停止；其他错误只记日志，会话照常开始。
+- 之前说过的话只在 OpenAI 自己的地址放进 `prompt`。llama-server 把 `prompt` 放进 Qwen3-ASR 的上下文，模型会照抄：里面有 "Let's go and see." 时，行きましょうか 回成了这句英文，一句这样的错字又带出下一句。去掉以后，对这台服务跑快速集：英语错误率 7.4 → 2.3 %，日语 43–57 → 26 %，中文 9.6 → 9.5 %。llama-server 对 Qwen3-ASR 不理 `language`（加不加 token 都一样）。场景里的名字仍放在 `prompt`。
+- 每次请求等 10 s（原来 30 s），这样重试一次也能赶在积压 25 s 音频（`batch.ErrBehind`）之前。经 Wi-Fi 连笔记本时，有一次请求 31 s 没有回音，而服务端最慢的请求只用了 1.9 s，会话因此停止。
 
 ### 提示
 
@@ -283,8 +286,8 @@ Qwen3-ASR 0.6B，2026-11-07 加入，给显存不够跑 1.7B 的 GPU：适配器
 | `qwen-cloud` | 流式 | `cloudasr` 挪到 `asr/qwencloud`；静音挂断挪到 `asr`，所有计费的适配器共用 |
 | `sensevoice-small` | 整段 | `tomoru-asr serve`，自动检测时 `--lang auto`；有时间；临时解码间隔 0.4 s；Gap 和 Longest 按实测（现在 0.5 s、12 s；改用引擎的检测器前是 0.25 s，见 local-asr_zh.md） |
 | `qwen3-asr-0.6b`、`qwen3-asr-1.7b` | 整段 | llama-server 加载模型的音频投影器，用 chat 接口把这段作为 `input_audio` WAV 发过去，带 `reasoning_format: none`；回复是 `language Japanese<asr_text>…`；语言由模型自己说，它确定不是会话的语言时照用（见“别的语言”），否则用语法把语言限定为会话的语言或 `None`（没有人声）再解一次；自动检测见“听到的语言”；始终带 system 消息（模型训练时的格式），放场景里的名字，没有就留空；`max_tokens` 按这一段的时长给（每秒 12 个，另加 16 个），用完的回答丢掉；没有时间。只用 GPU：CPU 跟不上 |
-| `openai` | 流式 | 默认实时转写：WebSocket 会话，24 kHz，轮次由引擎的语音检测切分，每轮提交；`…transcription.delta` 作为临时结果，`…completed` 作为定稿，按条目提交的顺序，因为定稿可能乱序到达；计费 |
-| `openai` 填了别的模型 | 整段 | `POST {base}/v1/audio/transcriptions`，multipart WAV；`model`、`language`、`prompt`（上一段）；不做临时解码（每次解码都花钱且要往返）；Gap 0.5 s，Longest 5 s，降低延迟 |
+| `openai` | 流式 | 服务支持时用实时转写：WebSocket 会话，24 kHz，轮次由引擎的语音检测切分，每轮提交；`…transcription.delta` 作为临时结果，`…completed` 作为定稿，按条目提交的顺序，因为定稿可能乱序到达；计费 |
+| `openai` 服务没有实时转写 | 整段 | `POST {base}/v1/audio/transcriptions`，multipart WAV；`model`、`language`、`prompt`（只在 OpenAI 的地址：之前定稿文字的末尾，不用临时解码的结果：`batch.Context`）；每次请求等 10 s；临时解码 0.5 s，文字边说边出，按用量计费的服务会贵好几倍；Gap 0.5 s，Longest 5 s |
 
 ### 两个 llama-server
 
@@ -295,7 +298,7 @@ Qwen3-ASR 0.6B，2026-11-07 加入，给显存不够跑 1.7B 的 GPU：适配器
 - `prefs.ASR` 仍是所选识别引擎的 ID。
 - 用户为识别设置的 API 和翻译的一样保存（`prefs.ASRAPIs`，密钥在 `mygo.Secrets`），记下类型（`qwen-cloud`、`openai`）、base URL 和模型。Qwen 云端已并进来：读取设置时把 `prefs.ASRCloud` 迁进列表，旧字段删除（第 5 步）。
 - 默认仍是 SenseVoice（小，任何电脑都能跑）。满足 Qwen3-ASR 的 `Needs`（有足够显存的 GPU，或内存足够的 Mac）时，引擎页推荐 Qwen3-ASR。
-- 引擎页云端一组列出 Qwen 和 OpenAI，OpenAI 可以填用户自己的地址来用兼容服务；"添加 API…"（同时用多个兼容服务）等有人需要再做。本地一组列出 SenseVoice 和 Qwen3-ASR，每个大小标明需要什么。
+- 引擎页云端一组列出 Qwen 和 OpenAI 兼容，后者可以填用户自己的地址来用兼容服务，比如自己搭的 llama.cpp 或 vLLM；"添加 API…"（同时用多个兼容服务）等有人需要再做。本地一组列出 SenseVoice 和 Qwen3-ASR，每个大小标明需要什么。
 
 ## 涉及的代码
 

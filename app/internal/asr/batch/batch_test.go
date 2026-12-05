@@ -111,6 +111,47 @@ func of(evs []engine.Event, typ engine.EventType) []engine.Event {
 	return out
 }
 
+type heardDec struct {
+	*fakeDec
+	heard [][]Piece
+}
+
+func (d *heardDec) Heard(final []Piece) { d.heard = append(d.heard, final) }
+
+func TestHeard(t *testing.T) {
+	var evs []engine.Event
+	dec := &heardDec{fakeDec: newFake()}
+	r := &Runner{dec: dec, caps: caps, on: func(e engine.Event) { evs = append(evs, e) }}
+	if err := feed(r, [][2]float64{{1, 3}, {5, 6}}, 8); err != nil {
+		t.Fatal(err)
+	}
+	var finals []string
+	for _, e := range of(evs, "result") {
+		if e.Final {
+			var b strings.Builder
+			for _, tok := range e.Tokens {
+				b.WriteString(tok.Text)
+			}
+			finals = append(finals, b.String())
+		}
+	}
+	var heard []string
+	for _, ps := range dec.heard {
+		heard = append(heard, joined(ps))
+	}
+	if len(dec.lens) <= len(finals) || len(finals) != 2 || strings.Join(heard, "|") != strings.Join(finals, "|") {
+		t.Errorf("%d decodes; finals %q, heard %q", len(dec.lens), finals, heard)
+	}
+}
+
+func joined(ps []Piece) string {
+	var b strings.Builder
+	for _, p := range ps {
+		b.WriteString(p.Text)
+	}
+	return b.String()
+}
+
 func TestStretch(t *testing.T) {
 	evs, dec, _ := run(t, [][2]float64{{1, 3}}, 5)
 	voice := of(evs, "voice")

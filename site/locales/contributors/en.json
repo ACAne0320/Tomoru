@@ -16,6 +16,7 @@
   "next": "The next line could be yours: ",
   "nextLink": "open an issue",
   "credits": {
+    "fisk26449-sketch-217": "Suggested showing text as it is said with self-hosted speech servers like llama.cpp",
     "vanjune-205": "Suggested pausing translation automatically after a while without subtitles",
     "shirazunagisa-187": "Suggested telling speakers apart in subtitles",
     "shirazunagisa-180": "Added on-device voice numbering to split lines by speaker",

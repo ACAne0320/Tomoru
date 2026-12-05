@@ -1183,17 +1183,21 @@
   "@engineQwenAsrDescription": {
     "description": "Under the cloud speech recognition: what it sends where, and what it costs."
   },
-  "engineOpenAiDescription": "Billed by the length of the speech sent. Services compatible with OpenAI's transcription API work too.",
+  "engineOpenAi": "OpenAI-compatible",
+  "@engineOpenAi": {
+    "description": "The name of the speech recognition that talks OpenAI's speech API: OpenAI's own or a compatible server's."
+  },
+  "engineOpenAiDescription": "OpenAI, or a server of your own with its speech API, such as llama.cpp or vLLM. OpenAI bills by the length of the speech sent.",
   "@engineOpenAiDescription": {
-    "description": "Under OpenAI's speech recognition: what it costs, and that compatible services work."
+    "description": "Under the OpenAI-compatible speech recognition: that OpenAI and servers of the user's own with its speech API work, and what OpenAI costs."
   },
   "asrCloudIntro": "Create an API key in the Alibaba Cloud Model Studio console.",
   "@asrCloudIntro": {
     "description": "Under the API key field of Qwen ASR on Alibaba Cloud: where to get one, asrCloudConsole linking there."
   },
-  "asrOpenAiIntro": "Create an API key on the OpenAI platform, or use one of a service compatible with its transcription API.",
+  "asrOpenAiIntro": "Create an API key on the OpenAI platform, or use a compatible service's. A server of your own without a key needs none.",
   "@asrOpenAiIntro": {
-    "description": "Under the API key field of OpenAI's recognition: where to get one, asrOpenAiPlatform linking there."
+    "description": "Under the API key field of OpenAI-compatible recognition: where to get one, asrOpenAiPlatform linking there, and that a server of the user's own without a key takes none."
   },
   "asrCloudHost": "Address",
   "@asrCloudHost": {
@@ -1207,9 +1211,13 @@
   "@asrOpenAiHostDescription": {
     "description": "Under the address field of the dialog setting up OpenAI's speech recognition."
   },
-  "asrOpenAiModelDescription": "Empty for live transcription. A model of the transcription API, gpt-transcribe or a compatible service's, is more accurate, and shows each sentence once it ends.",
+  "asrOpenAiModelDescription": "Empty for OpenAI's live transcription. Another model streams if the service has live transcription; if not, Tomoru uses the transcription API and sends what is being said again every half second to show text early, which costs several times as much on a service billed by use.",
   "@asrOpenAiModelDescription": {
-    "description": "Under the model field of the dialog setting up OpenAI's speech recognition: what leaving it empty does, and what a model of the transcription API does."
+    "description": "Under the model field of the dialog setting up OpenAI-compatible recognition: empty is OpenAI's live transcription; another model streams where the service can, and otherwise is recognized again every half second, costing more on a billed service."
+  },
+  "asrOpenAiRedecodes": "No live transcription here: Tomoru recognizes each sentence several times while it is said, which costs several times as much on a service billed by use.",
+  "@asrOpenAiRedecodes": {
+    "description": "Under a successful test of OpenAI-compatible recognition, when the service has no live transcription: what Tomoru does instead, and that it costs more on a billed service."
   },
   "errAsrCloudKey": "Cloud recognition has no API key. Set it up in Settings › Speech & translation.",
   "@errAsrCloudKey": {
@@ -1632,6 +1640,10 @@
   "needsKey": "Add an API key to use it",
   "@needsKey": {
     "description": "Under a cloud recognition service in the list, before it is set up."
+  },
+  "needsKeyOrServer": "Add an API key or your own server to use it",
+  "@needsKeyOrServer": {
+    "description": "Under the OpenAI-compatible service in the list, before it is set up: it takes an API key, or the address of a server of the user's own that needs none."
   },
   "notDownloaded": "Not downloaded · {size}",
   "@notDownloaded": {

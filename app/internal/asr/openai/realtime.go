@@ -25,7 +25,41 @@ const LiveModel = "gpt-live-transcribe"
 
 var RealtimeModels = []string{LiveModel, "gpt-realtime-whisper"}
 
-func Realtimed(model string) bool { return model == "" || slices.Contains(RealtimeModels, model) }
+func Streams(ctx context.Context, cfg Config) (bool, error) {
+	switch {
+	case slices.Contains(RealtimeModels, cfg.Model), cfg.Model == "" && cfg.official():
+		return true, nil
+	case slices.Contains(Models, cfg.Model):
+		return false, nil
+	}
+	c, err := dial(ctx, RealtimeConfig{Config: cfg}, "")
+	if err != nil {
+		if refusesRealtime(err) {
+			log.Printf("openai: no live transcription, the transcription API instead: %v", err)
+			return false, nil
+		}
+		return false, err
+	}
+	c.Close(websocket.StatusNormalClosure, "")
+	return true, nil
+}
+
+func refusesRealtime(err error) bool {
+	var e *Error
+	if errors.Is(err, errUnreadable) {
+		return true
+	}
+	if !errors.As(err, &e) {
+		return false
+	}
+	switch e.Status {
+	case 0, http.StatusBadRequest, http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusUpgradeRequired, http.StatusNotImplemented:
+		return true
+	}
+	return false
+}
+
+var errUnreadable = errors.New("not an event of OpenAI's realtime API")
 
 const (
 	engineRate  = 16000
@@ -220,10 +254,11 @@ func dial(ctx context.Context, cfg RealtimeConfig, lang string) (*websocket.Conn
 	}
 	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	c, resp, err := websocket.Dial(dctx, u, &websocket.DialOptions{HTTPHeader: http.Header{
-		"Authorization": {"Bearer " + cfg.Key},
-		"User-Agent":    {"Tomoru"},
-	}})
+	header := http.Header{"User-Agent": {"Tomoru"}}
+	if cfg.Key != "" {
+		header.Set("Authorization", "Bearer "+cfg.Key)
+	}
+	c, resp, err := websocket.Dial(dctx, u, &websocket.DialOptions{HTTPHeader: header})
 	if err != nil {
 		if resp != nil && resp.StatusCode == http.StatusUnauthorized {
 			return nil, ErrAuth
@@ -277,11 +312,7 @@ func dial(ctx context.Context, cfg RealtimeConfig, lang string) (*websocket.Conn
 }
 
 func (c Config) realtime() (string, error) {
-	base := strings.TrimRight(strings.TrimSpace(c.URL), "/")
-	if base == "" {
-		base = DefaultURL
-	}
-	u, err := url.Parse(strings.TrimSuffix(base, "/v1") + "/v1/realtime")
+	u, err := url.Parse(c.base() + "/v1/realtime")
 	if err != nil || u.Host == "" {
 		return "", fmt.Errorf("openai: not an address: %q", c.URL)
 	}
@@ -309,7 +340,10 @@ func readEvent(ctx context.Context, c *websocket.Conn, ev *rtEvent) error {
 	if typ != websocket.MessageText {
 		return nil
 	}
-	return json.Unmarshal(b, ev)
+	if err := json.Unmarshal(b, ev); err != nil {
+		return fmt.Errorf("openai: %w: %v", errUnreadable, err)
+	}
+	return nil
 }
 
 func (r *Realtime) read(c *websocket.Conn, gen int) {

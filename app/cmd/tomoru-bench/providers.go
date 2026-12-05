@@ -115,11 +115,18 @@ func recognizer(name string, roots ...string) (asr.Spec, asr.Env, func(), error)
 		if id == asr.OpenAI {
 			keyVar, urlVar = "OPENAI_API_KEY", "OPENAI_BASE_URL"
 		}
-		key := os.Getenv(keyVar)
-		if key == "" {
+		key, url := os.Getenv(keyVar), os.Getenv(urlVar)
+		if key == "" && spec.NeedsKey(url) {
 			return spec, env, nil, fmt.Errorf("-asr %s needs %s", id, keyVar)
 		}
-		env.Service = asr.Service{URL: os.Getenv(urlVar), Model: model, Key: key}
+		env.Service = asr.Service{URL: url, Model: model, Key: key}
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		streams, err := asr.Streams(ctx, id, env.Service)
+		if err != nil {
+			return spec, env, nil, err
+		}
+		env.Streams = streams
 	}
 	if spec.InEngine {
 		return spec, env, stop, nil

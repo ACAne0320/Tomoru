@@ -3,6 +3,7 @@ package asr
 import (
 	"context"
 	"errors"
+	"log"
 	"runtime"
 	"slices"
 	"strings"
@@ -49,13 +50,24 @@ type Spec struct {
 	Auto                    bool
 	Model                   *models.Model
 	Key                     bool
+	SelfHosted              bool
 	TakesScene              bool
 	InEngine                bool
 	CommitVolatileSentences bool
 	FinalsEndUtterances     bool
 	Finalizer               func(lang string) func(engine.Event) (through float64, ok bool)
 	New                     func(env Env) (Factory, error)
-	Test                    func(ctx context.Context, svc Service) (time.Duration, error)
+	Test                    func(ctx context.Context, svc Service) (Tested, error)
+}
+
+func (s Spec) NeedsKey(url string) bool {
+	base := strings.TrimSuffix(strings.TrimRight(strings.TrimSpace(url), "/"), "/v1")
+	return s.Key && (!s.SelfHosted || base == "" || base == s.URL)
+}
+
+type Tested struct {
+	Took      time.Duration
+	Redecodes bool
 }
 
 type Env struct {
@@ -64,6 +76,7 @@ type Env struct {
 	ModelDir, ModelPath string
 	Server              Server
 	Service             Service
+	Streams             bool
 	Scene               Scene
 	Turns               func() batch.Turns
 }
@@ -124,14 +137,14 @@ func ByID(id string) (Spec, bool) {
 
 var specsOnce = sync.OnceValue(func() []Spec { return specs(runtime.GOOS) })
 
-func Streams(id, model string) bool {
+func Streams(ctx context.Context, id string, svc Service) (bool, error) {
 	switch id {
 	case QwenCloud:
-		return true
+		return true, nil
 	case OpenAI:
-		return openai.Realtimed(model)
+		return openai.Streams(ctx, openAI(svc))
 	}
-	return false
+	return false, nil
 }
 
 func specs(goos string) []Spec {
@@ -158,24 +171,40 @@ func specs(goos string) []Spec {
 				return qwencloud.Start(cfg, lang, on), nil
 			}, nil
 		},
-		Test: func(ctx context.Context, svc Service) (time.Duration, error) { return qwencloud.Test(ctx, qwen(svc)) }})
-	ss = append(ss, Spec{ID: OpenAI, Cloud: true, Billed: true, Langs: lang.Spoken(), Key: true, TakesScene: true, CommitVolatileSentences: true,
+		Test: func(ctx context.Context, svc Service) (Tested, error) {
+			took, err := qwencloud.Test(ctx, qwen(svc))
+			return Tested{Took: took}, err
+		}})
+	ss = append(ss, Spec{ID: OpenAI, Cloud: true, Billed: true, Langs: lang.Spoken(), Key: true, SelfHosted: true, TakesScene: true, CommitVolatileSentences: true,
 		URL: openai.DefaultURL, Models: append(slices.Clone(openai.RealtimeModels[:1]), openai.Models...),
 		New: func(env Env) (Factory, error) {
 			cfg := openAI(env.Service)
 			cfg.Keywords = env.Scene.Names
+			if !env.Streams {
+				if err := warmOpenAI(env.Context, cfg); err != nil {
+					return nil, err
+				}
+			}
 			return func(lang string, on func(engine.Event)) (Recognizer, error) {
-				if openai.Realtimed(cfg.Model) {
+				if env.Streams {
 					return openai.StartRealtime(openai.RealtimeConfig{Config: cfg, About: env.Scene.About}, lang, on), nil
 				}
 				return env.batch(openai.New(cfg, lang), openai.Caps, on), nil
 			}, nil
 		},
-		Test: func(ctx context.Context, svc Service) (time.Duration, error) {
-			if openai.Realtimed(svc.Model) {
-				return openai.TestRealtime(ctx, openAI(svc))
+		Test: func(ctx context.Context, svc Service) (Tested, error) {
+			cfg := openAI(svc)
+			start := time.Now()
+			streams, err := openai.Streams(ctx, cfg)
+			switch {
+			case err != nil:
+				return Tested{Took: time.Since(start)}, err
+			case streams:
+				took, err := openai.TestRealtime(ctx, cfg)
+				return Tested{Took: took}, err
 			}
-			return openai.Test(ctx, openAI(svc))
+			took, err := openai.Test(ctx, cfg)
+			return Tested{Took: took, Redecodes: true}, err
 		}})
 	for i := range ss {
 		if ss[i].Cloud {
@@ -183,6 +212,24 @@ func specs(goos string) []Spec {
 		}
 	}
 	return ss
+}
+
+const warming = 2 * time.Minute
+
+func warmOpenAI(ctx context.Context, cfg openai.Config) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(ctx, warming)
+	defer cancel()
+	err := openai.Warm(ctx, cfg)
+	if errors.Is(err, openai.ErrAuth) {
+		return err
+	}
+	if err != nil {
+		log.Printf("asr: warming the transcription API: %v", err)
+	}
+	return nil
 }
 
 func qwen(svc Service) qwencloud.Config {

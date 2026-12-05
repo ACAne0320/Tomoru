@@ -23,7 +23,7 @@ const DefaultURL = "https://api.openai.com"
 
 var Models = []string{"gpt-transcribe"}
 
-var Caps = batch.Caps{Gap: .5, Longest: 5, Untimed: true, Remote: true}
+var Caps = batch.Caps{Volatile: .5, Gap: .5, Longest: 5, Untimed: true, Remote: true}
 
 type Config struct {
 	URL      string
@@ -62,13 +62,17 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("openai: HTTP %d: %s", e.Status, e.Message)
 }
 
-func (c Config) endpoint() string {
+func (c Config) base() string {
 	u := strings.TrimRight(strings.TrimSpace(c.URL), "/")
 	if u == "" {
 		u = DefaultURL
 	}
-	return strings.TrimSuffix(u, "/v1") + "/v1/audio/transcriptions"
+	return strings.TrimSuffix(u, "/v1")
 }
+
+func (c Config) official() bool { return c.base() == DefaultURL }
+
+func (c Config) endpoint() string { return c.base() + "/v1/audio/transcriptions" }
 
 func (c Config) model() string {
 	if c.Model == "" {
@@ -81,13 +85,16 @@ type Decoder struct {
 	cfg    Config
 	lang   string
 	client *http.Client
+	recent bool
 	prev   string
 	done   chan struct{}
 	stop   sync.Once
 }
 
+const try = 10 * time.Second
+
 func New(cfg Config, lang string) *Decoder {
-	return &Decoder{cfg: cfg, lang: iso639(lang), client: &http.Client{Timeout: 30 * time.Second}, done: make(chan struct{})}
+	return &Decoder{cfg: cfg, lang: iso639(lang), client: &http.Client{Timeout: try}, recent: cfg.official(), done: make(chan struct{})}
 }
 
 func iso639(lang string) string {
@@ -121,10 +128,17 @@ func (d *Decoder) Decode(ctx context.Context, pcm []byte) ([]batch.Piece, error)
 	if err != nil {
 		return nil, err
 	}
-	if text != "" {
-		d.prev = tail(d.prev+" "+text, promptRunes)
-	}
 	return batch.Pieces(text), nil
+}
+
+func (d *Decoder) Heard(final []batch.Piece) {
+	var text strings.Builder
+	for _, p := range final {
+		text.WriteString(p.Text)
+	}
+	if t := strings.TrimSpace(text.String()); d.recent && t != "" {
+		d.prev = tail(d.prev+" "+t, promptRunes)
+	}
 }
 
 func retryable(err error) bool {
@@ -179,7 +193,9 @@ func (d *Decoder) transcribe(ctx context.Context, pcm []byte) (string, error) {
 		return "", fmt.Errorf("openai: %w", err)
 	}
 	req.Header.Set("Content-Type", w.FormDataContentType())
-	req.Header.Set("Authorization", "Bearer "+d.cfg.Key)
+	if d.cfg.Key != "" {
+		req.Header.Set("Authorization", "Bearer "+d.cfg.Key)
+	}
 	r, err := d.client.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("openai: %w", err)
@@ -220,11 +236,17 @@ func clip(s string) string {
 }
 
 func Test(ctx context.Context, cfg Config) (time.Duration, error) {
+	t := time.Now()
+	err := Warm(ctx, cfg)
+	return time.Since(t), err
+}
+
+func Warm(ctx context.Context, cfg Config) error {
 	d := New(cfg, "")
 	defer d.Stop()
-	t := time.Now()
+	d.client.Timeout = 0
 	_, err := d.transcribe(ctx, make([]byte, batch.BytesPerSecond))
-	return time.Since(t), err
+	return err
 }
 
 func (d *Decoder) Stop() { d.stop.Do(func() { close(d.done) }) }
@@ -233,4 +255,7 @@ func (d *Decoder) Done() <-chan struct{} { return d.done }
 
 func (d *Decoder) Err() error { return nil }
 
-var _ batch.Decoder = (*Decoder)(nil)
+var (
+	_ batch.Decoder = (*Decoder)(nil)
+	_ batch.Context = (*Decoder)(nil)
+)
