@@ -65,6 +65,28 @@ func TestHistoryRecordsEventsBeyondDisplayWindowInOrder(t *testing.T) {
 	c.Shutdown()
 }
 
+func TestHistoryListsSessionWhileItRuns(t *testing.T) {
+	c, f, s := recordingCore(t)
+	defer c.Shutdown()
+	c.LoadHistory()
+	f.until(t, func() bool { return c.History.Loaded })
+	for id := 1; id <= 3; id++ {
+		l := live.Line{ID: id, Src: fmt.Sprint(id), Tgt: "translated", Outcome: live.Translated}
+		s.cfg.OnLine(live.LineEvent{Kind: live.LineCommitted, Line: l})
+		s.cfg.OnLine(live.LineEvent{Kind: live.LineCompleted, Line: l})
+		f.until(t, c.HistoryStale)
+		c.LoadHistory()
+		f.until(t, func() bool { return !c.History.Loading })
+		if rs := c.History.Records; len(rs) != 1 || rs[0].Lines != id {
+			t.Fatalf("after line %d the list has %+v", id, rs)
+		}
+		if id == 1 {
+			c.ShowHistory(c.History.Records[0].Path)
+		}
+		f.until(t, func() bool { return len(c.History.Lines) == id })
+	}
+}
+
 func TestHistorySessionStartsWhenItsFirstLineWasSaid(t *testing.T) {
 	c, _, s := recordingCore(t)
 	said := time.Now().Add(-time.Minute).Round(0)

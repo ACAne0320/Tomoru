@@ -11,6 +11,8 @@
 - The first-run guide's Select to translate step shows a translation's bold names and other
   formatting as the picture card does, instead of the asterisks around them.
   ([#207](https://github.com/ACAne0320/Tomoru/issues/207))
+- History lists a session while it is still running, and its open lines grow as they are said,
+  instead of showing it only after translating stops. ([#208](https://github.com/ACAne0320/Tomoru/issues/208))
 
 ## 0.2.8
 

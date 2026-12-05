@@ -3,6 +3,7 @@ package core
 import (
 	"log"
 	"os"
+	"slices"
 
 	"tomoru/internal/history"
 )
@@ -40,17 +41,31 @@ func (c *HistoryService) LoadHistory() {
 		}
 		rs, err := history.List(dir)
 		c.work.Post(func() {
+			grew := c.History.Shown != "" && linesIn(c.History.Records, c.History.Shown) != linesIn(rs, c.History.Shown)
 			c.History.Loading, c.History.Loaded, c.History.Records, c.History.Err = false, true, rs, err
 			c.listed = gen == c.histGen
+			if grew {
+				c.ShowHistory(c.History.Shown)
+			}
 			c.changed()
 		})
 	})
 }
 
+func linesIn(rs []history.Record, path string) int {
+	i := slices.IndexFunc(rs, func(r history.Record) bool { return r.Path == path })
+	if i < 0 {
+		return -1
+	}
+	return rs[i].Lines
+}
+
 func (c *HistoryService) HistoryStale() bool { return !c.listed && !c.History.Loading }
 
 func (c *HistoryService) ShowHistory(path string) {
-	c.History.Shown, c.History.Lines = path, nil
+	if path != c.History.Shown {
+		c.History.Shown, c.History.Lines = path, nil
+	}
 	c.changed()
 	if path == "" {
 		return

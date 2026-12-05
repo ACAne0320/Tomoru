@@ -145,6 +145,8 @@ func (s *HistoryService) drainRun(r *historyRun) bool {
 				return false
 			}
 			s.History.Err = nil
+			s.histChanged()
+			s.changed()
 		}
 		r.mu.Lock()
 		delete(r.lines, r.next)
