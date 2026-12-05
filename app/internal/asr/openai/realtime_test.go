@@ -229,6 +229,17 @@ func TestStreams(t *testing.T) {
 		c.Read(r.Context())
 	}))
 	defer otherProtocol.Close()
+	silent := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		c.Write(r.Context(), websocket.MessageText, []byte(`{"type":"session.created"}`))
+		c.Read(r.Context())
+	}))
+	defer silent.Close()
+	defer func(w time.Duration) { opening = w }(opening)
+	opening = 200 * time.Millisecond
 	httpOnly := httptest.NewServer(http.NotFoundHandler())
 	defer httpOnly.Close()
 	busy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -245,6 +256,7 @@ func TestStreams(t *testing.T) {
 		{"no model at another address", Config{URL: live.URL}, true, false},
 		{"a model without it", Config{URL: refusing.URL, Model: "qwen3-asr"}, false, false},
 		{"another realtime protocol", Config{URL: otherProtocol.URL, Model: "qwen3-asr"}, false, false},
+		{"a session that never answers", Config{URL: silent.URL, Model: "qwen3-asr"}, false, false},
 		{"no WebSocket", Config{URL: httpOnly.URL, Model: "whisper"}, false, false},
 		{"a refused key", Config{URL: live.URL, Key: "bad", Model: "voxtral"}, false, true},
 		{"a busy service", Config{URL: busy.URL, Model: "voxtral"}, false, true},

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -173,7 +174,9 @@ func TestKeywords(t *testing.T) {
 	}))
 	defer srv.Close()
 	names := []string{"一心", "葦<名>", "竜\n胤"}
-	New(Config{URL: srv.URL, Model: "gpt-transcribe", Keywords: names}, "ja").Decode(context.Background(), nil)
+	official := New(Config{Model: "gpt-transcribe", Keywords: names}, "ja")
+	official.client.Transport = to(srv.URL)
+	official.Decode(context.Background(), nil)
 	d := New(Config{URL: srv.URL, Model: "whisper-large-v3", Keywords: names}, "ja")
 	ps, _ := d.Decode(context.Background(), nil)
 	d.Heard(ps)
@@ -187,4 +190,17 @@ func TestKeywords(t *testing.T) {
 	if p := got[2]["prompt"]; len(p) != 1 || p[0] != "一心, 葦名, 竜 胤." {
 		t.Errorf("then: %v", got[2]["prompt"])
 	}
+	New(Config{URL: srv.URL, Keywords: names}, "ja").Decode(context.Background(), nil)
+	if p := got[3]["prompt"]; len(p) != 1 || p[0] != "一心, 葦名, 竜 胤." || got[3]["keywords[]"] != nil {
+		t.Errorf("gpt-transcribe at another address: %v", got[3])
+	}
+}
+
+type to string
+
+func (u to) RoundTrip(r *http.Request) (*http.Response, error) {
+	t, _ := url.Parse(string(u))
+	r = r.Clone(r.Context())
+	r.URL.Scheme, r.URL.Host = t.Scheme, t.Host
+	return http.DefaultTransport.RoundTrip(r)
 }

@@ -231,7 +231,7 @@ Qwen3-ASR 0.6B，2026-11-07 加入，给显存不够跑 1.7B 的 GPU：适配器
 - 连接断开时丢弃它：欠定稿的轮次用已流出的文字作为定稿，下一轮重新连接。一轮的定稿迟到 2 s 也这样处理：为了顺序，后面的轮次要等它，起初等 10 s，丢一个定稿就冻住后面所有字幕。
 - 网络慢时，怎么优化都做不成实时字幕，所以改为提示用户。在 Windows 上经一条不稳定的代理实测（一次请求 20 s 超时，TLS 握手 7.5 s），定稿迟到 10 s 以上，发送音频卡住 5 s。
 - 所有云端识别用同一套方式判断网络慢。每个适配器只测自己能测的，作为 `lag` 事件发出（`batch.Took`、`batch.Stalled`）：OpenAI 实时转写测一轮提交后多久收到定稿（正常 0.5 s）；转写接口测每次解码（2–5 s 音频 1–1.8 s），由整段运行器对 `Remote` 解码器计时；Qwen 云端每 3 s ping 一次 WebSocket（正常中位数 0.37 s，最慢 2.6 s），因为它的定稿要等它听到静音，正常网络下句末之后中位数 1.4 s，有音乐时到 7.4 s；另外都测发送音频是否卡住。`asr` 给每个云端识别包一层（`watched`）统一判断：最近五次测量有三次 ≥4 s，或发送卡住 4 s，字幕处提示网络不稳定，请检查网络或代理（不点名服务）；最近三次都在 2 s 内时提示消失。以后加新的云端识别，只要报测量值，不用再写判断。
-- 设置里只有一个 OpenAI 兼容服务。OpenAI 的地址且模型留空，或填 `gpt-live-transcribe`，是实时转写；`gpt-transcribe` 走转写接口（第 5 步）。别的模型或地址在会话开始时问一次（`openai.Streams`）：实时转写会话能打开就用它；服务拒绝（`error` 事件、回的不是 OpenAI Realtime 的事件，或 HTTP 400、404、405、426、501）就走转写接口；密钥被拒或网络出错时会话照旧带着错误停止。设置页在模型栏下面说明转写接口每半秒重新识别一次，按用量计费的服务会贵好几倍；测试发现没有实时转写时也会说明。只有 OpenAI 自己的地址必须填 Key（`Spec.SelfHosted`）：用户自己搭的服务可以没有 Key，这时不发 `Authorization` 头（[#217](https://github.com/ACAne0320/Tomoru/issues/217)）。
+- 设置里只有一个 OpenAI 兼容服务。OpenAI 的地址且模型留空，或填 `gpt-live-transcribe`，是实时转写；`gpt-transcribe` 走转写接口（第 5 步）。别的模型或地址在会话开始时问一次（`openai.Streams`）：实时转写会话能打开就用它；服务拒绝（`error` 事件、回的不是 OpenAI Realtime 的事件、WebSocket 连上后 10 s 内没有 `session.updated`，或 HTTP 400、404、405、426、501）就走转写接口；密钥被拒或网络出错时会话照旧带着错误停止。设置页在模型栏下面说明转写接口每半秒重新识别一次，按用量计费的服务会贵好几倍；测试发现没有实时转写时也会说明。只有 OpenAI 自己的地址必须填 Key（`Spec.SelfHosted`）：用户自己搭的服务可以没有 Key，这时不发 `Authorization` 头（[#217](https://github.com/ACAne0320/Tomoru/issues/217)）。
 - 走转写接口的会话开始前先发一秒静音（`openai.Warm`，最多等 2 min），和 app 预热自己的服务一样；设置页的测试也发同样的请求。GPU 服务的第一次请求可能很慢：GTX 1650 上的 CUDA llama-server 重启后第一次 2.4 s（热了 1.2 s），某个版本在这块 GPU 上第一次跑要 60 s，不预热的话第一次解码会跟不上（`batch.ErrBehind`），会话停止。密钥被拒时会话停止；其他错误只记日志，会话照常开始。
 - 之前说过的话只在 OpenAI 自己的地址放进 `prompt`。llama-server 把 `prompt` 放进 Qwen3-ASR 的上下文，模型会照抄：里面有 "Let's go and see." 时，行きましょうか 回成了这句英文，一句这样的错字又带出下一句。去掉以后，对这台服务跑快速集：英语错误率 7.4 → 2.3 %，日语 43–57 → 26 %，中文 9.6 → 9.5 %。llama-server 对 Qwen3-ASR 不理 `language`（加不加 token 都一样）。场景里的名字仍放在 `prompt`。
 - 每次请求等 10 s（原来 30 s），这样重试一次也能赶在积压 25 s 音频（`batch.ErrBehind`）之前。经 Wi-Fi 连笔记本时，有一次请求 31 s 没有回音，而服务端最慢的请求只用了 1.9 s，会话因此停止。
@@ -243,7 +243,7 @@ Qwen3-ASR 0.6B，2026-11-07 加入，给显存不够跑 1.7B 的 GPU：适配器
 | 适配器 | 告诉它的 |
 |---|---|
 | OpenAI 实时转写 | `keywords` 放名字（去掉它不接受的 `<`、`>` 和换行）；`prompt` 放场景描述 |
-| OpenAI 转写接口 | `gpt-transcribe` 用 `keywords`；其他模型把名字放在 `prompt` 开头，`whisper-1` 就是这样接收关键词的 |
+| OpenAI 转写接口 | OpenAI 的地址上 `gpt-transcribe` 用 `keywords`；其他模型或地址把名字放在 `prompt` 开头，`whisper-1` 就是这样接收关键词的 |
 | Qwen 云端 | `vocabulary` 放名字，权重 4（最高 5）；`input.context` 放描述和名字，最多 400 字 |
 | Qwen3-ASR | 名字放在 system 消息里，最多 300 字；不放描述：描述是用户的语言，日语语音配中文描述时，模型会用中文回答（「アシナ」写成「阿信」） |
 | Apple、SenseVoice | 不告诉：Apple 的 SpeechTranscriber 忽略 `contextualStrings`（2026-10-31 又试了一次：转写结果一字不差），SenseVoice 没有热词 |

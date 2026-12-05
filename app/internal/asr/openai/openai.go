@@ -168,7 +168,7 @@ func (d *Decoder) transcribe(ctx context.Context, pcm []byte) (string, error) {
 		fields = append(fields, [2]string{"language", d.lang})
 	}
 	prompt, keywords := d.prev, d.cfg.keywords()
-	if d.cfg.model() == "gpt-transcribe" {
+	if d.cfg.official() && d.cfg.model() == Models[0] {
 		for _, k := range keywords {
 			fields = append(fields, [2]string{"keywords[]", k})
 		}

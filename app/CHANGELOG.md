@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- An OpenAI-compatible server that opens live transcription but never answers falls back to
+  recognizing again every half second, instead of stopping the session, and scene names go to a
+  server of your own as a prompt even when the model is named `gpt-transcribe`.
+  ([#217](https://github.com/ACAne0320/Tomoru/issues/217) by @fisk26449-sketch, [#PR](https://github.com/ACAne0320/Tomoru/pull/PR))
+
 ## 0.2.8
 
 Recognition can run on a speech server of your own, such as llama.cpp with Qwen3-ASR on another
