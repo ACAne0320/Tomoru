@@ -41,7 +41,8 @@ func (c *HistoryService) LoadHistory() {
 		}
 		rs, err := history.List(dir)
 		c.work.Post(func() {
-			grew := c.History.Shown != "" && linesIn(c.History.Records, c.History.Shown) != linesIn(rs, c.History.Shown)
+			n := linesIn(rs, c.History.Shown)
+			grew := c.History.Shown != "" && n >= 0 && n != linesIn(c.History.Records, c.History.Shown)
 			c.History.Loading, c.History.Loaded, c.History.Records, c.History.Err = false, true, rs, err
 			c.listed = gen == c.histGen
 			if grew {
