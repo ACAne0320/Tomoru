@@ -14,6 +14,9 @@ func RemoveData(prefsPath string, modelDirs, dirs []string, secrets Secrets) err
 	for _, e := range p.Endpoints {
 		errs = append(errs, secrets.Delete(keyName(e.ID)))
 	}
+	for _, a := range p.APIs() {
+		errs = append(errs, secrets.Delete(apiKey(a.ID)))
+	}
 	if p.ModelsDir != "" {
 		modelDirs = append(modelDirs, p.ModelsDir)
 	}

@@ -23,11 +23,13 @@ func TestRemoveData(t *testing.T) {
 	}
 	p := prefs.Default("en")
 	p.Endpoints = []prefs.Endpoint{{ID: "mine", Name: "Mine", URL: "http://localhost"}}
+	p.ASRAPIs = []prefs.Service{{ID: "qwen-cloud", Key: true}}
+	p.MTAPIs = []prefs.Service{{ID: HyMTCloud, Key: true}}
 	p.ModelsDir = models
 	b, _ := json.Marshal(p)
 	os.WriteFile(filepath.Join(settings, "settings.json"), b, 0o644)
 	os.WriteFile(filepath.Join(models, "Hy-MT3-1.8B-Q4_K_M.gguf"), []byte("model"), 0o644)
-	secrets := secretMap{keyName("mine"): []byte("sk-1"), "other": []byte("x")}
+	secrets := secretMap{keyName("mine"): []byte("sk-1"), apiKey("qwen-cloud"): []byte("sk-2"), apiKey(HyMTCloud): []byte("sk-3"), "other": []byte("x")}
 
 	if err := RemoveData(filepath.Join(settings, "settings.json"), nil, []string{settings, cache}, secrets); err != nil {
 		t.Fatal(err)
@@ -37,10 +39,12 @@ func TestRemoveData(t *testing.T) {
 			t.Errorf("%s stays: %v", dir, err)
 		}
 	}
-	if _, ok := secrets[keyName("mine")]; ok {
-		t.Error("the endpoint's key stays")
+	for _, k := range []string{keyName("mine"), apiKey("qwen-cloud"), apiKey(HyMTCloud)} {
+		if _, ok := secrets[k]; ok {
+			t.Errorf("%s stays", k)
+		}
 	}
 	if _, ok := secrets["other"]; !ok {
-		t.Error("removed a secret that is not an endpoint's key")
+		t.Error("removed a secret that is not Tomoru's key")
 	}
 }

@@ -85,7 +85,7 @@ already say the rest.
     Windows uninstaller with a box, ticked, to delete the settings, subtitle history and downloaded
     models too (#230). Ticked, the uninstaller runs `Tomoru.exe -remove-data` before it removes the
     app's folder: the app knows where it keeps its data, a model folder the user chose included,
-    and `core.RemoveData` deletes the saved keys of the user's endpoints, the model files the
+    and `core.RemoveData` deletes the saved keys of the user's endpoints and cloud services, the model files the
     catalog lists in each model folder (and the folder once empty, never other files in it), and
     the settings, logs and cache folders, having first closed the crash log MyGo keeps open, as
     Windows deletes no open file. Unticked, all of it stays, so reinstalling to fix a
