@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"io"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync/atomic"
 
@@ -31,9 +33,23 @@ import (
 func main() {
 	start := flag.Bool("start", false, "start translating at launch, whatever the settings say")
 	guide := flag.Bool("guide", false, "run the first-run guide again, as on a first launch")
+	removeData := flag.Bool("remove-data", false, "delete the settings, history, saved keys and downloaded models, and quit")
 	flag.Parse()
 	useDesktop()
 	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	if *removeData {
+		mygo.App.WhenReady(func() {
+			debug.SetCrashOutput(nil, debug.CrashOptions{})
+			if err := removeUserData(); err != nil {
+				log.Println("remove data:", err)
+			}
+			mygo.App.Quit()
+		})
+		if err := mygo.App.Run(); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 	mygo.Use(native.New(updater.Options{Icon: assets.AppIconPNG}))
@@ -138,6 +154,27 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func removeUserData() error {
+	if mygo.App.Name() == "" {
+		return errors.New("the app has no name, so its folders are unknown")
+	}
+	settings, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return err
+	}
+	dirs := []string{settings}
+	for _, name := range []mygo.PathName{mygo.PathLogs, mygo.PathCache} {
+		if dir, err := mygo.App.Path(name); err == nil {
+			dirs = append(dirs, dir)
+		}
+	}
+	var modelDirs []string
+	if dir, err := models.Dir(); err == nil {
+		modelDirs = append(modelDirs, dir)
+	}
+	return core.RemoveData(filepath.Join(settings, "settings.json"), modelDirs, dirs, mygo.Secrets)
 }
 
 func resourceRoots() []string {

@@ -2,6 +2,7 @@ package models
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -201,4 +202,26 @@ func Dir() (string, error) {
 		}
 	}
 	return filepath.Join(base, "Tomoru", "models"), nil
+}
+
+func Remove(dir string) error {
+	var errs []error
+	for _, mod := range append(slices.Clone(All), Diarizer(false)) {
+		if mod.Dir != "" {
+			errs = append(errs, os.RemoveAll(filepath.Join(dir, mod.Dir)))
+			continue
+		}
+		for _, f := range mod.Files {
+			errs = append(errs, removeFile(filepath.Join(dir, f.Name)), removeFile(filepath.Join(dir, f.Name+".part")))
+		}
+	}
+	os.Remove(dir)
+	return errors.Join(errs...)
+}
+
+func removeFile(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }

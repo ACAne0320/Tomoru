@@ -27,6 +27,9 @@
       "bin/tomoru-asr": "entitlements/bundled-libraries.plist"
     }
   },
+  "windows": {
+    "installerInclude": "installer.nsh"
+  },
   "linux": {
     "webview": false,
     "comment": "Live translated subtitles for anything you watch",
