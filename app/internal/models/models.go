@@ -206,13 +206,16 @@ func Dir() (string, error) {
 
 func Remove(dir string) error {
 	var errs []error
-	for _, mod := range append(slices.Clone(All), Diarizer(false)) {
-		if mod.Dir != "" {
-			errs = append(errs, os.RemoveAll(filepath.Join(dir, mod.Dir)))
-			continue
-		}
+	for _, mod := range append(slices.Clone(All), Diarizer(false), Diarizer(true)) {
 		for _, f := range mod.Files {
-			errs = append(errs, removeFile(filepath.Join(dir, f.Name)), removeFile(filepath.Join(dir, f.Name+".part")))
+			errs = append(errs, removeFile(filePath(dir, mod, f)), removeFile(filePath(dir, mod, f)+".part"))
+		}
+		if a := mod.Archive; a != nil {
+			archive := filepath.Join(dir, mod.Dir, a.Name)
+			errs = append(errs, removeFile(archive), removeFile(archive+".part"), os.RemoveAll(libPath(dir, mod)))
+		}
+		if mod.Dir != "" {
+			os.Remove(filepath.Join(dir, mod.Dir))
 		}
 	}
 	os.Remove(dir)

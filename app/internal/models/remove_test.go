@@ -19,13 +19,21 @@ func TestRemove(t *testing.T) {
 	}
 
 	withTwo(t, dir)
-	mine := filepath.Join(dir, "notes.txt")
-	os.WriteFile(mine, []byte("mine"), 0o644)
+	mine := []string{filepath.Join(dir, "notes.txt"), filepath.Join(dir, "b-1", "notes.txt")}
+	for _, f := range mine {
+		os.WriteFile(f, []byte("mine"), 0o644)
+	}
 	if err := Remove(dir); err != nil {
 		t.Fatal(err)
 	}
-	entries, _ := os.ReadDir(dir)
-	if len(entries) != 1 || entries[0].Name() != "notes.txt" {
-		t.Errorf("after removing, the folder holds %v, want only notes.txt", entries)
+	for _, f := range mine {
+		if _, err := os.Stat(f); err != nil {
+			t.Errorf("removed the user's %s: %v", f, err)
+		}
+	}
+	for _, f := range []string{filepath.Join(dir, "a.gguf"), filepath.Join(dir, "b-1", "b.onnx")} {
+		if _, err := os.Stat(f); !os.IsNotExist(err) {
+			t.Errorf("%s stays: %v", f, err)
+		}
 	}
 }
