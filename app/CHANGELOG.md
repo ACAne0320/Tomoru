@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.9
+
+The first-run guide shows where models are saved, so they can go on another drive before the
+first download, and uninstalling on Windows can delete Tomoru's data too. Dragged subtitles keep
+up with the pointer on Wayland, and History shows a session while it is still running.
 
 ### Improved
 
@@ -16,9 +20,10 @@
   ([#217](https://github.com/ACAne0320/Tomoru/issues/217) by @fisk26449-sketch, [#220](https://github.com/ACAne0320/Tomoru/pull/220))
 - The first-run guide's Select to translate step shows a translation's bold names and other
   formatting as the picture card does, instead of the asterisks around them.
-  ([#207](https://github.com/ACAne0320/Tomoru/issues/207))
+  ([#207](https://github.com/ACAne0320/Tomoru/issues/207), [#223](https://github.com/ACAne0320/Tomoru/pull/223))
 - History lists a session while it is still running, and its open lines grow as they are said,
-  instead of showing it only after translating stops. ([#208](https://github.com/ACAne0320/Tomoru/issues/208))
+  instead of showing it only after translating stops. ([#208](https://github.com/ACAne0320/Tomoru/issues/208),
+  [#224](https://github.com/ACAne0320/Tomoru/pull/224))
 - On Wayland desktops such as KDE Plasma and Hyprland, dragged subtitles keep up with the pointer
   instead of moving half as far, and resizing them no longer shakes.
   ([#227](https://github.com/ACAne0320/Tomoru/pull/227) by @zhangnjsd)
