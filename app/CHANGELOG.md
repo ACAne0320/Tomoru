@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Improved
+
+- The first-run guide shows where models are saved, with Change… to put them on another drive
+  before they download, and uninstalling on Windows can delete your settings, subtitle history
+  and downloaded models too. ([#230](https://github.com/ACAne0320/Tomoru/issues/230) by @NikoCat233, [#231](https://github.com/ACAne0320/Tomoru/pull/231))
+
 ### Fixed
 
 - An OpenAI-compatible server that opens live transcription but never answers falls back to

@@ -468,8 +468,7 @@ func TestServer(t *testing.T) {
 	if err != nil {
 		t.Skip(err)
 	}
-	home, _ := os.UserHomeDir()
-	model := home + "/models/llama.cpp/Index-Translate-2B.Q4_K_M.gguf"
+	model := realHome + "/models/llama.cpp/Index-Translate-2B.Q4_K_M.gguf"
 	if _, err := os.Stat(model); err != nil {
 		t.Skip(err)
 	}
@@ -555,11 +554,10 @@ func TestServerVision(t *testing.T) {
 	if err != nil {
 		t.Skip(err)
 	}
-	dir, err := Dir()
-	if err != nil {
-		t.Skip(err)
+	if realModels == "" {
+		t.Skip("no models folder")
 	}
-	m := NewManager(dir, HuggingFaceFirst, nil)
+	m := NewManager(realModels, HuggingFaceFirst, nil)
 	if m.Status("local-2b").State != Ready {
 		t.Skip("the 2B model is not downloaded")
 	}

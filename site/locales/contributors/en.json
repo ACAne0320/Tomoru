@@ -32,6 +32,7 @@
     "miser117-56": "Suggested detecting the spoken language automatically",
     "atiati123-28": "Found that Teams call audio wasn't picked up on Windows",
     "n0rth-w1nd-24": "Suggested original-only subtitles, with no translation",
+    "nikocat233-230": "Reported models downloading to C: on Windows and staying after uninstall",
     "hao4wang-5": "Suggested a custom model folder and Tencent's Hy-MT2"
   }
 }

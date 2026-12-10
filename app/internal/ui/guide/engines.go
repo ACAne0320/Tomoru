@@ -27,6 +27,13 @@ func (g *Guide) recognition(c *ui.Context) {
 
 func (g *Guide) recognitionChoices(c *ui.Context) {
 	k := g.core
+	ui.Column(c).Gap(kit.Space(3)).Children(func() {
+		g.recognitionOptions(c, k)
+		g.modelsFolder(c)
+	})
+}
+
+func (g *Guide) recognitionOptions(c *ui.Context, k *core.Core) {
 	ui.Column(c).Gap(kit.Space(2)).Role(ui.RoleRadioGroup).Label(locales.GuideAsrChoose()).Children(func() {
 		section(c, locales.TagLocal())
 		var rows []kit.Option
@@ -86,6 +93,29 @@ func choices(c *ui.Context, rows []kit.Option, takes []func()) {
 	kit.OptionsCard(c).Children(func() {
 		if i := kit.Options(c, rows); i >= 0 && !rows[i].On {
 			takes[i]()
+		}
+	})
+}
+
+func (g *Guide) modelsFolder(c *ui.Context) {
+	k := g.core
+	dir := k.ModelsDir()
+	if dir == "" {
+		return
+	}
+	pal := kit.Colors(c)
+	mv := k.ModelsMoving()
+	ui.Column(c).Gap(kit.Space(1)).Children(func() {
+		section(c, locales.ModelsFolder())
+		ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Padding(0, 0, 0, kit.Space(1)).Children(func() {
+			ui.Icon(c, assets.Folder).FontSize(kit.IconSizeSmall).TextColor(pal.InkMuted).Shrink(0)
+			kit.Caption(c, dir).Grow(1).MinWidth(0).MaxLines(1).TruncateMiddle().Tooltip(dir)
+			if !mv.Active && kit.Button(c, kit.Plain, kit.Small, nil, locales.ModelsFolderChange()).Clicked() {
+				shared.ChangeModelsFolder(k, dir)
+			}
+		})
+		if note := shared.ModelsMoveNote(c, mv); note != nil {
+			note()
 		}
 	})
 }

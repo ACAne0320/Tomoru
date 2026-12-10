@@ -81,6 +81,24 @@ already say the rest.
     its programs in 10 to 40 s and its driver keeps them on disk, which can't be told from here. The
     request has its own context of 2 minutes and finishes when the caller gives up, so the next
     start doesn't build them again; a failure only leaves the first translation slow.
+18. `installer.nsh`, which `windows.installerInclude` names in `app/mygo.json`, adds a page to the
+    Windows uninstaller with a box, ticked, to delete the settings, subtitle history and downloaded
+    models too (#230). Ticked, the uninstaller runs `Tomoru.exe -remove-data` before it removes the
+    app's folder: the app knows where it keeps its data, a model folder the user chose included,
+    and `core.RemoveData` deletes the saved keys of the user's endpoints and cloud services, the model files the
+    catalog lists in each model folder (and a model's subfolder or the folder once empty, never other
+    files in them), and
+    the settings, logs and cache folders, having first closed the crash log MyGo keeps open, as
+    Windows deletes no open file. Unticked, all of it stays, so reinstalling to fix a
+    problem downloads no model again; models are kept out of the app's folder for this, as MyGo's
+    uninstaller removes that folder whole. A silent uninstall (`/S`) shows no page and deletes
+    nothing.
+19. The first-run guide's speech recognition step shows under its on-device models where they
+    are kept, with Change… as in Settings (`Guide.modelsFolder`, `app/internal/ui/guide/engines.go`):
+    the guide is where the first models download, and on Windows the default folder is on the
+    system drive, often the smallest (#230). Recognition is the step where a Windows user has to
+    download one, with no system recognition there; the translation step, which starts with the
+    cloud, doesn't repeat it, which would push the cloud's card out of sight.
 
 ## Consequences
 
@@ -98,4 +116,6 @@ Each llama-server start costs one warm-up request, short once the driver has its
   `TestLastSourceKeepsSlowProgress`, `TestMirrorWithAnotherFile`, `TestResumeAnotherUpload`,
   `TestSlowStartCompared`, `TestPinnedRevisions`, `TestOlderFiles`, `TestServerVision`.
 - `app/internal/models/move_test.go`: `TestMoveSameDir`.
+- `app/internal/models/remove_test.go`: `TestRemove`.
+- `app/internal/core/remove_test.go`: `TestRemoveData`.
 - `app/internal/models/server_test.go`: `TestWarm`, `TestWarmExit`.

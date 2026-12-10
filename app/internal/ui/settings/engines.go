@@ -2,8 +2,6 @@ package settings
 
 import (
 	"cmp"
-	"errors"
-	"log"
 	"net/url"
 	"slices"
 	"strings"
@@ -174,21 +172,6 @@ func (s *Settings) selections(c *ui.Context) {
 func (s *Settings) modelsFolder(c *ui.Context, dir string) {
 	k := s.core
 	mv := k.ModelsMoving()
-	var under func()
-	switch {
-	case mv.Active:
-		c.After(progressRedraw)
-		under = func() {
-			kit.OptionProgress(c, float64(mv.Done)/float64(max(mv.Total, 1)), locales.ModelsMoving(shared.Size(mv.Done), shared.Size(mv.Total)))
-		}
-	case mv.Err != nil:
-		var space models.ErrNoSpace
-		why := locales.ModelsMoveFailed(mv.Err.Error())
-		if errors.As(mv.Err, &space) {
-			why = locales.NoSpace(shared.Size(space.Need))
-		}
-		under = func() { kit.Warning(c, why) }
-	}
 	kit.SettingRowUnder(c, 0, locales.ModelsFolder(), dir, func() {
 		if mv.Active {
 			return
@@ -198,18 +181,10 @@ func (s *Settings) modelsFolder(c *ui.Context, dir string) {
 				mygo.Shell.ShowItemInFolder(dir)
 			}
 			if kit.Button(c, kit.Plain, kit.Small, nil, locales.ModelsFolderChange()).Clicked() {
-				opts := mygo.OpenDialogOptions{Parent: mygo.FocusedWindow(), DefaultPath: dir, Directory: true, CreateDirectories: true}
-				go func() {
-					dirs, err := mygo.Dialog.Open(opts)
-					if err != nil {
-						log.Println("models folder:", err)
-					} else if len(dirs) > 0 {
-						mygo.RunOnMain(func() { k.MoveModels(dirs[0]) })
-					}
-				}()
+				shared.ChangeModelsFolder(k, dir)
 			}
 		})
-	}, under)
+	}, shared.ModelsMoveNote(c, mv))
 }
 
 func (s *Settings) kind(c *ui.Context, kind core.Kind) {
