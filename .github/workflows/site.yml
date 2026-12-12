@@ -24,6 +24,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Check the READMEs match the contributor images
+        run: |
+          node site/build.mjs
+          if ! git diff --exit-code README.md README_zh.md; then
+            echo "::error::The contributor images changed: run node site/build.mjs and commit README.md and README_zh.md."
+            exit 1
+          fi
       - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
