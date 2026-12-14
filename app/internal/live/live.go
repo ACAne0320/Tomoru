@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"tomoru/internal/asr"
@@ -163,30 +164,48 @@ const (
 )
 
 type drafter struct {
-	gen       int
-	running   bool
-	letters   int
-	completed string
-	at        time.Time
-	cancel    context.CancelFunc
+	gen           int
+	running       bool
+	letters       int
+	reqText       string
+	reqLang       string
+	shownText     string
+	shownLang     string
+	completed     string
+	completedText string
+	completedLang string
+	at            time.Time
+	cancel        context.CancelFunc
 }
 
 func (d *drafter) commit() {
 	d.gen++
 	d.letters = 0
-	d.completed = ""
+	d.reqText, d.reqLang = "", ""
+	d.shownText, d.shownLang = "", ""
+	d.completed, d.completedText, d.completedLang = "", "", ""
+	d.at = time.Time{}
 	if d.cancel != nil {
 		d.cancel()
 	}
 	d.running, d.cancel = false, nil
 }
 
+func (d *drafter) cancelReq() {
+	d.gen++
+	if d.cancel != nil {
+		d.cancel()
+	}
+	d.running, d.cancel = false, nil
+	d.reqText, d.reqLang = "", ""
+}
+
 func (d *drafter) due(letters, step int, every time.Duration, now time.Time) bool {
 	return !d.running && letters-d.letters >= step && now.Sub(d.at) >= every
 }
 
-func (d *drafter) start(letters int, now time.Time, cancel context.CancelFunc) int {
-	d.running, d.letters, d.at, d.cancel = true, letters, now, cancel
+func (d *drafter) start(letters int, text, src string, now time.Time, cancel context.CancelFunc) int {
+	d.running, d.letters, d.reqText, d.reqLang, d.at, d.cancel = true, letters, text, src, now, cancel
 	return d.gen
 }
 
@@ -195,7 +214,36 @@ func (d *drafter) finish(gen int) bool {
 		return false
 	}
 	d.running, d.cancel = false, nil
+	d.reqText, d.reqLang = "", ""
 	return true
+}
+
+func draftNorm(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			b.WriteRune(unicode.ToLower(r))
+		}
+	}
+	return b.String()
+}
+
+func draftCompatible(draftText, draftLang, curText, curLang string) bool {
+	if draftLang != curLang {
+		return false
+	}
+	a, b := draftNorm(draftText), draftNorm(curText)
+	return a != "" && strings.HasPrefix(b, a)
+}
+
+func draftSource(text, src string) string {
+	if lang.Spaced(src) {
+		if i := strings.LastIndexByte(text, ' '); i > 0 && !strings.HasSuffix(text, " ") {
+			return text[:i]
+		}
+	}
+	return text
 }
 
 type endPair struct{ spoke, shown time.Time }
@@ -522,7 +570,10 @@ func (s *Session) handle(ev engine.Event) {
 		for _, q := range added {
 			s.next++
 			q.ID = s.next
-			q.Draft, st.Draft = st.Draft, ""
+			if st.Draft != "" && draftCompatible(s.draft.shownText, s.draft.shownLang, q.Src, q.Lang) {
+				q.Draft = st.Draft
+			}
+			st.Draft = ""
 			s.draft.commit()
 			var metadata any
 			if s.cfg.LineMetadata != nil {
@@ -661,13 +712,36 @@ func (s *Session) maybeDraftLocked(st *State) {
 		return
 	}
 	pending := st.PendingText()
+	src := st.PendingLang
 	n := segment.Letters(pending)
-	if n == 0 || st.PendingLang == s.cfg.Tgt {
+	if n == 0 || src == s.cfg.Tgt {
 		if st.Draft != "" || s.draft.running {
 			s.draft.commit()
 		}
 		st.Draft, s.draft.letters = "", 0
 		return
+	}
+	if s.draft.running && !draftCompatible(s.draft.reqText, s.draft.reqLang, pending, src) {
+		s.draft.cancelReq()
+	}
+	if s.draft.completed != "" && !draftCompatible(s.draft.completedText, s.draft.completedLang, pending, src) {
+		s.draft.completed, s.draft.completedText, s.draft.completedLang = "", "", ""
+	}
+	if st.Draft != "" && !draftCompatible(s.draft.shownText, s.draft.shownLang, pending, src) {
+		if s.draft.completed != "" {
+			st.Draft = s.draft.completed
+			s.draft.shownText, s.draft.shownLang = s.draft.completedText, s.draft.completedLang
+			s.draft.letters = segment.Letters(s.draft.completedText)
+		} else {
+			st.Draft = ""
+			s.draft.shownText, s.draft.shownLang = "", ""
+			s.draft.letters = 0
+			s.draft.at = time.Time{}
+		}
+	}
+	if !s.draft.running && s.draft.completed == "" && st.Draft == "" && s.draft.letters > 0 {
+		s.draft.letters = 0
+		s.draft.at = time.Time{}
 	}
 	serial := false
 	if tr, ok := s.cfg.Translator.(serialTranslator); ok && tr.Serial() {
@@ -680,18 +754,16 @@ func (s *Session) maybeDraftLocked(st *State) {
 	if serial {
 		every = serialDraftEvery
 	}
-	if !s.draft.due(n, draftStep(st.PendingLang, serial), every, time.Now()) {
+	if !s.draft.due(n, draftStep(src, serial), every, time.Now()) {
 		return
 	}
-	text, src, dialogue := pending, st.PendingLang, st.ManyVoices
-	if lang.Spaced(src) {
-		if i := strings.LastIndexByte(text, ' '); i > 0 && !strings.HasSuffix(text, " ") {
-			text = text[:i]
-		}
+	text, dialogue := draftSource(pending, src), st.ManyVoices
+	if segment.Letters(text) == 0 {
+		return
 	}
 	_, terms := s.terms(text)
 	ctx, cancel := context.WithCancel(s.ctx)
-	gen := s.draft.start(n, time.Now(), cancel)
+	gen := s.draft.start(n, text, src, time.Now(), cancel)
 	s.spawnLocked(func() {
 		defer cancel()
 		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Dialogue: dialogue}, func(partial string) {
@@ -700,11 +772,12 @@ func (s *Session) maybeDraftLocked(st *State) {
 				return
 			}
 			s.update(func(st *State) {
-				if s.draft.gen != gen {
+				if s.draft.gen != gen || !draftCompatible(text, src, st.PendingText(), st.PendingLang) {
 					return
 				}
 				if st.Draft == "" || utf8.RuneCountInString(draft) >= utf8.RuneCountInString(st.Draft) {
 					st.Draft = draft
+					s.draft.shownText, s.draft.shownLang = text, src
 				}
 			})
 		})
@@ -712,11 +785,24 @@ func (s *Session) maybeDraftLocked(st *State) {
 			if !s.draft.finish(gen) {
 				return
 			}
+			curPending, curLang := st.PendingText(), st.PendingLang
 			if err != nil || out == "" {
-				st.Draft = s.draft.completed
+				if s.draft.completed != "" && draftCompatible(s.draft.completedText, s.draft.completedLang, curPending, curLang) {
+					st.Draft = s.draft.completed
+					s.draft.shownText, s.draft.shownLang = s.draft.completedText, s.draft.completedLang
+				} else {
+					st.Draft = ""
+					s.draft.shownText, s.draft.shownLang = "", ""
+					s.draft.completed, s.draft.completedText, s.draft.completedLang = "", "", ""
+				}
 				return
 			}
-			s.draft.completed = out
+			if !draftCompatible(text, src, curPending, curLang) {
+				s.maybeDraftLocked(st)
+				return
+			}
+			s.draft.completed, s.draft.completedText, s.draft.completedLang = out, text, src
+			s.draft.shownText, s.draft.shownLang = text, src
 			st.Draft = out
 			s.maybeDraftLocked(st)
 		})

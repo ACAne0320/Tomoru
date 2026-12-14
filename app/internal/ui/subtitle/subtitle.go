@@ -46,17 +46,18 @@ var Schemes = []Scheme{
 }
 
 type Entry struct {
-	Key      EntryKey
-	Speaker  int
-	Many     bool
-	Src, Tgt string
-	Preview  string
-	Lang     string
-	Pending  bool
-	TgtKind  TgtKind
-	Earlier  bool
-	Swaps    bool
-	Grows    bool
+	Key        EntryKey
+	Speaker    int
+	Many       bool
+	Src, Tgt   string
+	Preview    string
+	TgtPreview string
+	Lang       string
+	Pending    bool
+	TgtKind    TgtKind
+	Earlier    bool
+	Swaps      bool
+	Grows      bool
 }
 
 type EntryKey struct {
@@ -119,13 +120,13 @@ func Visible(st live.State, since int, p prefs.Prefs) []Entry {
 			e.TgtKind = TgtDraft
 		}
 		if st.PendingLang == p.Tgt && p.Display != prefs.DisplaySrc {
-			e.Src, e.Preview, e.Tgt = "", "", st.PendingText()
+			e.Src, e.Preview, e.Tgt, e.TgtPreview = "", "", st.Pending, st.PendingPreview
 		}
-		if p.Display != prefs.DisplayTgt || e.Tgt != "" {
+		if p.Display != prefs.DisplayTgt || e.Tgt != "" || e.TgtPreview != "" {
 			all = append(all, e)
 		}
 	}
-	if k := len(all); p.Display == prefs.DisplayBoth && n == 1 && k >= 2 && all[k-1].Tgt == "" && all[k-2].Tgt != "" {
+	if k := len(all); p.Display == prefs.DisplayBoth && n == 1 && k >= 2 && all[k-1].Tgt == "" && all[k-1].TgtPreview == "" && all[k-2].Tgt != "" {
 		cur, prev := all[k-1], all[k-2]
 		return []Entry{{Key: cur.Key, Speaker: cur.Speaker, Src: cur.Src, Preview: cur.Preview, Lang: cur.Lang, Pending: cur.Pending, Many: cur.Many, Tgt: prev.Tgt, TgtKind: prev.TgtKind, Earlier: true, Swaps: true, Grows: prev.Grows}}
 	}
@@ -262,7 +263,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 		}
 		chipIn := sentence.Animate("chip", float32(min(chip, 1)), 240*time.Millisecond)
 		showsSrc := (e.Src != "" || e.Preview != "") && p.Display != prefs.DisplayTgt
-		showsTgt := e.Tgt != "" && p.Display != prefs.DisplaySrc
+		showsTgt := (e.Tgt != "" || e.TgtPreview != "") && p.Display != prefs.DisplaySrc
 		srcTargetDim := float32(1)
 		if e.Pending {
 			srcTargetDim = .8
@@ -274,6 +275,8 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 			tgtTargetDim = .5
 		case e.TgtKind == TgtDraft || (e.Pending && !showsTgt):
 			tgtTargetDim = .72
+		case e.Pending && !showsSrc:
+			tgtTargetDim = .8
 		}
 		tgtDim := sentence.Animate("tgtDim", tgtTargetDim, 260*time.Millisecond)
 		srcStream := ui.Local(sentence, srcStreamKey{}, func() textStream { return textStream{} })
@@ -296,11 +299,15 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 		srcStream.sync(srcText, stableCount, e.Pending, false, e.Pending, now, animate)
 		srcRuns, srcAnim, srcVaried, srcBlurred := srcStream.runs(now)
 		tgtText := ""
+		tgtStable := 0
+		tgtPending := false
 		if showsTgt {
-			tgtText = e.Tgt
+			tgtText = e.Tgt + e.TgtPreview
+			tgtStable = utf8.RuneCountInString(e.Tgt)
+			tgtPending = e.Pending && e.TgtPreview != ""
 		}
-		tgtLive := e.Pending || e.Grows || e.TgtKind == TgtDraft
-		tgtStream.sync(tgtText, utf8.RuneCountInString(tgtText), false, e.Earlier, tgtLive, now, animate)
+		tgtLive := (e.Pending && !e.Earlier) || e.Grows || e.TgtKind == TgtDraft
+		tgtStream.sync(tgtText, tgtStable, tgtPending, e.Earlier, tgtLive, now, animate)
 		tgtRuns, tgtAnim, tgtVaried, tgtBlurred := tgtStream.runs(now)
 		animating = animating || srcAnim || tgtAnim
 		reserveBelow := p.Display == prefs.DisplayBoth && (e.Pending || e.Grows) && !showsTgt

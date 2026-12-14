@@ -715,3 +715,58 @@ func TestReserveTgtSlotKeepsOlderLineSteady(t *testing.T) {
 		})
 	}
 }
+
+func TestEarlierCarryOverSettlesAndTargetPreviewStyles(t *testing.T) {
+	t0 := time.Unix(100, 0)
+	var carried textStream
+	carried.sync("上一句的译文", 6, false, true, true, t0, true)
+	runs, anim, varied, blurred := carried.runs(t0)
+	if anim || varied || blurred || len(runs) != 1 || runs[0].alpha != 1 {
+		t.Fatalf("carried-over earlier translation should settle immediately: runs=%+v anim=%v varied=%v blurred=%v", runs, anim, varied, blurred)
+	}
+	carried.sync("这一句新译文", 6, false, false, true, t0.Add(20*time.Millisecond), true)
+	nextRuns, nextAnim, _, nextBlur := carried.runs(t0.Add(20 * time.Millisecond))
+	if !nextAnim || !nextBlur || nextRuns[0].alpha >= 1 {
+		t.Fatalf("leaving earlier mode should still wave in fresh translation: runs=%+v anim=%v blur=%v", nextRuns, nextAnim, nextBlur)
+	}
+
+	p := prefs.Default("zh-Hans")
+	p.Src, p.Shown, p.Display = "auto", 2, prefs.DisplayBoth
+	st := live.State{Pending: "我们", PendingPreview: "出发吧", PendingLang: "zh"}
+	got := Visible(st, 0, p)
+	if len(got) != 1 || got[0].Src != "" || got[0].Tgt != "我们" || got[0].TgtPreview != "出发吧" || !got[0].Pending {
+		t.Fatalf("target-language speech should preserve preview boundary: %+v", got)
+	}
+	p.Display = prefs.DisplayTgt
+	specOnly := Visible(live.State{PendingPreview: "出发吧", PendingLang: "zh"}, 0, p)
+	if len(specOnly) != 1 || specOnly[0].Tgt != "" || specOnly[0].TgtPreview != "出发吧" {
+		t.Fatalf("speculative-only target-language speech should stay visible: %+v", specOnly)
+	}
+	p.Edge, p.Style, p.TgtColor, p.TextOpacity, p.BoxOpacity = prefs.EdgeNone, prefs.StyleBox, "#ff0000", 100, 100
+	tt := ui.NewTester(func(c *ui.Context) {
+		Draw(c, got, p, 1, 600, NoBlock)
+	}, 640, 200)
+	tt.Advance(time.Second)
+	tt.Frame()
+	r, ok := tt.Find("我们出发吧")
+	if !ok {
+		t.Fatalf("missing target preview text: %q", tt.Texts())
+	}
+	img := tt.Image()
+	peak := func(x0, x1 int) uint8 {
+		var hi uint8
+		for y := int(r.Y); y < int(r.Y+r.H); y++ {
+			for x := x0; x < x1; x++ {
+				if px := img.RGBAAt(x, y); px.R > hi {
+					hi = px.R
+				}
+			}
+		}
+		return hi
+	}
+	confirmedPeak := peak(int(r.X), int(r.X+r.W*0.35))
+	previewPeak := peak(int(r.X+r.W*0.65), int(r.X+r.W))
+	if confirmedPeak < 180 || previewPeak >= confirmedPeak-25 {
+		t.Errorf("target preview should stay softer than confirmed prefix: confirmed=%d preview=%d", confirmedPeak, previewPeak)
+	}
+}

@@ -458,6 +458,9 @@ func TestHoverHeld(t *testing.T) {
 }
 
 func TestFourthSentenceRollsSmoothlyWithWindowFit(t *testing.T) {
+	if !fitsWindow {
+		t.Skip("window fitting is disabled on this platform")
+	}
 	k := coretest.New()
 	k.Prefs.Shown = 3
 	area := mygo.Rectangle{X: 0, Y: 33, Width: 1470, Height: 831}
@@ -470,6 +473,11 @@ func TestFourthSentenceRollsSmoothlyWithWindowFit(t *testing.T) {
 	}}
 
 	var wantFrame mygo.Rectangle
+	o.onPlace = func(p placement) {
+		if !p.hidden {
+			wantFrame = p.frame
+		}
+	}
 	var tt *ui.Tester
 	applyFit := func() int {
 		resizes := 0
@@ -483,21 +491,7 @@ func TestFourthSentenceRollsSmoothlyWithWindowFit(t *testing.T) {
 		}
 		return resizes
 	}
-	tt = ui.NewTester(func(c *ui.Context) {
-		o.View(c)
-		p := k.Preferences()
-		ww, _ := c.Size()
-		fw, _, _ := o.canvas(ww)
-		canvasLeft, width := float32(p.AreaX-p.AreaW/2)*fw, float32(p.AreaW)*fw
-		bottom := float32(o.blockBottom())
-		drawing := ui.Rect{X: canvasLeft, Y: bottom + o.reach.top, W: width, H: o.reach.bottom - o.reach.top}
-		rolling := c.Now().Before(o.rollUntil)
-		actualTop := o.textTop - 8
-		if o.textTop == 0 {
-			actualTop = drawing.Y
-		}
-		wantFrame = o.stabilizedFrame(c, c.Now(), o.around(drawing), actualTop, rolling)
-	}, 1470, 900)
+	tt = ui.NewTester(o.View, 1470, 900)
 
 	applyFit()
 	tt.Advance(time.Second)
@@ -540,6 +534,56 @@ func TestFourthSentenceRollsSmoothlyWithWindowFit(t *testing.T) {
 	}
 	if midScreenY <= afterScreenY+8 || midScreenY >= beforeScreenY-4 {
 		t.Errorf("third line snapped instead of rolling smoothly at 110ms: before=%.1f mid=%.1f after=%.1f", beforeScreenY, midScreenY, afterScreenY)
+	}
+}
+
+func TestSingleEntryWithMaxShownStaysCompact(t *testing.T) {
+	if !fitsWindow {
+		t.Skip("window fitting is disabled on this platform")
+	}
+	k := coretest.New()
+	k.Prefs.Shown = prefs.MaxShown
+	area := mygo.Rectangle{X: 0, Y: 33, Width: 1470, Height: 831}
+	o := &Overlay{core: k, nav: &coretest.Nav{}, area: area, display: mygo.Display{Bounds: area, WorkArea: area}}
+	k.Running, k.Updated = true, time.Now()
+	k.State = live.State{Phase: live.PhaseListening, Lines: []live.Line{
+		{ID: 1, Src: "Short line.", Tgt: "简短的一句。", Outcome: live.Translated},
+	}}
+	var placed mygo.Rectangle
+	o.onPlace = func(p placement) { placed = p.frame }
+	tt := ui.NewTester(o.View, 1470, 900)
+	tt.Advance(time.Second)
+	tt.Frame()
+	if placed.Height == 0 || placed.Height > 360 {
+		t.Fatalf("single entry with MaxShown=%v produced oversized window: %+v", prefs.MaxShown, placed)
+	}
+}
+
+func TestMoveAheadDuringDeferredShrink(t *testing.T) {
+	k := coretest.New()
+	area := mygo.Rectangle{X: 0, Y: 33, Width: 1470, Height: 831}
+	o := &Overlay{
+		core:    k,
+		area:    area,
+		display: mygo.Display{Bounds: area, WorkArea: area},
+		fit: fit{
+			fitted: true,
+			reach:  span{top: -150, bottom: 0, set: true},
+		},
+	}
+	p := k.Preferences()
+	base := o.around(ui.Rect{X: float32(p.AreaX-p.AreaW/2) * float32(area.Width), Y: float32(o.blockBottom()) - 150, W: float32(p.AreaW) * float32(area.Width), H: 150})
+	o.frame = mygo.Rectangle{X: base.X, Y: base.Y - 80, Width: base.Width, Height: base.Height + 80}
+
+	p.AreaX += .1
+	k.Prefs.Bottom = o.blockBottom() - 60
+	p.Bottom = k.Prefs.Bottom
+	got, ok := o.aheadFrame(p)
+	if !ok {
+		t.Fatalf("moveAhead skipped during deferred shrink: frame=%+v base=%+v", o.frame, base)
+	}
+	if got.Height != o.frame.Height || got.X <= o.frame.X || got.Y >= o.frame.Y {
+		t.Fatalf("unexpected pre-move frame: got=%+v from=%+v", got, o.frame)
 	}
 }
 

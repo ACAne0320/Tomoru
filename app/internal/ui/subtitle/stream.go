@@ -84,7 +84,7 @@ func (s *textStream) sync(text string, stableCount int, pending, earlier, liveSt
 	cur := []rune(text)
 	if !s.init || !animate {
 		s.init = true
-		if animate && liveStart && len(cur) > 0 {
+		if animate && liveStart && !earlier && len(cur) > 0 {
 			s.clear()
 		} else {
 			s.settle(cur, stableCount, pending)

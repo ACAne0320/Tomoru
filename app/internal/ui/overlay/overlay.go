@@ -360,7 +360,7 @@ func (o *Overlay) View(c *ui.Context) {
 	drawn.add(blockBottom-h, blockBottom)
 	actualTop := drawn.top
 	if show {
-		drawn.add(blockBottom-liveWindowHeight(p, canvasH-bottom-26), blockBottom)
+		drawn.add(blockBottom-liveWindowHeight(p, min(len(entries)+1, int(p.Shown)), canvasH-bottom-26), blockBottom)
 	}
 	o.reach = span{top: drawn.top - blockBottom, bottom: drawn.bottom - blockBottom, set: true}
 	o.place(c, show || adjusting || hover || peek || note.title != "" || toast,
@@ -370,7 +370,7 @@ func (o *Overlay) View(c *ui.Context) {
 
 const rollHold = 700 * time.Millisecond
 
-func liveWindowHeight(p prefs.Prefs, maxH float32) float32 {
+func liveWindowHeight(p prefs.Prefs, slots int, maxH float32) float32 {
 	per := float32(p.SrcSize+p.TgtSize)*1.35 + 10
 	switch p.Display {
 	case prefs.DisplayTgt:
@@ -381,7 +381,7 @@ func liveWindowHeight(p prefs.Prefs, maxH float32) float32 {
 	if p.Style == prefs.StyleBox {
 		per += 12
 	}
-	return min(maxH, float32(int(p.Shown))*per+36)
+	return min(maxH, float32(max(slots, 1))*per+36)
 }
 
 func holdGlass(c *ui.Context) {

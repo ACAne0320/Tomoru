@@ -718,3 +718,55 @@ func TestStreamRejectRetractsAndSpeculativeAlign(t *testing.T) {
 		t.Errorf("revised trailing punctuation should not duplicate period, got %q", got)
 	}
 }
+
+type vanishDec struct {
+	*fakeDec
+	calls int
+}
+
+func (d *vanishDec) Decode(_ context.Context, _ []byte) ([]Piece, error) {
+	d.calls++
+	if d.calls == 1 {
+		return Pieces("Ghost"), nil
+	}
+	return nil, nil
+}
+
+func TestEmptyDecodeClearsPreviousPreviewAndClockCadence(t *testing.T) {
+	var evs []engine.Event
+	dec := &vanishDec{fakeDec: newFake()}
+	r := &Runner{dec: dec, caps: Caps{Volatile: .35, Gap: 1, Longest: 15, Untimed: true}, on: func(e engine.Event) { evs = append(evs, e) }}
+	if err := feed(r, [][2]float64{{1, 2.0}}, 3.2); err != nil {
+		t.Fatal(err)
+	}
+	sawGhost, cleared := false, false
+	for _, e := range of(evs, "result") {
+		if e.Final {
+			continue
+		}
+		if strings.TrimSpace(e.Preview) == "Ghost" {
+			sawGhost = true
+		} else if sawGhost && e.Text() == "" && e.Preview == "" {
+			cleared = true
+		}
+	}
+	if !sawGhost || !cleared {
+		t.Fatalf("expected non-streaming empty decode to clear prior preview: sawGhost=%v cleared=%v evs=%+v", sawGhost, cleared, of(evs, "result"))
+	}
+
+	var clocks []engine.Event
+	cr := &Runner{dec: newFake(), caps: Caps{Volatile: .35, Gap: 1, Longest: 15}, on: func(e engine.Event) {
+		if e.Type == engine.EventClock {
+			clocks = append(clocks, e)
+		}
+	}}
+	chunk := make([]byte, window*2)
+	for range 32 {
+		if err := cr.take(input{pcm: chunk}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(clocks) != 10 {
+		t.Fatalf("32 chunks of 512 samples (1.024s) emitted %d clocks, want 10: %+v", len(clocks), clocks)
+	}
+}

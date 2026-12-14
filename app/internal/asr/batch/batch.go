@@ -265,8 +265,8 @@ func (r *Runner) take(x input) error {
 			return err
 		}
 	}
-	if r.total-r.clocked >= rate/10 {
-		r.clocked = r.total
+	if step := int64(rate / 10); r.total-r.clocked >= step {
+		r.clocked += (r.total - r.clocked) / step * step
 		r.send(engine.Event{Type: engine.EventClock, T: sec(r.total)})
 	}
 	return nil
@@ -368,6 +368,7 @@ func (r *Runner) step() error {
 		}
 		r.decoded = r.stepped
 		start, end := r.start, r.stepped
+		wasShown := r.shownRunes > 0
 		streamed := false
 		pieces, err := r.decodeStream(context.Background(), start, end, func(partial []Piece) {
 			if ev := volatileResult(start, end, r.agreed, partial, r.spk); ev.Type != "" {
@@ -393,7 +394,7 @@ func (r *Runner) step() error {
 		r.shownRunes = utf8.RuneCountInString(ev.Text() + ev.Preview)
 		if ev.Type != "" {
 			r.send(ev)
-		} else if streamed {
+		} else if streamed || wasShown {
 			r.send(engine.Event{Type: engine.EventResult, Start: Round(float64(start) / rate), End: Round(float64(end) / rate), Speaker: r.spk})
 		}
 	case !speaking && r.open:
