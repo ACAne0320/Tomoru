@@ -3567,6 +3567,22 @@ func (msgs Messages) ErrAsrLocal() string {
 	return Catalog.Format(msgs.locale, "errAsrLocal", nil)
 }
 
+// ErrAsrLocalStopped says "On-device speech recognition stopped unexpectedly."
+// in the language the app shows.
+//
+// In the panel or on Home, when an on-device speech recognition model fails
+// during a session.
+func ErrAsrLocalStopped() string { return In(i18n.Locale()).ErrAsrLocalStopped() }
+
+// ErrAsrLocalStopped says "On-device speech recognition stopped unexpectedly."
+// in the language of msgs.
+//
+// In the panel or on Home, when an on-device speech recognition model fails
+// during a session.
+func (msgs Messages) ErrAsrLocalStopped() string {
+	return Catalog.Format(msgs.locale, "errAsrLocalStopped", nil)
+}
+
 // EngineQwenAsr says "Qwen ASR (Alibaba Cloud)"
 // in the language the app shows.
 //

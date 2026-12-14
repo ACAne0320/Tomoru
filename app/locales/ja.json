@@ -242,6 +242,7 @@
   "modelRunsOnCpu": "CPU で動作、GPU 不要",
   "errAsrModelMissing": "オンデバイスの音声認識モデルがダウンロードされていません。設定 › 認識と翻訳 でダウンロードしてください。",
   "errAsrLocal": "オンデバイスの音声認識モデルを実行できませんでした。",
+  "errAsrLocalStopped": "オンデバイスの音声認識が途中で停止しました。",
   "engineQwenAsr": "Qwen ASR（Alibaba Cloud）",
   "engineQwenAsrDescription": "送った音声の長さで課金されます。何も流れていないあいだは送信しません。",
   "engineOpenAi": "OpenAI 互換",

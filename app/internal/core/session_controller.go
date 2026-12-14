@@ -149,6 +149,9 @@ func (s *SessionController) apply(st live.State) {
 		}
 		s.onStopped()
 		s.session, s.prepare, s.reports, s.Running = nil, nil, nil, false
+		if st.Err != nil {
+			log.Println("session:", st.Err)
+		}
 		s.Err = st.Err
 		if exit := (*exec.ExitError)(nil); s.Err == nil || errors.As(s.Err, &exit) {
 			s.Err = errExited

@@ -1175,6 +1175,10 @@
   "@errAsrLocal": {
     "description": "Where the subtitles show, when the recognition model chosen to run on the device fails to start."
   },
+  "errAsrLocalStopped": "On-device speech recognition stopped unexpectedly.",
+  "@errAsrLocalStopped": {
+    "description": "In the panel or on Home, when an on-device speech recognition model fails during a session."
+  },
   "engineQwenAsr": "Qwen ASR (Alibaba Cloud)",
   "@engineQwenAsr": {
     "description": "The name of the cloud speech recognition: Qwen ASR on Alibaba Cloud Model Studio."

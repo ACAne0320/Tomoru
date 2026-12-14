@@ -242,6 +242,7 @@
   "modelRunsOnCpu": "用 CPU 运行，无需显卡",
   "errAsrModelMissing": "本地识别模型还没下载。请在 设置 › 识别与翻译 里下载。",
   "errAsrLocal": "本地识别模型没能运行起来。",
+  "errAsrLocalStopped": "本地识别意外中断了。",
   "engineQwenAsr": "Qwen ASR（阿里云百炼）",
   "engineQwenAsrDescription": "按时长计费，静音时不发送",
   "engineOpenAi": "OpenAI 兼容",

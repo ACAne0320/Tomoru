@@ -79,11 +79,8 @@ func (p *Panel) state() []string {
 func (p *Panel) body(c *ui.Context) {
 	k := p.core
 	if err := shared.ErrorText(k.Err); err != "" {
-		ui.Column(c).Gap(kit.Space(2)).Children(func() {
-			ui.Text(c, err).FontSize(kit.TextCaption).TextColor(kit.Colors(c).Danger).MaxLines(3)
-			ui.Row(c).Children(func() {
-				shared.FixButton(c, k, k.Err, func() { p.nav.ShowSettingsPage(shared.PageEngines) })
-			})
+		kit.CompactNoticeCard(c, err, func() {
+			shared.FixButton(c, k, k.Err, func() { p.nav.ShowSettingsPage(shared.PageEngines) })
 		})
 	}
 	kit.ListCard(c).Children(func() {

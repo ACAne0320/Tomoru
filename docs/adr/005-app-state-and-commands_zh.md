@@ -15,7 +15,7 @@
 3. `Core.DeleteEndpoint`（`app/internal/core/engines.go`）删除 API 后，字幕仍选着它：翻译以 `ErrNoEndpoint` 停止，而不是换用另一个引擎继续；`prefs.Load`（`app/internal/prefs/prefs.go`）也不会重置指向已不存在的 API 的 `MT`。图片也仍选着它：之后的图片以 `ErrNoEndpoint` 失败，发给测出不能读图片的 API 的图片以 `ErrNoVision` 失败，都不会改发云端（#128）。撤销会恢复该 API 和它的密钥，并在删除使翻译停止时重新开始翻译。
 4. `Core.Start`（`app/internal/core/session.go`）在会话的后台 `Prepare` 中、与翻译器一起读取云端识别的密钥，而不在主线程：凭据存储可能阻塞。
 5. `Core.freeModels`（`session.go`）：停止时停掉本地模型的 llama-server，归还内存（Qwen3-ASR 1.7B 与 Index-Translate 9B 合计 8.6 GB），但图片翻译正在使用的那个除外；再次开始时从系统文件缓存加载只需 1 到 3 秒。重启（例如切换语言时）保留它们。
-6. `SessionController.apply`（`app/internal/core/session_controller.go`）把没有错误就结束、或以 `*exec.ExitError` 结束（崩溃、被系统杀掉）的引擎报告为"引擎已退出"（`IsExited`）：退出码对用户没有意义。
+6. `SessionController.apply`（`app/internal/core/session_controller.go`）把会话停下时的错误记进日志，并把没有错误就结束、或以 `*exec.ExitError` 结束（崩溃、被系统杀掉）的引擎报告为"引擎已退出"（`IsExited`）：退出码对用户没有意义。本地语音识别在创建处就被包一层（`app/internal/core/session.go` 的 `localStops`）：它停下时带的错误变成 `LocalASRStoppedError`，界面显示简短的提示而不是原始 HTTP/IPC 报错；`context.Canceled`、`batch.ErrBehind`、`*engine.Error` 和 `*exec.ExitError` 除外，保留各自的提示；启动失败的错误变成 `LocalASRError`。采集或会话本身的错误不会被当成识别的错误。
 7. `SessionController.apply` 只在显示内容变化时重绘（`sameShown`）：引擎的时钟每秒报告数次，却没有新东西可显示。
 8. `HistoryService.drain`（`app/internal/core/history_service.go`）按从旧到新写入等待重试的运行，每个写空后才写下一个，最后才写当前正在记录的会话，使重启不会丢掉上一次运行写入失败的句子，也不会把它们排到更新的句子之后。
 9. `ImageService.selectImage`（`app/internal/core/image.go`）：选区打开时再按图片快捷键，会结束那个选区，并在它结束后重新选择，而不是忽略这次按键：选区可能卡在看不见的地方（#62）。
@@ -32,7 +32,7 @@
 - `app/internal/core/engines_test.go`：`TestShortfall`、`TestEndpoints`（删除与撤销）、`TestStopFreesModels`。
 - `app/internal/prefs/prefs_test.go`：`TestLoad`（已删除的 API 保持选中）。
 - `app/internal/core/lifetime_test.go`：`TestCloudCredentialPreparationDoesNotBlockApplicationThread`。
-- `app/internal/core/core_test.go`：`TestClockRedrawsNothing`、`TestStopsWhenQuiet`、`TestPauseAfter`。
+- `app/internal/core/core_test.go`：`TestClockRedrawsNothing`、`TestStopsWhenQuiet`、`TestPauseAfter`、`TestLocalASRStoppedError`。
 - `app/internal/core/history_retry_test.go`：`TestHistoryRetriesFailedWritesAcrossSessionRestart`。
 - `app/internal/core/image_test.go`：`TestSelectImageAgain`。
 - `app/internal/core/feedback_test.go`：`TestFeedbackSaysTheSetupWithoutSecrets`、`TestIssueURLStartsTheBugForm`。

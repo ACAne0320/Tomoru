@@ -203,6 +203,8 @@ func ErrorText(err error) string {
 		return locales.ErrMtCloudKey()
 	case errors.As(err, new(core.LocalASRError)):
 		return locales.ErrAsrLocal()
+	case errors.As(err, new(core.LocalASRStoppedError)):
+		return locales.ErrAsrLocalStopped()
 	case errors.As(err, new(core.LocalError)):
 		return locales.ErrLocal()
 	}
