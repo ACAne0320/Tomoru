@@ -240,17 +240,17 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 		age := len(entries) - 1 - i
 		roll := ui.ElementTransition{
 			Position:  true,
-			Animation: &ui.Animation{Spring: ui.SpringOptions{Duration: 180 * time.Millisecond}, Delay: time.Duration(age) * 15 * time.Millisecond},
-			Enter:     &ui.Motion{Y: 8 * k},
-			Exit:      &ui.Motion{Y: -8 * k},
+			Animation: &ui.Animation{Spring: ui.SpringOptions{Duration: 450 * time.Millisecond}, Delay: time.Duration(age) * 34 * time.Millisecond},
+			Enter:     &ui.Motion{Y: 16 * k},
+			Exit:      &ui.Motion{Y: -16 * k},
 		}
-		sentence := ui.Column(c.Key(e.Key)).Transition(roll)
+		sentence := ui.Column(c.Key(e.Key)).AlignSelf(ui.Stretch).Transition(roll)
 		fade := float32(1)
 		if age > 0 {
 			base := float32(p.OlderOpacity) / 100
 			fade = base * (1 - (1-base)*min(.54, .32*float32(age-1)))
 		}
-		sentence.Opacity(sentence.Animate("fade", fade, 160*time.Millisecond))
+		sentence.Opacity(sentence.Animate("fade", fade, 340*time.Millisecond))
 		b := sentence.Bounds()
 		if b.H > 0 && (top == 0 || b.Y < top) {
 			top = b.Y
@@ -261,23 +261,23 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 			chip = e.Speaker
 		}
 		chipIn := sentence.Animate("chip", float32(min(chip, 1)), 240*time.Millisecond)
+		showsSrc := (e.Src != "" || e.Preview != "") && p.Display != prefs.DisplayTgt
+		showsTgt := e.Tgt != "" && p.Display != prefs.DisplaySrc
 		srcTargetDim := float32(1)
 		if e.Pending {
 			srcTargetDim = .8
 		}
-		srcDim := sentence.Animate("srcDim", srcTargetDim, 140*time.Millisecond)
+		srcDim := sentence.Animate("srcDim", srcTargetDim, 260*time.Millisecond)
 		tgtTargetDim := float32(1)
 		switch {
 		case e.DimTgt():
 			tgtTargetDim = .5
-		case e.TgtKind == TgtDraft:
+		case e.TgtKind == TgtDraft || (e.Pending && !showsTgt):
 			tgtTargetDim = .72
 		}
-		tgtDim := sentence.Animate("tgtDim", tgtTargetDim, 140*time.Millisecond)
+		tgtDim := sentence.Animate("tgtDim", tgtTargetDim, 260*time.Millisecond)
 		srcStream := ui.Local(sentence, srcStreamKey{}, func() textStream { return textStream{} })
 		tgtStream := ui.Local(sentence, tgtStreamKey{}, func() textStream { return textStream{} })
-		showsSrc := (e.Src != "" || e.Preview != "") && p.Display != prefs.DisplayTgt
-		showsTgt := e.Tgt != "" && p.Display != prefs.DisplaySrc
 		srcText := ""
 		stableCount := 0
 		if showsSrc {
@@ -293,16 +293,21 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 				stableCount = utf8.RuneCountInString(srcText)
 			}
 		}
-		srcStream.sync(srcText, stableCount, e.Pending, false, now, animate)
+		srcStream.sync(srcText, stableCount, e.Pending, false, e.Pending, now, animate)
 		srcRuns, srcAnim, srcVaried, srcBlurred := srcStream.runs(now)
 		tgtText := ""
 		if showsTgt {
 			tgtText = e.Tgt
 		}
-		tgtStream.sync(tgtText, utf8.RuneCountInString(tgtText), false, e.Earlier, now, animate)
+		tgtLive := e.Pending || e.Grows || e.TgtKind == TgtDraft
+		tgtStream.sync(tgtText, utf8.RuneCountInString(tgtText), false, e.Earlier, tgtLive, now, animate)
 		tgtRuns, tgtAnim, tgtVaried, tgtBlurred := tgtStream.runs(now)
 		animating = animating || srcAnim || tgtAnim
+		reserveBelow := p.Display == prefs.DisplayBoth && (e.Pending || e.Grows) && !showsTgt
 		sentence.Children(func() {
+			if reserveBelow && band && p.TgtFirst {
+				reserveLine(c, p, k).Margin(0, 0, 2*k, 0)
+			}
 			lines := ui.Column(c).AlignSelf(align).AlignItems(align).Gap(2 * k)
 			if band {
 				bg := ui.RGBA(0, 0, 0, 0)
@@ -331,10 +336,14 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 					if e.Pending {
 						n = 1
 					}
-					line(c, p, srcText, srcLang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), n, !e.Pending, width-28*k, srcChip, chipIn, srcRuns, srcVaried, srcBlurred).Opacity(srcDim * opacity)
+					bal := !e.Pending && !srcStream.streamed
+					line(c, p, srcText, srcLang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), n, bal, width-28*k, srcChip, chipIn, srcRuns, srcVaried, srcBlurred, e.Pending).Opacity(srcDim * opacity)
 				}
 				tgt := func() {
 					if !showsTgt {
+						if reserveBelow && !band {
+							reserveLine(c, p, k)
+						}
 						return
 					}
 					n := 2
@@ -345,7 +354,8 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 					if e.TgtKind == TgtNote {
 						tgtLang = appLang
 					}
-					line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, !e.Pending && !e.Grows, width-28*k, tgtChip, chipIn, tgtRuns, tgtVaried, tgtBlurred).Opacity(tgtDim * opacity)
+					bal := !e.Pending && !e.Grows && !tgtStream.streamed
+					line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, bal, width-28*k, tgtChip, chipIn, tgtRuns, tgtVaried, tgtBlurred, tgtLive).Opacity(tgtDim * opacity)
 				}
 				if p.TgtFirst {
 					tgt()
@@ -355,12 +365,36 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 					tgt()
 				}
 			})
+			if reserveBelow && band && !p.TgtFirst {
+				reserveLine(c, p, k).Margin(2*k, 0, 0, 0)
+			}
 		})
 	}
 	if animating {
 		c.AnimationFrame()
 	}
 	return top
+}
+
+func reserveLine(c *ui.Context, p prefs.Prefs, k float32) ui.Element {
+	t := ui.Text(c, measureSample(p.Tgt)).Lang(p.Tgt).FontSize(float32(p.TgtSize) * k).Bold().MaxLines(1).Opacity(0)
+	if f := family(p); f != "" {
+		t = t.Font(f)
+	}
+	return t
+}
+
+func measureSample(code string) string {
+	switch {
+	case lang.Chinese(code):
+		return "中"
+	case code == "ja":
+		return "あ"
+	case code == "ko":
+		return "한"
+	default:
+		return "Ag"
+	}
 }
 
 func family(p prefs.Prefs) string {
@@ -423,16 +457,20 @@ func streamSpan(r streamRun, col ui.Color, blurRadius float32, font, lang string
 	return sp
 }
 
-func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines int, balance bool, width float32, chip int, chipIn float32, runs []streamRun, varied, blurred bool) ui.Element {
+func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines int, balance bool, width float32, chip int, chipIn float32, runs []streamRun, varied, blurred, live bool) ui.Element {
 	blurRadius := blurRadiusFor(size)
 	var t ui.Element
 	switch {
 	case chip > 0:
-		t = chipLine(c, p, s, lang, size, col, lines, chip, chipIn, runs, varied, blurRadius)
-	case varied:
-		spans := make([]ui.Span, 0, len(runs))
-		for _, r := range runs {
-			spans = append(spans, streamSpan(r, col, blurRadius, "", "", 0, 0))
+		t = chipLine(c, p, s, lang, size, col, lines, chip, chipIn, runs, varied || live, blurRadius)
+	case varied || live:
+		spans := make([]ui.Span, 0, max(1, len(runs)))
+		if len(runs) > 0 {
+			for _, r := range runs {
+				spans = append(spans, streamSpan(r, col, blurRadius, "", "", 0, 0))
+			}
+		} else {
+			spans = append(spans, ui.Span{Text: s, Color: col})
 		}
 		t = ui.RichText(c, spans...).Lang(lang).FontSize(size).Bold().TextAlign(Align(p)).TextColor(ui.Color{}).MaxLines(lines)
 	default:
@@ -449,7 +487,7 @@ func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Col
 	}
 	if p.Edge == prefs.EdgeOutline || p.Edge == prefs.EdgeShadow {
 		extra := float32(0)
-		if blurred {
+		if blurred || live {
 			extra = blurRadius * 1.5
 		}
 		t = t.Effect(edgeFor(p, size, extra))

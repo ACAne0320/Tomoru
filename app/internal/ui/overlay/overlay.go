@@ -2,6 +2,7 @@ package overlay
 
 import (
 	"math"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -38,6 +39,8 @@ type Overlay struct {
 	sampleUntil   time.Time
 	resize        *resize
 	textTop       float32
+	entryKeys     []subtitle.EntryKey
+	rollUntil     time.Time
 	barW          float32
 	noticeCount   int
 	noted         time.Time
@@ -198,6 +201,23 @@ func (o *Overlay) View(c *ui.Context) {
 		show, entries = true, subtitle.Samples(p)
 		c.After(sample)
 	}
+	rolling := false
+	if show {
+		keys := make([]subtitle.EntryKey, len(entries))
+		for i, e := range entries {
+			keys[i] = e.Key
+		}
+		if len(o.entryKeys) > 0 && !slices.Equal(o.entryKeys, keys) {
+			o.rollUntil = now.Add(rollHold)
+		}
+		o.entryKeys = keys
+		if wait := o.rollUntil.Sub(now); wait > 0 {
+			rolling = true
+			c.After(wait)
+		}
+	} else {
+		o.entryKeys, o.rollUntil = nil, time.Time{}
+	}
 	adjust := o.adjustUntil.Sub(now)
 	adjusting := adjust > 0 && !p.Locked
 	if adjusting {
@@ -270,7 +290,7 @@ func (o *Overlay) View(c *ui.Context) {
 					if hover {
 						bareBelow = clip
 					}
-					o.fitToText(c, subtitle.Draw(c, entries, p, 1, width-24, bareBelow))
+					o.fitToText(c, subtitle.Draw(c, entries, p, 1, width-24, bareBelow), rolling)
 				})
 			})
 		}
@@ -338,10 +358,30 @@ func (o *Overlay) View(c *ui.Context) {
 	})
 	o.pointerOn.Store(column.Hovered())
 	drawn.add(blockBottom-h, blockBottom)
+	actualTop := drawn.top
+	if show {
+		drawn.add(blockBottom-liveWindowHeight(p, canvasH-bottom-26), blockBottom)
+	}
 	o.reach = span{top: drawn.top - blockBottom, bottom: drawn.bottom - blockBottom, set: true}
 	o.place(c, show || adjusting || hover || peek || note.title != "" || toast,
-		ui.Rect{X: canvasLeft, Y: drawn.top, W: width, H: drawn.bottom - drawn.top})
+		ui.Rect{X: canvasLeft, Y: drawn.top, W: width, H: drawn.bottom - drawn.top}, actualTop, rolling)
 	o.lastTop = winTop
+}
+
+const rollHold = 700 * time.Millisecond
+
+func liveWindowHeight(p prefs.Prefs, maxH float32) float32 {
+	per := float32(p.SrcSize+p.TgtSize)*1.35 + 10
+	switch p.Display {
+	case prefs.DisplayTgt:
+		per = float32(p.TgtSize)*1.35 + 8
+	case prefs.DisplaySrc:
+		per = float32(p.SrcSize)*1.35 + 8
+	}
+	if p.Style == prefs.StyleBox {
+		per += 12
+	}
+	return min(maxH, float32(int(p.Shown))*per+36)
 }
 
 func holdGlass(c *ui.Context) {
@@ -350,9 +390,12 @@ func holdGlass(c *ui.Context) {
 	}
 }
 
-func (o *Overlay) fitToText(c *ui.Context, top float32) {
+func (o *Overlay) fitToText(c *ui.Context, top float32, rolling bool) {
 	if top != 0 {
 		top += o.lastTop
+	}
+	if rolling && o.textTop != 0 && (top == 0 || top > o.textTop) {
+		return
 	}
 	if top != o.textTop {
 		o.textTop = top

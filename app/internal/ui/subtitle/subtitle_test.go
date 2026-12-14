@@ -189,6 +189,8 @@ func TestOpacity(t *testing.T) {
 		tt := ui.NewTester(func(c *ui.Context) {
 			Draw(c, []Entry{{Key: LineKey(1), Src: "こんばんは", Pending: true}}, p, 1, 600, NoBlock)
 		}, 640, 300)
+		tt.Advance(time.Second)
+		tt.Frame()
 		r, ok := tt.Find("こんばんは")
 		if !ok {
 			t.Fatalf("texts %q", tt.Texts())
@@ -229,6 +231,8 @@ func TestBalance(t *testing.T) {
 		p.Style = style
 		e.Key, e.Src = LineKey(1), "Take this sword."
 		tt := ui.NewTester(func(c *ui.Context) { Draw(c, []Entry{e}, p, 1, width, NoBlock) }, int(width)+24, 400)
+		tt.Advance(time.Second)
+		tt.Frame()
 		r, ok := tt.Find(zh)
 		if !ok {
 			t.Fatalf("texts %q", tt.Texts())
@@ -262,6 +266,35 @@ func TestBalance(t *testing.T) {
 		if l, _, _ := draw(1, e); similar(l) || l[0] < l[1] {
 			t.Errorf("%+v: lines %v wide, want the first full", e, l)
 		}
+	}
+	p := prefs.Default("zh-Hans")
+	p.Style = prefs.StyleImmersive
+	cur := Entry{Key: LineKey(1), Src: "Take this sword.", Tgt: zh, Grows: true}
+	tt := ui.NewTester(func(c *ui.Context) { Draw(c, []Entry{cur}, p, 1, width, NoBlock) }, int(width)+24, 400)
+	tt.Advance(time.Second)
+	tt.Frame()
+	cur.Grows = false
+	tt.Advance(time.Second)
+	tt.Frame()
+	r, ok := tt.Find(zh)
+	if !ok {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+	img := tt.Image()
+	var settled [2]int
+	for i := range settled {
+		left, right := int(r.X+r.W), 0
+		for y := int(r.Y + r.H*float32(i)/2); y < int(r.Y+r.H*float32(i+1)/2); y++ {
+			for x := int(r.X); x < int(r.X+r.W); x++ {
+				if px := img.RGBAAt(x, y); int(px.B)-int(px.R) > 60 {
+					left, right = min(left, x), max(right, x)
+				}
+			}
+		}
+		settled[i] = max(right-left, 0)
+	}
+	if similar(settled) || settled[0] < settled[1] {
+		t.Errorf("streamed line should not re-balance after finishing: %v", settled)
 	}
 }
 
@@ -458,14 +491,21 @@ func TestPendingPreviewRender(t *testing.T) {
 func TestTextStreamRevealWave(t *testing.T) {
 	var s textStream
 	t0 := time.Unix(100, 0)
-	s.sync("今天", 2, false, false, t0, true)
+	s.sync("今天", 2, false, false, false, t0, true)
 	runs, anim, varied, blurred := s.runs(t0)
 	if anim || varied || blurred || len(runs) != 1 || runs[0].text != "今天" || runs[0].alpha != 1 {
 		t.Fatalf("initial text should settle at once: runs=%+v anim=%v varied=%v blurred=%v", runs, anim, varied, blurred)
 	}
 
+	var soft textStream
+	soft.sync("今天", 2, true, false, true, t0, true)
+	softRuns, softAnim, _, softBlur := soft.runs(t0)
+	if !softAnim || !softBlur || len(softRuns) < 2 || softRuns[0].alpha <= 0 || softRuns[0].alpha >= 1 {
+		t.Fatalf("live start should reveal opening characters softly: runs=%+v anim=%v blur=%v", softRuns, softAnim, softBlur)
+	}
+
 	t1 := t0.Add(20 * time.Millisecond)
-	s.sync("今天天气，真不错！", 9, false, false, t1, true)
+	s.sync("今天天气，真不错！", 9, false, false, false, t1, true)
 	runs, anim, varied, blurred = s.runs(t1)
 	if !anim || !varied || !blurred || runs[0].text != "今天" || runs[0].alpha != 1 || runs[0].blurAlpha != 0 {
 		t.Fatalf("prefix should stay solid while first new rune blurs in: runs=%+v anim=%v blurred=%v", runs, anim, blurred)
@@ -477,7 +517,7 @@ func TestTextStreamRevealWave(t *testing.T) {
 	now := t1
 	for range 6 {
 		now = now.Add(16 * time.Millisecond)
-		s.sync("今天天气，真不错！", 9, false, false, now, true)
+		s.sync("今天天气，真不错！", 9, false, false, false, now, true)
 	}
 	midRuns, midAnim, _, _ := s.runs(now)
 	if !midAnim || midRuns[0].alpha != 1 || midRuns[len(midRuns)-1].alpha <= 0 {
@@ -485,8 +525,8 @@ func TestTextStreamRevealWave(t *testing.T) {
 	}
 
 	var single textStream
-	single.sync("今", 1, false, false, t0, true)
-	single.sync("今天！", 3, false, false, t1, true)
+	single.sync("今", 1, false, false, false, t0, true)
+	single.sync("今天！", 3, false, false, false, t1, true)
 	pRuns, _, _, pBlur := single.runs(t1)
 	if !pBlur || len(pRuns) != 2 || pRuns[1].text != "天！" || pRuns[1].blurAlpha <= 0 {
 		t.Fatalf("closing punctuation should stay attached to preceding character: %+v", pRuns)
@@ -504,43 +544,43 @@ func TestTextStreamRevealWave(t *testing.T) {
 	}
 
 	t4 := t3.Add(20 * time.Millisecond)
-	s.sync("今天天气，非常好！", 9, false, false, t4, true)
+	s.sync("今天天气，非常好！", 9, false, false, false, t4, true)
 	rwRuns, rwAnim, _, rwBlur := s.runs(t4)
-	if !rwAnim || !rwBlur || rwRuns[0].text != "今天天气，" || rwRuns[0].alpha != 1 || len(rwRuns) < 2 || rwRuns[1].alpha <= 0 {
-		t.Fatalf("rewrite should keep common prefix solid and avoid blank blink: %+v", rwRuns)
+	if rwAnim || rwBlur || len(rwRuns) != 1 || rwRuns[0].text != "今天天气，非常好！" || rwRuns[0].alpha != 1 {
+		t.Fatalf("rewrite of settled text should update in place without dimming or blurring: runs=%+v anim=%v blur=%v", rwRuns, rwAnim, rwBlur)
 	}
 
-	t5 := t4.Add(rewriteFade + 10*time.Millisecond)
+	t5 := t4.Add(130 * time.Millisecond)
 	s.runs(t5)
-	s.sync("…天气，非常好！啊", 9, true, false, t5, true)
+	s.sync("…天气，非常好！啊", 9, true, false, false, t5, true)
 	scRuns, scAnim, _, _ := s.runs(t5)
 	if !scAnim || scRuns[0].text != "…天气，非常好！" || scRuns[0].alpha != 1 {
 		t.Fatalf("left scroll should preserve settled runes: %+v", scRuns)
 	}
 
 	var rep textStream
-	rep.sync("…ははははは", 6, true, false, t0, true)
-	rep.sync("…はははははは", 7, true, false, t1, true)
+	rep.sync("…ははははは", 6, true, false, false, t0, true)
+	rep.sync("…はははははは", 7, true, false, false, t1, true)
 	repRuns, repAnim, _, _ := rep.runs(t1)
 	if !repAnim || repRuns[0].text != "…ははははは" || repRuns[0].alpha != 1 {
 		t.Fatalf("appending to repeating ellipsized text must not re-fade prefix: %+v", repRuns)
 	}
 
 	var dot textStream
-	dot.sync("H", 1, false, false, t0, true)
-	dot.sync("Hi.", 3, false, false, t1, true)
+	dot.sync("H", 1, false, false, false, t0, true)
+	dot.sync("Hi.", 3, false, false, false, t1, true)
 	dotRuns, _, _, _ := dot.runs(t1)
 	if len(dotRuns) != 2 || dotRuns[1].text != "i." {
 		t.Fatalf("ASCII period should attach to preceding letter: %+v", dotRuns)
 	}
 
 	var p textStream
-	p.sync("今日は元気", 3, true, false, t0, true)
+	p.sync("今日は元気", 3, true, false, false, t0, true)
 	pr0, pAnim0, _, pBlur0 := p.runs(t0)
 	if pAnim0 || pBlur0 || len(pr0) != 2 || pr0[0].alpha != 1 || pr0[1].alpha != previewRatio {
 		t.Fatalf("initial preview split: runs=%+v anim=%v blur=%v", pr0, pAnim0, pBlur0)
 	}
-	p.sync("今日は元気", 5, true, false, t1, true)
+	p.sync("今日は元気", 5, true, false, false, t1, true)
 	prMid, pAnimMid, _, pBlurMid := p.runs(t1.Add(promoFade / 2))
 	if !pAnimMid || pBlurMid || len(prMid) != 2 || prMid[1].alpha <= previewRatio || prMid[1].alpha >= 1 {
 		t.Fatalf("promoted runes should brighten smoothly without blur: runs=%+v anim=%v blur=%v", prMid, pAnimMid, pBlurMid)
@@ -551,8 +591,8 @@ func TestTextStreamRevealWave(t *testing.T) {
 	}
 
 	var e textStream
-	e.sync("上一句的翻译", 6, false, true, t0, true)
-	e.sync("上一句新译文", 6, false, false, t1, true)
+	e.sync("上一句的翻译", 6, false, true, false, t0, true)
+	e.sync("上一句新译文", 6, false, false, false, t1, true)
 	erRuns, erAnim, _, erBlur := e.runs(t1)
 	if !erAnim || !erBlur || erRuns[0].alpha >= 1 {
 		t.Fatalf("leaving earlier mode should wave in fresh translation: %+v", erRuns)
@@ -619,5 +659,59 @@ func TestOlderOpacityFullAndStreamingPixelFade(t *testing.T) {
 	atEnd := tailRed()
 	if atStart >= 80 || atEnd < 240 {
 		t.Errorf("streamed tail should fade in smoothly: start=%d end=%d", atStart, atEnd)
+	}
+}
+
+func TestReserveTgtSlotKeepsOlderLineSteady(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		style    prefs.Style
+		tgtFirst bool
+	}{
+		{"immersive", prefs.StyleImmersive, false},
+		{"box", prefs.StyleBox, false},
+		{"box-tgt-first", prefs.StyleBox, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := prefs.Default("zh-Hans")
+			p.Display, p.Style, p.TgtFirst, p.Align, p.Shown = prefs.DisplayBoth, tc.style, tc.tgtFirst, prefs.AlignCenter, 2
+			entries := []Entry{
+				{Key: LineKey(1), Src: "前のセリフ", Lang: "ja", Tgt: "上一句台词"},
+				{Key: LineKey(2), Src: "次のセリフ", Lang: "ja", Pending: true},
+			}
+			tt := ui.NewTester(func(c *ui.Context) {
+				ui.Column(c).Fill().Justify(ui.End).Gap(8).Children(func() {
+					Draw(c, entries, p, 1, 600, NoBlock)
+				})
+			}, 640, 300)
+			tt.Advance(time.Second)
+			tt.Frame()
+			r1, ok := tt.Find("上一句台词")
+			if !ok {
+				t.Fatalf("missing older line: %q", tt.Texts())
+			}
+
+			entries[1] = Entry{Key: LineKey(2), Src: "次のセリフ。", Lang: "ja", Grows: true}
+			tt.Advance(time.Second)
+			tt.Frame()
+			r2, ok := tt.Find("上一句台词")
+			if !ok {
+				t.Fatalf("missing older line while translating: %q", tt.Texts())
+			}
+
+			entries[1] = Entry{Key: LineKey(2), Src: "次のセリフ。", Lang: "ja", Tgt: "下一句台词。", Grows: true}
+			tt.Advance(time.Second)
+			tt.Frame()
+			r3, ok := tt.Find("上一句台词")
+			if !ok {
+				t.Fatalf("missing older line after tgt arrives: %q", tt.Texts())
+			}
+			if diff := r1.Y - r2.Y; diff < -0.5 || diff > 0.5 {
+				t.Errorf("older line shifted on commit without draft: pendingY=%.1f translatingY=%.1f", r1.Y, r2.Y)
+			}
+			if diff := r1.Y - r3.Y; diff < -0.5 || diff > 0.5 {
+				t.Errorf("older line shifted when tgt arrived: pendingY=%.1f tgtY=%.1f", r1.Y, r3.Y)
+			}
+		})
 	}
 }

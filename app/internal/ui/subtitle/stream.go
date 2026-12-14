@@ -10,8 +10,6 @@ import (
 const (
 	revealFade    = 175 * time.Millisecond
 	revealLead    = 8 * time.Millisecond
-	rewriteFade   = 120 * time.Millisecond
-	rewriteLead   = 20 * time.Millisecond
 	promoFade     = 110 * time.Millisecond
 	blurClearFrac = .60
 	blurMix       = .90
@@ -33,6 +31,7 @@ type streamRun struct {
 
 type textStream struct {
 	init       bool
+	streamed   bool
 	wasEarlier bool
 	runes      []rune
 	born       []time.Time
@@ -74,7 +73,10 @@ func (s *textStream) updatePreview(stableCount int, pending bool, now time.Time)
 	}
 }
 
-func (s *textStream) sync(text string, stableCount int, pending, earlier bool, now time.Time, animate bool) {
+func (s *textStream) sync(text string, stableCount int, pending, earlier, liveStart bool, now time.Time, animate bool) {
+	if liveStart {
+		s.streamed = true
+	}
 	if s.wasEarlier && !earlier {
 		s.clear()
 	}
@@ -82,8 +84,12 @@ func (s *textStream) sync(text string, stableCount int, pending, earlier bool, n
 	cur := []rune(text)
 	if !s.init || !animate {
 		s.init = true
-		s.settle(cur, stableCount, pending)
-		return
+		if animate && liveStart && len(cur) > 0 {
+			s.clear()
+		} else {
+			s.settle(cur, stableCount, pending)
+			return
+		}
 	}
 	if len(cur) == 0 {
 		s.clear()
@@ -112,17 +118,7 @@ func (s *textStream) sync(text string, stableCount int, pending, earlier bool, n
 		}
 		shiftedShown := max(0, s.shown-shift)
 		shown = min(n, 1+shiftedShown)
-		remain := max(0, min(len(s.runes), s.shown)-(shift+matched))
-		replacedEnd := min(shown, 1+matched+remain)
-		rewriteAt := now.Add(-rewriteLead)
-		for i := 1 + matched; i < replacedEnd; i++ {
-			born[i], dur[i] = rewriteAt, rewriteFade
-		}
 	} else if len(s.runes) > 0 && s.runes[0] == '…' && cur[0] != '…' {
-		rewriteAt := now.Add(-rewriteLead)
-		for i := range n {
-			born[i], dur[i] = rewriteAt, rewriteFade
-		}
 		shown = n
 	} else {
 		common := 0
@@ -133,9 +129,11 @@ func (s *textStream) sync(text string, stableCount int, pending, earlier bool, n
 			common++
 		}
 		shown = min(n, s.shown)
-		rewriteAt := now.Add(-rewriteLead)
 		for i := common; i < shown; i++ {
-			born[i], dur[i] = rewriteAt, rewriteFade
+			if i < len(s.born) {
+				born[i], dur[i] = s.born[i], s.dur[i]
+				promo[i] = nextPromo(s.preview[i], prev[i], s.promo[i], now)
+			}
 		}
 	}
 	s.runes, s.born, s.dur, s.preview, s.promo, s.shown = cur, born, dur, prev, promo, shown

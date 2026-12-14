@@ -10,9 +10,10 @@ import (
 )
 
 const (
-	fitMargin = 28
-	fitStep   = 40
-	fitLinger = 400 * time.Millisecond
+	fitMargin      = 28
+	fitStep        = 40
+	fitLinger      = 400 * time.Millisecond
+	fitShrinkDelay = 2 * time.Second
 )
 
 type fit struct {
@@ -25,6 +26,7 @@ type fit struct {
 	reach       span
 	chromeUntil time.Time
 	drawnUntil  time.Time
+	shrinkAt    time.Time
 }
 
 type placement struct {
@@ -63,7 +65,7 @@ func (o *Overlay) moveAhead(p prefs.Prefs) {
 	o.win.SetBounds(want)
 }
 
-func (o *Overlay) place(c *ui.Context, drawn bool, drawing ui.Rect) {
+func (o *Overlay) place(c *ui.Context, drawn bool, drawing ui.Rect, actualTop float32, rolling bool) {
 	if !fitsWindow || o.win == nil {
 		return
 	}
@@ -73,11 +75,12 @@ func (o *Overlay) place(c *ui.Context, drawn bool, drawing ui.Rect) {
 	}
 	want := placement{frame: o.frame}
 	if drawing.H > 0 && !hasChildWindows(o.win) {
-		want.frame = o.around(drawing)
+		want.frame = o.stabilizedFrame(c, now, o.around(drawing), actualTop, rolling)
 	}
 	if wait := o.drawnUntil.Sub(now); wait > 0 {
 		c.After(wait)
 	} else {
+		o.shrinkAt = time.Time{}
 		want = placement{frame: o.frame, hidden: true}
 	}
 	if want == o.asked && !o.strayed() {
@@ -85,6 +88,38 @@ func (o *Overlay) place(c *ui.Context, drawn bool, drawing ui.Rect) {
 	}
 	o.asked = want
 	o.win.Update(func() { o.moveFrame(want) })
+}
+
+func (o *Overlay) stabilizedFrame(c *ui.Context, now time.Time, want mygo.Rectangle, actualTop float32, rolling bool) mygo.Rectangle {
+	if !o.fitted || o.hidden || want == o.frame {
+		o.shrinkAt = time.Time{}
+		return want
+	}
+	sameAnchor := want.X == o.frame.X && want.Width == o.frame.Width && want.Y+want.Height == o.frame.Y+o.frame.Height
+	if !sameAnchor {
+		o.shrinkAt = time.Time{}
+		return want
+	}
+	if want.Height < o.frame.Height {
+		if rolling {
+			o.shrinkAt = time.Time{}
+			return o.frame
+		}
+		if o.shrinkAt.IsZero() {
+			o.shrinkAt = now.Add(fitShrinkDelay)
+		}
+		if wait := o.shrinkAt.Sub(now); wait > 0 {
+			c.After(wait)
+			return o.frame
+		}
+		o.shrinkAt = time.Time{}
+		return want
+	}
+	o.shrinkAt = time.Time{}
+	if rolling && o.frame.Y <= int(actualTop)-8 {
+		return o.frame
+	}
+	return want
 }
 
 func (o *Overlay) strayed() bool {

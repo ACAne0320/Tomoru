@@ -456,3 +456,120 @@ func TestHoverHeld(t *testing.T) {
 		}
 	}
 }
+
+func TestFourthSentenceRollsSmoothlyWithWindowFit(t *testing.T) {
+	k := coretest.New()
+	k.Prefs.Shown = 3
+	area := mygo.Rectangle{X: 0, Y: 33, Width: 1470, Height: 831}
+	o := &Overlay{core: k, nav: &coretest.Nav{}, area: area, display: mygo.Display{Bounds: area, WorkArea: area}}
+	k.Running, k.Updated = true, time.Now()
+	k.State = live.State{Phase: live.PhaseListening, Lines: []live.Line{
+		{ID: 1, Src: "First line.", Tgt: "第一句译文。", Outcome: live.Translated},
+		{ID: 2, Src: "Second line.", Tgt: "第二句译文。", Outcome: live.Translated},
+		{ID: 3, Src: "Third line.", Tgt: "第三句正在翻译", Outcome: live.Translating},
+	}}
+
+	var wantFrame mygo.Rectangle
+	var tt *ui.Tester
+	applyFit := func() int {
+		resizes := 0
+		for range 4 {
+			if wantFrame.Width > 0 && wantFrame != o.frame {
+				o.frame, o.fitted = wantFrame, true
+				tt.SetSize(wantFrame.Width, wantFrame.Height)
+				resizes++
+			}
+			tt.Frame()
+		}
+		return resizes
+	}
+	tt = ui.NewTester(func(c *ui.Context) {
+		o.View(c)
+		p := k.Preferences()
+		ww, _ := c.Size()
+		fw, _, _ := o.canvas(ww)
+		canvasLeft, width := float32(p.AreaX-p.AreaW/2)*fw, float32(p.AreaW)*fw
+		bottom := float32(o.blockBottom())
+		drawing := ui.Rect{X: canvasLeft, Y: bottom + o.reach.top, W: width, H: o.reach.bottom - o.reach.top}
+		rolling := c.Now().Before(o.rollUntil)
+		actualTop := o.textTop - 8
+		if o.textTop == 0 {
+			actualTop = drawing.Y
+		}
+		wantFrame = o.stabilizedFrame(c, c.Now(), o.around(drawing), actualTop, rolling)
+	}, 1470, 900)
+
+	applyFit()
+	tt.Advance(time.Second)
+	applyFit()
+
+	rBefore, ok := tt.Find("第三句正在翻译")
+	if !ok {
+		t.Fatalf("missing third line before roll: %q", tt.Texts())
+	}
+	beforeScreenY := float32(o.frame.Y) + rBefore.Y
+
+	k.Updated = tt.Now()
+	k.State.Pending = "Fourth line."
+	k.State.PendingLang = "en"
+	tt.Frame()
+	if n := applyFit(); n != 0 {
+		t.Fatalf("4th sentence triggered %d window resizes on entry (frame=%+v want=%+v)", n, o.frame, wantFrame)
+	}
+
+	tt.Advance(110 * time.Millisecond)
+	if n := applyFit(); n != 0 {
+		t.Fatalf("4th sentence triggered %d window resizes mid-roll (frame=%+v want=%+v)", n, o.frame, wantFrame)
+	}
+	rMid, ok := tt.Find("第三句正在翻译")
+	if !ok {
+		t.Fatalf("missing third line mid-roll: %q", tt.Texts())
+	}
+	midScreenY := float32(o.frame.Y) + rMid.Y
+
+	tt.Advance(time.Second)
+	applyFit()
+	rAfter, ok := tt.Find("第三句正在翻译")
+	if !ok {
+		t.Fatalf("missing third line after roll: %q", tt.Texts())
+	}
+	afterScreenY := float32(o.frame.Y) + rAfter.Y
+
+	if afterScreenY >= beforeScreenY-30 {
+		t.Fatalf("third line did not roll up: before=%.1f after=%.1f", beforeScreenY, afterScreenY)
+	}
+	if midScreenY <= afterScreenY+8 || midScreenY >= beforeScreenY-4 {
+		t.Errorf("third line snapped instead of rolling smoothly at 110ms: before=%.1f mid=%.1f after=%.1f", beforeScreenY, midScreenY, afterScreenY)
+	}
+}
+
+func TestStabilizedFrameShrinkCooldown(t *testing.T) {
+	area := mygo.Rectangle{X: 0, Y: 33, Width: 1470, Height: 831}
+	o := &Overlay{area: area}
+	tall := mygo.Rectangle{X: 200, Y: 400, Width: 900, Height: 400}
+	short := mygo.Rectangle{X: 200, Y: 480, Width: 900, Height: 320}
+	o.frame, o.fitted = tall, true
+
+	t0 := time.Unix(100, 0)
+	var got mygo.Rectangle
+	ui.NewTester(func(c *ui.Context) {
+		got = o.stabilizedFrame(c, t0, short, 520, true)
+	}, 100, 100)
+	if got != tall {
+		t.Fatalf("shrank while rolling: got %+v, want %+v", got, tall)
+	}
+
+	now := t0
+	tt := ui.NewTester(func(c *ui.Context) {
+		got = o.stabilizedFrame(c, now, short, 520, false)
+	}, 100, 100)
+	if got != tall {
+		t.Fatalf("shrank before cooldown elapsed: got %+v, want %+v", got, tall)
+	}
+
+	now = t0.Add(fitShrinkDelay)
+	tt.Frame()
+	if got != short {
+		t.Fatalf("did not shrink after cooldown: got %+v, want %+v", got, short)
+	}
+}
