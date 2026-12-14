@@ -64,6 +64,10 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
 14. The handlers of `TestImageSlow` (`image_test.go`) and `TestFirstWait` (`translate_test.go`) read
     the request body first: Go's HTTP server notices the client hanging up only once the body has
     been read, and without it the tests hang.
+15. `Endpoint.post` and `Endpoint.llamaPool` (`translate.go`): for local `llama-server`
+    (`Endpoint.Llama`), use a 3 s `IdleConnTimeout` below `cpp-httplib`'s 5 s keep-alive timeout
+    and retry a single `EOF` / closed-idle-connection error once so a stale pooled socket never
+    drops a subtitle line.
 
 ## Consequences
 
@@ -74,6 +78,7 @@ API gets every vendor's thinking switch; one that refuses them costs a single re
 ## Evidence
 
 - `app/internal/translate/translate_test.go`: `TestNoThinking`, `TestTokenLimit`, `TestLimited`,
-  `TestFirstWait`, `TestGap`, `TestWarm`, `TestCloud`, `TestNoTranslation`, `TestEndpoint`.
+  `TestFirstWait`, `TestGap`, `TestWarm`, `TestCloud`, `TestNoTranslation`, `TestEndpoint`,
+  `TestLlamaRetriesClosedIdleEOF`.
 - `app/internal/translate/image_test.go`: `TestImageSlow`.
 - `app/internal/core/engines_test.go`: `TestCloudSizes`.

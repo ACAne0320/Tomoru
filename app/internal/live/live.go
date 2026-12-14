@@ -157,7 +157,10 @@ type Session struct {
 	ends                map[int]endPair
 }
 
-const draftEvery = 250 * time.Millisecond
+const (
+	draftEvery       = 250 * time.Millisecond
+	serialDraftEvery = time.Second
+)
 
 type drafter struct {
 	gen       int
@@ -178,8 +181,8 @@ func (d *drafter) commit() {
 	d.running, d.cancel = false, nil
 }
 
-func (d *drafter) due(letters, step int, now time.Time) bool {
-	return !d.running && letters-d.letters >= step && now.Sub(d.at) >= draftEvery
+func (d *drafter) due(letters, step int, every time.Duration, now time.Time) bool {
+	return !d.running && letters-d.letters >= step && now.Sub(d.at) >= every
 }
 
 func (d *drafter) start(letters int, now time.Time, cancel context.CancelFunc) int {
@@ -630,13 +633,20 @@ func (s *Session) spoken(heard string) string {
 	return s.cfg.Src
 }
 
-func draftStep(code string) int {
+func draftStep(code string, serial bool) int {
+	if serial {
+		switch {
+		case lang.Chinese(code):
+			return 4
+		case code == "ja", code == "ko":
+			return 5
+		}
+		return 10
+	}
 	switch {
 	case lang.Chinese(code):
 		return 2
-	case code == "ja":
-		return 3
-	case code == "ko":
+	case code == "ja", code == "ko":
 		return 3
 	}
 	return 6
@@ -659,10 +669,18 @@ func (s *Session) maybeDraftLocked(st *State) {
 		st.Draft, s.draft.letters = "", 0
 		return
 	}
-	if tr, ok := s.cfg.Translator.(serialTranslator); ok && tr.Serial() && len(s.active) > 0 {
-		return
+	serial := false
+	if tr, ok := s.cfg.Translator.(serialTranslator); ok && tr.Serial() {
+		serial = true
+		if len(s.active) > 0 {
+			return
+		}
 	}
-	if !s.draft.due(n, draftStep(st.PendingLang), time.Now()) {
+	every := draftEvery
+	if serial {
+		every = serialDraftEvery
+	}
+	if !s.draft.due(n, draftStep(st.PendingLang, serial), every, time.Now()) {
 		return
 	}
 	text, src, dialogue := pending, st.PendingLang, st.ManyVoices

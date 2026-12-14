@@ -616,7 +616,7 @@ func volatileResult(from, to int64, agreed, cur []Piece, spk int) engine.Event {
 	t0, t1 := float64(from)/rate, float64(to)/rate
 	fullAgreed := join(agreed)
 	text := strings.TrimRightFunc(fullAgreed, ending)
-	preview := speculative(agreed, cur, fullAgreed[len(text):])
+	preview := speculative(agreed, cur)
 	if text == "" && preview == "" {
 		return engine.Event{}
 	}
@@ -632,7 +632,7 @@ func volatileResult(from, to int64, agreed, cur []Piece, spk int) engine.Event {
 	return ev
 }
 
-func speculative(agreed, cur []Piece, stripped string) string {
+func speculative(agreed, cur []Piece) string {
 	if len(cur) == 0 {
 		return ""
 	}
@@ -657,7 +657,9 @@ func speculative(agreed, cur []Piece, stripped string) string {
 	if tail == "" {
 		return ""
 	}
-	return stripped + tail
+	prefix := join(cur[:from])
+	sep := prefix[len(strings.TrimRightFunc(prefix, ending)):]
+	return sep + tail
 }
 
 func alignNormalizedPrefix(agreed, cur []Piece) (int, bool) {

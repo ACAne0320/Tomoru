@@ -704,12 +704,17 @@ func TestStreamRejectRetractsAndSpeculativeAlign(t *testing.T) {
 
 	agreed := []Piece{{Text: "I", Lang: "en"}, {Text: " like", Lang: "en"}}
 	conflict := []Piece{{Text: "I", Lang: "en"}, {Text: " really", Lang: "en"}, {Text: " like", Lang: "en"}, {Text: " cats", Lang: "en"}}
-	if got := speculative(agreed, conflict, ""); got != "" {
+	if got := speculative(agreed, conflict); got != "" {
 		t.Errorf("conflicting insertion should suppress preview instead of duplicating words, got %q", got)
 	}
 	punctAgreed := []Piece{{Text: "今天", Lang: "zh"}, {Text: "，", Lang: "zh"}, {Text: "天气", Lang: "zh"}}
 	punctCur := []Piece{{Text: "今天", Lang: "zh"}, {Text: "天气", Lang: "zh"}, {Text: "很好", Lang: "zh"}}
-	if got := speculative(punctAgreed, punctCur, ""); got != "很好" {
+	if got := speculative(punctAgreed, punctCur); got != "很好" {
 		t.Errorf("punctuation-only drift should align preview, got %q", got)
+	}
+	revisedAgreed := []Piece{{Text: "years ago.", Lang: "en"}}
+	revisedCur := []Piece{{Text: "years ago", Lang: "en"}, {Text: ", a", Lang: "en"}}
+	if got := speculative(revisedAgreed, revisedCur); got != ", a" {
+		t.Errorf("revised trailing punctuation should not duplicate period, got %q", got)
 	}
 }

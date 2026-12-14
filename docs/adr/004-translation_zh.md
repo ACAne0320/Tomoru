@@ -24,6 +24,7 @@
 12. `LimitedPause`（`translate.go`）：服务返回请求过多（429）后，草稿暂停一分钟（`ErrDraftPaused`），剩下的请求留给正式行。草稿可以没有，而腾讯云上的 Hy-MT2 Pro 每分钟只接受 60 个请求，语速快时光草稿就会超过。
 13. `imageTimeout`（`app/internal/translate/image.go`）：一张图片的请求总共 2 分钟，除非 `Endpoint.Client` 自带超时：晚一分钟才开始，长译文还要再流半分钟。
 14. `TestImageSlow`（`image_test.go`）和 `TestFirstWait`（`translate_test.go`）的处理函数先读完请求体：Go 的 HTTP 服务器只有在请求体读完后才察觉客户端断开，不读则测试会挂住。
+15. `Endpoint.post` 与 `Endpoint.llamaPool`（`translate.go`）：本地 `llama-server`（`Endpoint.Llama`）使用短于 `cpp-httplib` 5 秒 keep-alive 超时的 3 秒 `IdleConnTimeout`，并在遇到空闲连接关闭导致的 `EOF` 时自动重试一次，避免复用过期连接导致某行译文失败。
 
 ## 影响与取舍
 
@@ -31,6 +32,6 @@
 
 ## 证据
 
-- `app/internal/translate/translate_test.go`：`TestNoThinking`、`TestTokenLimit`、`TestLimited`、`TestFirstWait`、`TestGap`、`TestWarm`、`TestCloud`、`TestNoTranslation`、`TestEndpoint`。
+- `app/internal/translate/translate_test.go`：`TestNoThinking`、`TestTokenLimit`、`TestLimited`、`TestFirstWait`、`TestGap`、`TestWarm`、`TestCloud`、`TestNoTranslation`、`TestEndpoint`、`TestLlamaRetriesClosedIdleEOF`。
 - `app/internal/translate/image_test.go`：`TestImageSlow`。
 - `app/internal/core/engines_test.go`：`TestCloudSizes`。

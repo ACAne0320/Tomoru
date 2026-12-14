@@ -92,6 +92,7 @@ type Endpoint struct {
 
 	refusedOptional atomic.Bool
 	pictures        atomic.Pointer[http.Client]
+	llamaTransport  atomic.Pointer[http.Transport]
 	used            atomic.Int64
 	limited         atomic.Int64
 }
@@ -477,12 +478,35 @@ func (e *Endpoint) complete(ctx context.Context, r chatRequest, client *http.Cli
 
 func (e *Endpoint) post(ctx context.Context, body map[string]any, client *http.Client, timeout time.Duration) (*http.Response, error) {
 	b, _ := json.Marshal(body)
-	req, err := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(e.URL, "/")+"/v1/chat/completions", bytes.NewReader(b))
-	if err != nil {
-		return nil, err
+	send := func() (*http.Response, error) {
+		req, err := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(e.URL, "/")+"/v1/chat/completions", bytes.NewReader(b))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		return e.do(req, client, timeout)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	return e.do(req, client, timeout)
+	resp, err := send()
+	if err != nil && e.Llama && ctx.Err() == nil && closedIdle(err) {
+		resp, err = send()
+	}
+	return resp, err
+}
+
+func closedIdle(err error) bool {
+	return errors.Is(err, io.EOF) || strings.Contains(err.Error(), "server closed idle connection")
+}
+
+func (e *Endpoint) llamaPool() *http.Transport {
+	if tr := e.llamaTransport.Load(); tr != nil {
+		return tr
+	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.IdleConnTimeout = 3 * time.Second
+	if e.llamaTransport.CompareAndSwap(nil, tr) {
+		return tr
+	}
+	return e.llamaTransport.Load()
 }
 
 func (e *Endpoint) do(req *http.Request, client *http.Client, timeout time.Duration) (*http.Response, error) {
@@ -494,7 +518,11 @@ func (e *Endpoint) do(req *http.Request, client *http.Client, timeout time.Durat
 		client = e.Client
 	}
 	if client == nil {
-		client = &http.Client{Timeout: timeout}
+		if e.Llama {
+			client = &http.Client{Transport: e.llamaPool(), Timeout: timeout}
+		} else {
+			client = &http.Client{Timeout: timeout}
+		}
 	}
 	e.used.Store(time.Now().UnixNano())
 	return client.Do(req)
