@@ -4,6 +4,10 @@
 
 ### Improved
 
+- Live subtitles appear and translate much sooner — streaming on-device recognition as it is spoken
+  with a softer unconfirmed tail, streaming draft translations smoothly into place, and revealing
+  new text with a gentle blur-in. Earlier settled lines now stay at full opacity by default while
+  the live line beneath stays softer. ([#235](https://github.com/ACAne0320/Tomoru/pull/235))
 - Session errors in the menu bar panel, on Home and in the first-run guide now appear in a tinted
   notice card with the action button inline, and an unexpected stop in on-device speech
   recognition shows a plain message instead of raw localhost error details.
