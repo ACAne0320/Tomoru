@@ -100,7 +100,7 @@ final class Listener {
         send(.state("listening"))
 
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "clock"))
-        timer.schedule(deadline: .now() + 0.1, repeating: 0.1)
+        timer.schedule(deadline: .now() + 0.05, repeating: 0.05)
         timer.setEventHandler { [weak self] in
             guard let self, self.fedFrames > 0 else { return }
             send(.clock(self.audioClock()))

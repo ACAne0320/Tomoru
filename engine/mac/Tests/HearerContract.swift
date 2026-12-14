@@ -4,16 +4,18 @@ import Foundation
 @main
 struct HearerContract {
     static func main() {
+        let chunk = Hearer.chunk
+        let step = Double(chunk) / Hearer.rate
         for pause in [1.2, 3.0, 3600.0, 86400.0] {
             var now = 0.0
             var events: [WireEvent] = []
             let h = Hearer(app: nil, vad: nil, file: nil,
                            now: { now }, emit: { events.append($0) })
-            let buffer = AVAudioPCMBuffer(pcmFormat: h.format, frameCapacity: 1700)!
-            buffer.frameLength = 1700
-            buffer.int16ChannelData![0].update(repeating: 123, count: 1700)
+            let buffer = AVAudioPCMBuffer(pcmFormat: h.format, frameCapacity: AVAudioFrameCount(chunk + 100))!
+            buffer.frameLength = AVAudioFrameCount(chunk + 100)
+            buffer.int16ChannelData![0].update(repeating: 123, count: chunk + 100)
             h.feed(buffer)
-            precondition(h.sent == 1600 && h.pending.count == 100)
+            precondition(h.sent == Int64(chunk) && h.pending.count == 100)
             now = 0.2
             h.fillSilence()
             precondition(events.count == 1, "filled while the source was still active")
@@ -21,18 +23,19 @@ struct HearerContract {
             now = pause
             h.fillSilence()
             if pause == 1.2 {
-                precondition(h.sent == 19_200, "ordinary pauses must keep their duration")
+                let want = Int64(1.2 * Hearer.rate) / Int64(chunk) * Int64(chunk)
+                precondition(h.sent == want, "ordinary pauses must keep their duration")
             } else {
-                precondition(h.sent <= 1700 + 32_000, "replayed the whole silence gap")
+                precondition(h.sent <= Int64(chunk + 100) + 32_000, "replayed the whole silence gap")
             }
             let before = h.sent
-            now += 0.1
+            now += step
             h.fillSilence()
-            precondition(h.sent - before == 1600, "the next tick still caught up")
+            precondition(h.sent - before == Int64(chunk), "the next tick still caught up")
             for (i, event) in events.enumerated() {
-                precondition(event.type == "audio" && event.t == Double(i) / 10,
+                precondition(event.type == "audio" && event.t == ms(Double(i * chunk) / Hearer.rate),
                              "the emitted audio clock jumped")
-                precondition(Data(base64Encoded: event.pcm!)!.count == 3200)
+                precondition(Data(base64Encoded: event.pcm!)!.count == 2 * chunk)
             }
             let next = Data(base64Encoded: events[1].pcm!)!
             let retained = Data((0..<100).flatMap { _ in [UInt8(123), 0] })

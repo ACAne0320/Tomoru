@@ -9,7 +9,7 @@ import (
 
 const (
 	Rate  = 16000
-	chunk = 1600
+	chunk = 512
 )
 
 type Source interface {
@@ -41,7 +41,7 @@ func (h *Hearer) Start(src Source) error {
 	}
 	h.send(Event{Type: "state", State: "listening"})
 	go func() {
-		for range time.Tick(100 * time.Millisecond) {
+		for range time.Tick(50 * time.Millisecond) {
 			h.FillSilence()
 		}
 	}()

@@ -3,7 +3,7 @@ import Foundation
 
 final class Hearer {
     static let rate = 16000.0
-    static let chunk = 1600
+    static let chunk = 512
 
     let app: String?
     let vadModel: URL?
@@ -58,7 +58,7 @@ final class Hearer {
         emit(.state("listening"))
 
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "silence"))
-        t.schedule(deadline: .now() + 0.1, repeating: 0.1)
+        t.schedule(deadline: .now() + 0.05, repeating: 0.05)
         t.setEventHandler { [weak self] in self?.fillSilence() }
         t.resume()
         timer = t

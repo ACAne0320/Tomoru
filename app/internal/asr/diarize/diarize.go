@@ -67,7 +67,7 @@ func (c *Client) ended() error {
 	return errors.New("diarize: tomoru-asr ended")
 }
 
-const behind = 300
+const behind = 950
 
 var errBehind = errors.New("diarize: fell 30 s behind the audio")
 

@@ -68,7 +68,7 @@ const (
 	engineRate  = 16000
 	serviceRate = 24000
 	rateUnit    = 8000
-	minSpeech   = .25
+	minSpeech   = .12
 	preroll     = .4
 	gap         = .5
 	longest     = 8.0
@@ -164,7 +164,7 @@ type rtEvent struct {
 
 func StartRealtime(cfg RealtimeConfig, lang string, on func(engine.Event)) *Realtime {
 	ctx, cancel := context.WithCancel(context.Background())
-	r := &Realtime{cfg: cfg, lang: iso639(lang), on: on, in: make(chan rtInput, 600), srv: make(chan serverMsg, 256),
+	r := &Realtime{cfg: cfg, lang: iso639(lang), on: on, in: make(chan rtInput, 1900), srv: make(chan serverMsg, 256),
 		quit: make(chan struct{}), done: make(chan struct{}), ctx: ctx, cancel: cancel}
 	r.lateCommits = map[itemID]time.Time{}
 	go r.loop()

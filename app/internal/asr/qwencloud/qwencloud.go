@@ -111,8 +111,9 @@ type Session struct {
 }
 
 const (
-	pingEvery = 3 * time.Second
-	pingWait  = 5 * time.Second
+	pingEvery  = 3 * time.Second
+	pingWait   = 5 * time.Second
+	audioQueue = 1900
 )
 
 type chunk struct {
@@ -123,7 +124,7 @@ type chunk struct {
 
 func Start(cfg Config, lang string, onEvent func(engine.Event)) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Session{cfg: cfg, lang: lang, audio: make(chan chunk, 600), events: make(chan engine.Event, 256),
+	s := &Session{cfg: cfg, lang: lang, audio: make(chan chunk, audioQueue), events: make(chan engine.Event, 256),
 		ctx: ctx, cancel: cancel, done: make(chan struct{}), calling: true}
 	go func() {
 		for {
