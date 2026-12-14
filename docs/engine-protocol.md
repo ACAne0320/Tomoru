@@ -123,7 +123,7 @@ A recognition result: the hypothesis for the audio from `start` to `end`.
 {"type":"clock","t":13.42}
 ```
 
-This is the audio clock, sent every 100 ms while listening. The segmenter decides pauses by it,
+This is the audio clock, sent every 50 ms on macOS (100 ms in batch runners) while listening. The segmenter decides pauses by it,
 so it never reads the wall clock and replays deterministically.
 
 ### Times
@@ -152,7 +152,7 @@ speech are cut by it.
 ```
 
 Sent by `listen --asr none` instead of `result` and `clock`: what the engine hears, as
-16 kHz mono 16-bit little-endian PCM in base64, about every 100 ms. `t` is the time of its first
+16 kHz mono 16-bit little-endian PCM in base64, about every 32 ms (512 samples). `t` is the time of its first
 sample. The audio has no gaps: while capture delivers nothing, the engine sends silence, so that
 time goes on as the audio does.
 

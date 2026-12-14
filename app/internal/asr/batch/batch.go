@@ -349,7 +349,10 @@ func (r *Runner) step() error {
 		r.open, r.sentenceEnded = true, false
 		r.start = max(r.base, r.floor, on-int64(preroll*rate))
 		r.floor = 0
-		r.decoded = r.stepped - int64(max(0, r.caps.Volatile-firstDecode)*rate)
+		r.decoded = r.stepped
+		if !r.caps.Remote {
+			r.decoded = r.stepped - int64(max(0, r.caps.Volatile-firstDecode)*rate)
+		}
 		r.last, r.agreed, r.shownRunes = nil, nil, 0
 		r.send(engine.Event{Type: engine.EventVoice, On: true, T: sec(on)})
 	case speaking && !r.caps.Untimed && r.stepped-r.start >= int64(r.caps.Longest*rate):
@@ -365,10 +368,12 @@ func (r *Runner) step() error {
 		}
 		r.decoded = r.stepped
 		start, end := r.start, r.stepped
+		streamed := false
 		pieces, err := r.decodeStream(context.Background(), start, end, func(partial []Piece) {
 			if ev := volatileResult(start, end, r.agreed, partial, r.spk); ev.Type != "" {
 				if n := utf8.RuneCountInString(ev.Text() + ev.Preview); n > r.shownRunes {
 					r.shownRunes = n
+					streamed = true
 					r.send(ev)
 				}
 			}
@@ -384,9 +389,12 @@ func (r *Runner) step() error {
 			}
 			r.sentenceEnded = true
 		}
-		if ev := volatileResult(start, end, agreed, pieces, r.spk); ev.Type != "" {
-			r.shownRunes = utf8.RuneCountInString(ev.Text() + ev.Preview)
+		ev := volatileResult(start, end, agreed, pieces, r.spk)
+		r.shownRunes = utf8.RuneCountInString(ev.Text() + ev.Preview)
+		if ev.Type != "" {
 			r.send(ev)
+		} else if streamed {
+			r.send(engine.Event{Type: engine.EventResult, Start: Round(float64(start) / rate), End: Round(float64(end) / rate), Speaker: r.spk})
 		}
 	case !speaking && r.open:
 		r.open = false
@@ -431,11 +439,7 @@ func (r *Runner) final(ctx context.Context, end int64) error {
 }
 
 func (r *Runner) finalizeLast(end int64) {
-	pieces := r.last
-	if r.caps.TrailingFullStop {
-		pieces = unstopped(pieces)
-	}
-	r.finalize(r.start, end, pieces)
+	r.finalize(r.start, end, r.last)
 	r.cut(end)
 	r.last, r.agreed, r.shownRunes = nil, nil, 0
 }
@@ -640,15 +644,10 @@ func speculative(agreed, cur []Piece, stripped string) string {
 	}
 	from := len(agreed)
 	if common(agreed, cur) != len(agreed) {
-		want := letters(join(agreed))
-		seen := 0
-		from = len(cur)
-		for i, p := range cur {
-			seen += letters(p.Text)
-			if seen >= want {
-				from = i + 1
-				break
-			}
+		var ok bool
+		from, ok = alignNormalizedPrefix(agreed, cur)
+		if !ok {
+			return ""
 		}
 	}
 	if from >= len(cur) {
@@ -659,6 +658,39 @@ func speculative(agreed, cur []Piece, stripped string) string {
 		return ""
 	}
 	return stripped + tail
+}
+
+func alignNormalizedPrefix(agreed, cur []Piece) (int, bool) {
+	want := normRunes(join(agreed))
+	if len(want) == 0 {
+		return 0, false
+	}
+	pos := 0
+	for i, p := range cur {
+		for _, r := range p.Text {
+			if !isSpeechRune(r) {
+				continue
+			}
+			if pos >= len(want) || unicode.ToLower(r) != want[pos] {
+				return 0, false
+			}
+			pos++
+		}
+		if pos == len(want) {
+			return i + 1, true
+		}
+	}
+	return 0, false
+}
+
+func normRunes(s string) []rune {
+	var out []rune
+	for _, r := range s {
+		if isSpeechRune(r) {
+			out = append(out, unicode.ToLower(r))
+		}
+	}
+	return out
 }
 
 func firstLang(pieces []Piece) string {

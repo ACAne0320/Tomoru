@@ -30,10 +30,10 @@ don't already say so.
    translates worse.
 5. `maybeDraft` (`app/internal/live/live.go`) leaves out the last word of the pending text in
    languages that space words (`lang.Spaced`), unless a space follows it: it may be half heard
-   ("tips" as "ti"), and the model would guess the rest. Drafts stream in with a monotonic rune
-   length guard so an in-flight refresh never shrinks what is already shown, and yield while a
-   serial local translator (`Serial`) has a committed line active so drafts never block final
-   translations on a single-slot `llama-server`.
+   ("tips" as "ti"), and the model would guess the rest. Drafts stream in while suppressing shorter
+   in-flight deltas so an incoming refresh doesn't shrink the line mid-stream, restore the last
+   completed draft if a stream fails, and yield while a local `llama-server` translator (`Serial`)
+   has a committed line active so drafts don't compete for GPU time with committed lines.
 6. A committed line shows its `Line.Draft` while its translation streaming in is still shorter
    (`app/internal/ui/subtitle/subtitle.go`, `utf8.RuneCountInString(l.Tgt) < utf8.RuneCountInString(l.Draft)`),
    handing over as soon as the stream catches up in length or finishes (`Done`): the line never

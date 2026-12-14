@@ -6,12 +6,14 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
@@ -51,7 +53,9 @@ type spoken struct {
 }
 
 func New(url, code, context string) *Decoder {
-	d := &Decoder{url: url, context: context, client: &http.Client{}, done: make(chan struct{}), auto: code == lang.Auto}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.IdleConnTimeout = 3 * time.Second
+	d := &Decoder{url: url, context: context, client: &http.Client{Transport: tr}, done: make(chan struct{}), auto: code == lang.Auto}
 	if !d.auto {
 		d.follow(code)
 	}
@@ -179,12 +183,7 @@ func (d *Decoder) ask(ctx context.Context, pcm []byte, grammar string, onPartial
 		case <-ctx.Done():
 		}
 	}()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.url+"/v1/chat/completions", bytes.NewReader(body))
-	if err != nil {
-		return reply{}, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	r, err := d.client.Do(req)
+	r, err := d.post(ctx, body)
 	if err != nil {
 		return reply{}, fmt.Errorf("llama: %w", err)
 	}
@@ -227,22 +226,41 @@ func (d *Decoder) readStream(r io.Reader, cancel context.CancelFunc, pcmBytes in
 	var steps []step
 	var finishReason string
 	var label, streamLang, lastSent string
-	decided, emit := false, false
+	decided, emit, sawDone := false, false, false
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 1<<20)
 	for sc.Scan() {
+		if sawDone {
+			continue
+		}
 		data, ok := strings.CutPrefix(sc.Text(), "data: ")
-		if !ok || data == "[DONE]" {
+		if !ok {
+			continue
+		}
+		if data == "[DONE]" {
+			sawDone = true
 			continue
 		}
 		var chunk struct {
+			Error *struct {
+				Message string
+			}
 			Choices []struct {
 				Delta        struct{ Content string }
 				FinishReason string `json:"finish_reason"`
 				Logprobs     struct{ Content []step }
 			}
 		}
-		if json.Unmarshal([]byte(data), &chunk) != nil || len(chunk.Choices) == 0 {
+		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+			return reply{}, fmt.Errorf("llama: bad stream chunk: %.200s", data)
+		}
+		if chunk.Error != nil {
+			if msg := strings.TrimSpace(chunk.Error.Message); msg != "" {
+				return reply{}, fmt.Errorf("llama: %s", msg)
+			}
+			return reply{}, fmt.Errorf("llama: stream error: %.200s", data)
+		}
+		if len(chunk.Choices) == 0 {
 			continue
 		}
 		c := chunk.Choices[0]
@@ -289,6 +307,9 @@ func (d *Decoder) readStream(r io.Reader, cancel context.CancelFunc, pcmBytes in
 	}
 	if err := sc.Err(); err != nil {
 		return reply{}, fmt.Errorf("llama: %w", err)
+	}
+	if !sawDone && finishReason == "" {
+		return reply{}, errors.New("llama: incomplete stream")
 	}
 	full := content.String()
 	head, _, _ := strings.Cut(full, "<asr_text>")
@@ -343,7 +364,40 @@ func Warm(ctx context.Context, url string) error {
 	return err
 }
 
-func (d *Decoder) Stop() { d.stop.Do(func() { close(d.done) }) }
+func (d *Decoder) post(ctx context.Context, body []byte) (*http.Response, error) {
+	var r *http.Response
+	var err error
+	for attempt := range 2 {
+		req, rerr := http.NewRequestWithContext(ctx, http.MethodPost, d.url+"/v1/chat/completions", bytes.NewReader(body))
+		if rerr != nil {
+			return nil, rerr
+		}
+		req.Header.Set("Content-Type", "application/json")
+		r, err = d.client.Do(req)
+		if err == nil || attempt == 1 || ctx.Err() != nil || !retryableIdle(err) {
+			return r, err
+		}
+		d.client.CloseIdleConnections()
+	}
+	return r, err
+}
+
+func retryableIdle(err error) bool {
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "server closed idle connection") ||
+		strings.Contains(msg, "connection reset by peer") ||
+		strings.Contains(msg, "broken pipe")
+}
+
+func (d *Decoder) Stop() {
+	d.stop.Do(func() {
+		close(d.done)
+		d.client.CloseIdleConnections()
+	})
+}
 
 func (d *Decoder) Done() <-chan struct{} { return d.done }
 

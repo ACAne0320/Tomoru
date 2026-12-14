@@ -33,11 +33,14 @@ record only what [recognition](../recognition.md), [local ASR](../local-asr.md) 
 6. `Runner.early` (`batch.go`) cuts an early final halfway between the sentence's end mark and the
    next piece: a piece's time is about its middle, and cutting there lost the start of the next
    word. Volatile results also carry the unconfirmed tail in internal `Event.Preview` (`StreamDecoder`
-   streams tokens with a monotonic `shownRunes` gate, and `llama.Decoder.DecodeStream` aborts
-   wrong-language replies right after `<asr_text>`), while sentence commits still rely strictly on
-   two-decode `agreed` text. For untimed models without trailing full stops, a punctuated stretch
-   of at least `minEndedLetters` (6) shortens the silence gap to `endedGap` (0.30 s), and
-   `finalizeLast` reuses the last decode when it already covered `settledTail` (0.15 s) past voice-off.
+   streams tokens with a monotonic `shownRunes` gate, retracts preview if a decode is rejected or
+   empty, and `llama.Decoder.DecodeStream` aborts wrong-language replies right after `<asr_text>`).
+   Local decoders (`!caps.Remote`) fire their first volatile decode `firstDecode` (0.04 s) after
+   opening a stretch. Mid-speech early sentence commits (`Sentences(agreed)`) still require
+   two-decode `agreed` text; once Silero VAD reports voice-off for untimed models without trailing
+   full stops, a punctuated `r.last` of at least `minEndedLetters` (6) shortens the silence gap to
+   `endedGap` (0.30 s), and `finalizeLast` reuses `r.last` when it already covered `settledTail`
+   (0.15 s) past voice-off.
 7. `tokensPerSecond` and `tokensMore` (`app/internal/asr/llama/llama.go`): Qwen3-ASR's limit of 12
    tokens a second of audio plus 16 is measured against speech, which took 3.6 tokens a second, 7
    at the 99th percentile, over 1,400 decodes of an interview in English and Chinese. An answer

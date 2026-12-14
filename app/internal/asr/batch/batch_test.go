@@ -659,3 +659,57 @@ func TestStreamAndEndedGap(t *testing.T) {
 		prevLen = n
 	}
 }
+
+type rejectDec struct {
+	*fakeDec
+	calls int
+}
+
+func (d *rejectDec) DecodeStream(_ context.Context, _ []byte, onPartial func([]Piece)) ([]Piece, error) {
+	d.calls++
+	if d.calls == 1 {
+		onPartial(Pieces("Congratulations! Congratulations! Congratulations!"))
+		return nil, nil
+	}
+	ps := Pieces("Hello")
+	onPartial(ps)
+	return ps, nil
+}
+
+func TestStreamRejectRetractsAndSpeculativeAlign(t *testing.T) {
+	var evs []engine.Event
+	dec := &rejectDec{fakeDec: newFake()}
+	r := &Runner{dec: dec, caps: Caps{Volatile: .35, Gap: 1, Longest: 15, Untimed: true}, on: func(e engine.Event) { evs = append(evs, e) }}
+	if err := feed(r, [][2]float64{{1, 2.2}}, 3.5); err != nil {
+		t.Fatal(err)
+	}
+	var vols []engine.Event
+	for _, e := range of(evs, "result") {
+		if !e.Final {
+			vols = append(vols, e)
+		}
+	}
+	retracted, recovered := false, false
+	for _, e := range vols {
+		if e.Text() == "" && e.Preview == "" {
+			retracted = true
+		}
+		if retracted && strings.TrimSpace(e.Preview) == "Hello" {
+			recovered = true
+		}
+	}
+	if !retracted || !recovered {
+		t.Fatalf("expected retraction and subsequent shorter stream recovery: %+v", vols)
+	}
+
+	agreed := []Piece{{Text: "I", Lang: "en"}, {Text: " like", Lang: "en"}}
+	conflict := []Piece{{Text: "I", Lang: "en"}, {Text: " really", Lang: "en"}, {Text: " like", Lang: "en"}, {Text: " cats", Lang: "en"}}
+	if got := speculative(agreed, conflict, ""); got != "" {
+		t.Errorf("conflicting insertion should suppress preview instead of duplicating words, got %q", got)
+	}
+	punctAgreed := []Piece{{Text: "今天", Lang: "zh"}, {Text: "，", Lang: "zh"}, {Text: "天气", Lang: "zh"}}
+	punctCur := []Piece{{Text: "今天", Lang: "zh"}, {Text: "天气", Lang: "zh"}, {Text: "很好", Lang: "zh"}}
+	if got := speculative(punctAgreed, punctCur, ""); got != "很好" {
+		t.Errorf("punctuation-only drift should align preview, got %q", got)
+	}
+}

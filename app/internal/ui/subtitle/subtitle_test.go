@@ -518,6 +518,22 @@ func TestTextStreamRevealWave(t *testing.T) {
 		t.Fatalf("left scroll should preserve settled runes: %+v", scRuns)
 	}
 
+	var rep textStream
+	rep.sync("…ははははは", 6, true, false, t0, true)
+	rep.sync("…はははははは", 7, true, false, t1, true)
+	repRuns, repAnim, _, _ := rep.runs(t1)
+	if !repAnim || repRuns[0].text != "…ははははは" || repRuns[0].alpha != 1 {
+		t.Fatalf("appending to repeating ellipsized text must not re-fade prefix: %+v", repRuns)
+	}
+
+	var dot textStream
+	dot.sync("H", 1, false, false, t0, true)
+	dot.sync("Hi.", 3, false, false, t1, true)
+	dotRuns, _, _, _ := dot.runs(t1)
+	if len(dotRuns) != 2 || dotRuns[1].text != "i." {
+		t.Fatalf("ASCII period should attach to preceding letter: %+v", dotRuns)
+	}
+
 	var p textStream
 	p.sync("今日は元気", 3, true, false, t0, true)
 	pr0, pAnim0, _, pBlur0 := p.runs(t0)

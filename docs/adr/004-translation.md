@@ -44,7 +44,7 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
    stops.
 8. `unfinished` (`translate.go`) ends a translation the token limit cut with "…", so that it
    doesn't read as finished; its start is still worth showing.
-9. `Cloud` (`translate.go`): the Index-Translate cloud asks again after 1.2 s without first words
+9. `Cloud` (`translate.go`): the Index-Translate cloud asks again after 1.5 s without first words
    (`FirstWait`), gives up after a 2 s gap or 8 s in all, runs 3 at once and warms a connection
    idle for 30 s (`WarmIdle`). Measured 2026-10-26: first words in 0.5 s typically, 1.2 s at most
    with 4 requests at a time, or now and then (half the requests, for some hours) after 6 s if at

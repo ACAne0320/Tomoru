@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -712,4 +713,43 @@ func TestSerialYieldsDrafts(t *testing.T) {
 	}
 	close(hold)
 	waitFor(t, &mu, func() bool { return last.Draft == "今天的新游戏" })
+}
+
+type failingDraft struct {
+	mu    sync.Mutex
+	calls int
+}
+
+func (f *failingDraft) Translate(_ context.Context, r translate.Request, onDelta func(string)) (string, error) {
+	if !r.Draft {
+		return "正式:" + r.Text, nil
+	}
+	f.mu.Lock()
+	f.calls++
+	n := f.calls
+	f.mu.Unlock()
+	if n == 1 {
+		if onDelta != nil {
+			onDelta("部分草")
+		}
+		return "", errors.New("stream broke")
+	}
+	return "完整草稿", nil
+}
+
+func TestFailedDraftRestoresCompleted(t *testing.T) {
+	var mu sync.Mutex
+	var last State
+	sawPartial := false
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: &failingDraft{}, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		if st.Draft == "部分草" {
+			sawPartial = true
+		}
+		last = st
+	})
+	defer s.Stop()
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Preview: "今日は新しいゲーム"})
+	waitFor(t, &mu, func() bool { return sawPartial && last.Draft == "" })
 }

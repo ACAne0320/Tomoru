@@ -303,3 +303,66 @@ func TestDecodeStream(t *testing.T) {
 		t.Error("wrong-language stream was not aborted early")
 	}
 }
+
+func TestDecodeStreamErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"error envelope after partial", "data: {\"choices\":[{\"delta\":{\"content\":\"language Japanese<asr_text>狼\"}}]}\n\ndata: {\"error\":{\"message\":\"slot failed\"}}\n\n"},
+		{"malformed chunk", "data: {not json}\n\n"},
+		{"premature eof", "data: {\"choices\":[{\"delta\":{\"content\":\"language Japanese<asr_text>狼よ\"}}]}\n\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/event-stream")
+				fmt.Fprint(w, tc.body)
+			}))
+			defer srv.Close()
+			d := New(srv.URL, "ja", "")
+			defer d.Stop()
+			if ps, err := d.DecodeStream(context.Background(), make([]byte, 3200), func([]batch.Piece) {}); err == nil {
+				t.Fatalf("expected error, got pieces %+v", ps)
+			}
+		})
+	}
+}
+
+type flakyIdleTransport struct {
+	base  http.RoundTripper
+	calls int
+	err   error
+}
+
+func (f *flakyIdleTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	f.calls++
+	if f.calls == 1 {
+		return nil, f.err
+	}
+	return f.base.RoundTrip(r)
+}
+
+func TestRetryClosedIdleConnection(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"choices":[{"message":{"content":"language Japanese<asr_text>狼よ。"}}]}`))
+	}))
+	defer srv.Close()
+
+	d := New(srv.URL, "ja", "")
+	defer d.Stop()
+	ft := &flakyIdleTransport{base: d.client.Transport, err: errors.New("http: server closed idle connection")}
+	d.client.Transport = ft
+	ps, err := d.Decode(context.Background(), make([]byte, 3200))
+	if err != nil || len(ps) != 3 || ft.calls != 2 {
+		t.Fatalf("expected transparent retry on closed idle conn: calls=%d pieces=%+v err=%v", ft.calls, ps, err)
+	}
+
+	d2 := New(srv.URL, "ja", "")
+	defer d2.Stop()
+	ft2 := &flakyIdleTransport{base: d2.client.Transport, err: errors.New("connect: connection refused")}
+	d2.client.Transport = ft2
+	if _, err := d2.Decode(context.Background(), make([]byte, 3200)); err == nil || ft2.calls != 1 {
+		t.Fatalf("non-idle error should not retry: calls=%d err=%v", ft2.calls, err)
+	}
+}

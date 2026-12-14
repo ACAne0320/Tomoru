@@ -319,7 +319,7 @@ func nextUnit(runes []rune, i int) int {
 }
 
 func isAttachedPunct(r rune) bool {
-	return strings.ContainsRune("。．，,、！？!?:;：；”’」』】）》)]…—", r)
+	return strings.ContainsRune("。．，,、！？!?:;：；”’」』】）》)].…—", r)
 }
 
 func nextPromo(was, is bool, prev time.Time, now time.Time) time.Time {
@@ -338,10 +338,17 @@ func scrollShift(prev, cur []rune) (shift, matched int) {
 		return 0, 0
 	}
 	start := 0
+	baseK := 0
 	if prev[0] == '…' {
+		for 1+baseK < len(prev) && 1+baseK < len(cur) && prev[1+baseK] == cur[1+baseK] {
+			baseK++
+		}
+		if 1+baseK == len(prev) {
+			return 0, 0
+		}
 		start = 2
 	}
-	bestS, bestK := 0, 0
+	bestS, bestK := 0, baseK
 	for s := start; s < len(prev); s++ {
 		k := 0
 		for s+k < len(prev) && 1+k < len(cur) && prev[s+k] == cur[1+k] {
@@ -351,7 +358,7 @@ func scrollShift(prev, cur []rune) (shift, matched int) {
 			bestS, bestK = s, k
 		}
 	}
-	if bestK < 2 && !(bestK == 1 && bestS+bestK == len(prev)) {
+	if bestK == baseK || (bestK < 2 && !(bestK == 1 && bestS+bestK == len(prev))) {
 		return 0, 0
 	}
 	return bestS, bestK

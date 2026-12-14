@@ -160,16 +160,18 @@ type Session struct {
 const draftEvery = 250 * time.Millisecond
 
 type drafter struct {
-	gen     int
-	running bool
-	letters int
-	at      time.Time
-	cancel  context.CancelFunc
+	gen       int
+	running   bool
+	letters   int
+	completed string
+	at        time.Time
+	cancel    context.CancelFunc
 }
 
 func (d *drafter) commit() {
 	d.gen++
 	d.letters = 0
+	d.completed = ""
 	if d.cancel != nil {
 		d.cancel()
 	}
@@ -693,8 +695,10 @@ func (s *Session) maybeDraftLocked(st *State) {
 				return
 			}
 			if err != nil || out == "" {
+				st.Draft = s.draft.completed
 				return
 			}
+			s.draft.completed = out
 			st.Draft = out
 			s.maybeDraftLocked(st)
 		})
