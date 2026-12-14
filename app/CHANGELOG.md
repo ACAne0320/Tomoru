@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Tencent Cloud translation now uses Hy-MT3 after TokenHub replaced Hy-MT2, keeping your existing
+  Plus, Pro, or Lite choice. ([#234](https://github.com/ACAne0320/Tomoru/issues/234) by @elviscai,
+  [#236](https://github.com/ACAne0320/Tomoru/pull/236))
+
 ## 0.2.9
 
 The first-run guide shows where models are saved, so they can go on another drive before the
