@@ -15,8 +15,11 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
 1. `CloudSizes` (`app/internal/core/cloud.go`): the Index-Translate cloud offers 2B and 9B beside
    the default 35B-A3B, because, measured, they translated closer to the human subtitles and sooner
    (`bench/README.md`).
-2. `MTServices` (`cloud.go`): TokenHub's Hy-MT2 defaults to Plus 7B, as good as Pro 30B-A3B,
-   quicker and seldom refused; Pro takes 60 requests a minute. Lite 1.8B is offered too.
+2. `MTServices` (`cloud.go`): TokenHub's Hy-MT3 defaults to Plus. Measured as Hy-MT2, Plus 7B was
+   as good as Pro 30B-A3B, quicker and seldom refused; Pro takes 60 requests a minute. Lite 1.8B
+   is offered too. TokenHub upgraded the three to Hy-MT3 on 2026-11-25, with `hy-mt3-*` IDs beside
+   the `hy-mt2-*` ones, which still answer. Requests send `hy-mt3-*`, and a saved `hy-mt2-*` model
+   is read as its `hy-mt3-*` ID (`Prefs.migrate`), so the model picker still shows it (#234).
 3. `Index` and `HyMT` (`app/internal/translate/translate.go`) decode greedily (temperature 0), as
    their authors advise; general chat models (`Chat`) keep 0.2.
 4. `hymtPrompt` (`translate.go`) doesn't ask Hy-MT2 for colloquial subtitles, as Index-Translate is

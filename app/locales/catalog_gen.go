@@ -7383,17 +7383,17 @@ func (msgs Messages) TryHearingWin() string {
 	return Catalog.Format(msgs.locale, "tryHearingWin", nil)
 }
 
-// EngineHyMtCloud says "Hy-MT2 (Tencent Cloud)"
+// EngineHyMtCloud says "Hy-MT3 (Tencent Cloud)"
 // in the language the app shows.
 //
-// The name of Hy-MT2 on Tencent Cloud's TokenHub, a translation service in
+// The name of Hy-MT3 on Tencent Cloud's TokenHub, a translation service in
 // the cloud, in the settings' list of engines.
 func EngineHyMtCloud() string { return In(i18n.Locale()).EngineHyMtCloud() }
 
-// EngineHyMtCloud says "Hy-MT2 (Tencent Cloud)"
+// EngineHyMtCloud says "Hy-MT3 (Tencent Cloud)"
 // in the language of msgs.
 //
-// The name of Hy-MT2 on Tencent Cloud's TokenHub, a translation service in
+// The name of Hy-MT3 on Tencent Cloud's TokenHub, a translation service in
 // the cloud, in the settings' list of engines.
 func (msgs Messages) EngineHyMtCloud() string {
 	return Catalog.Format(msgs.locale, "engineHyMtCloud", nil)
@@ -7402,13 +7402,13 @@ func (msgs Messages) EngineHyMtCloud() string {
 // EngineHyMtCloudDescription says "Billed by tokens"
 // in the language the app shows.
 //
-// Under Hy-MT2 on Tencent Cloud, in the settings: what it costs.
+// Under Hy-MT3 on Tencent Cloud, in the settings: what it costs.
 func EngineHyMtCloudDescription() string { return In(i18n.Locale()).EngineHyMtCloudDescription() }
 
 // EngineHyMtCloudDescription says "Billed by tokens"
 // in the language of msgs.
 //
-// Under Hy-MT2 on Tencent Cloud, in the settings: what it costs.
+// Under Hy-MT3 on Tencent Cloud, in the settings: what it costs.
 func (msgs Messages) EngineHyMtCloudDescription() string {
 	return Catalog.Format(msgs.locale, "engineHyMtCloudDescription", nil)
 }
@@ -7416,14 +7416,14 @@ func (msgs Messages) EngineHyMtCloudDescription() string {
 // MtHyMtIntro says "Create an API key in the Tencent Cloud TokenHub console."
 // in the language the app shows.
 //
-// Under the API key field of Hy-MT2 on Tencent Cloud: where to get one,
+// Under the API key field of Hy-MT3 on Tencent Cloud: where to get one,
 // mtHyMtConsole linking there.
 func MtHyMtIntro() string { return In(i18n.Locale()).MtHyMtIntro() }
 
 // MtHyMtIntro says "Create an API key in the Tencent Cloud TokenHub console."
 // in the language of msgs.
 //
-// Under the API key field of Hy-MT2 on Tencent Cloud: where to get one,
+// Under the API key field of Hy-MT3 on Tencent Cloud: where to get one,
 // mtHyMtConsole linking there.
 func (msgs Messages) MtHyMtIntro() string {
 	return Catalog.Format(msgs.locale, "mtHyMtIntro", nil)
@@ -7546,7 +7546,7 @@ func (msgs Messages) LinkModelStudio() string {
 // LinkTokenHub says "TokenHub"
 // in the language the app shows.
 //
-// A small button at the top right of Hy-MT2 on Tencent Cloud's detail, in
+// A small button at the top right of Hy-MT3 on Tencent Cloud's detail, in
 // the settings: opens its model's page on TokenHub. The platform's name,
 // short.
 func LinkTokenHub() string { return In(i18n.Locale()).LinkTokenHub() }
@@ -7554,7 +7554,7 @@ func LinkTokenHub() string { return In(i18n.Locale()).LinkTokenHub() }
 // LinkTokenHub says "TokenHub"
 // in the language of msgs.
 //
-// A small button at the top right of Hy-MT2 on Tencent Cloud's detail, in
+// A small button at the top right of Hy-MT3 on Tencent Cloud's detail, in
 // the settings: opens its model's page on TokenHub. The platform's name,
 // short.
 func (msgs Messages) LinkTokenHub() string {

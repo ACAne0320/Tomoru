@@ -498,7 +498,7 @@
   "tryModelDownloading": "正在下載模型（{done} / {size}）",
   "tryModelThen": "下載完成後會自動開始翻譯。",
   "tryHearingWin": "接收電腦的聲音",
-  "engineHyMtCloud": "Hy-MT2（騰訊雲）",
+  "engineHyMtCloud": "Hy-MT3（騰訊雲）",
   "engineHyMtCloudDescription": "按 token 計費",
   "mtHyMtIntro": "API Key 在騰訊雲 TokenHub 控制台建立。",
   "errMtCloudKey": "雲端翻譯還沒有 API Key。請在 設定 › 辨識與翻譯 裡設定。",

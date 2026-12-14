@@ -605,10 +605,10 @@ func TestTranslationCloud(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a := k.API(core.HyMTCloud); k.Prefs.MT == core.HyMTCloud || !a.Key || a.Model != "hy-mt2-pro" || len(k.Prefs.ASRAPIs) != 0 {
+	if a := k.API(core.HyMTCloud); k.Prefs.MT == core.HyMTCloud || !a.Key || a.Model != "hy-mt3-pro" || len(k.Prefs.ASRAPIs) != 0 {
 		t.Errorf("after saving: in use %q, %+v", k.Prefs.MT, k.Prefs.MTAPIs)
 	}
-	if !tt.HasText("hy-mt2-pro · tokenhub.tencentmaas.com · " + locales.KeySaved()) {
+	if !tt.HasText("hy-mt3-pro · tokenhub.tencentmaas.com · " + locales.KeySaved()) {
 		t.Errorf("texts %q", tt.Texts())
 	}
 	if err := tt.Click(locales.Use()); err != nil {
@@ -1297,7 +1297,7 @@ func below(t *testing.T, tt *ui.Tester, names ...string) {
 
 func TestHyMTFamily(t *testing.T) {
 	_, _, tt := enginesPage(t, &coretest.Models{St: map[string]models.Status{}})
-	if tt.HasText("Hy-MT3") || tt.HasText("Hy-MT2 1.8B") || tt.HasText("Hy-MT2 7B") {
+	if tt.HasText("Hy-MT3 1.8B") || tt.HasText("Hy-MT3 7B") || tt.HasText("Hy-MT2 1.8B") || tt.HasText("Hy-MT2 7B") {
 		t.Errorf("a size or generation listed: %q", tt.Texts())
 	}
 	if err := tt.Click("Hy-MT"); err != nil {

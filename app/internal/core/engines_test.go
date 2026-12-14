@@ -387,11 +387,11 @@ func TestCloudTranslation(t *testing.T) {
 		}
 		return ep
 	}
-	if ep := translator(); ep.URL != "https://tokenhub.tencentmaas.com" || ep.Model != "hy-mt2-plus" || ep.APIKey != "sk-th" || ep.Format != translate.HyMT {
+	if ep := translator(); ep.URL != "https://tokenhub.tencentmaas.com" || ep.Model != "hy-mt3-plus" || ep.APIKey != "sk-th" || ep.Format != translate.HyMT {
 		t.Errorf("translator %+v", ep)
 	}
-	c.SaveAPI(prefs.Service{ID: HyMTCloud, Model: "hy-mt2-pro"}, "")
-	if ep := translator(); ep.Model != "hy-mt2-pro" || ep.APIKey != "sk-th" {
+	c.SaveAPI(prefs.Service{ID: HyMTCloud, Model: "hy-mt3-pro"}, "")
+	if ep := translator(); ep.Model != "hy-mt3-pro" || ep.APIKey != "sk-th" {
 		t.Errorf("with Pro: %+v", ep)
 	}
 	if slices.ContainsFunc(c.ImageEngines(), func(e Engine) bool { return e.ID == HyMTCloud }) {

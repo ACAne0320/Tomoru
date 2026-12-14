@@ -116,6 +116,15 @@ func TestASRCloud(t *testing.T) {
 	}
 }
 
+func TestHyMT2Cloud(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(path, []byte(`{"MT": "hy-mt-cloud", "MTAPIs": [{"ID": "hy-mt-cloud", "Model": "hy-mt2-pro", "Key": true}]}`), 0o644)
+	p, err := Load(path, "zh-Hans")
+	if a, ok := p.API("hy-mt-cloud"); err != nil || !ok || a.Model != "hy-mt3-pro" || !a.Key {
+		t.Errorf("%+v %v", p.MTAPIs, err)
+	}
+}
+
 func TestNumberedGuideStep(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	os.WriteFile(path, []byte(`{"Onboarded": false, "GuideStep": 7}`), 0o644)
