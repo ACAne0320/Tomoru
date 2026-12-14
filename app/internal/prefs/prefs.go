@@ -269,7 +269,7 @@ func (p *Prefs) ResetStyle() {
 	p.Style, p.Edge, p.EdgeColor, p.TgtFirst = StyleImmersive, EdgeOutline, "#1e2259", false
 	p.Font, p.SrcSize, p.TgtSize = FontSystem, 20, 28
 	p.SrcColor, p.TgtColor, p.HideAfterSeconds, p.KeepShown = "#ffffff", "#7fdbff", 5, false
-	p.TextOpacity, p.BoxOpacity, p.OlderOpacity = 100, 62, 54
+	p.TextOpacity, p.BoxOpacity, p.OlderOpacity = 100, 62, 100
 }
 
 func Load(path, locale string) (Prefs, error) {

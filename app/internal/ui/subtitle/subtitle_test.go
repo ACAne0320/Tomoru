@@ -419,3 +419,189 @@ func TestSpeakerChipFadesIn(t *testing.T) {
 		t.Errorf("the capsule did not fade in: %d dark pixels as the line commits, %d after", committed, shown)
 	}
 }
+
+func TestStreamingTakesOverDraft(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Shown = 2
+	st := live.State{Lines: []live.Line{
+		{ID: 1, Src: "a", Tgt: "短", Draft: "较长的草稿"},
+		{ID: 2, Src: "b", Tgt: "已经追上并超过草稿", Draft: "较长的草稿"},
+	}}
+	got := Visible(st, 0, p)
+	if len(got) != 2 {
+		t.Fatalf("%+v", got)
+	}
+	if got[0].Tgt != "较长的草稿" || got[0].TgtKind != TgtDraft || got[0].Grows {
+		t.Errorf("shorter stream should keep draft: %+v", got[0])
+	}
+	if got[1].Tgt != "已经追上并超过草稿" || got[1].TgtKind != TgtTranslation || !got[1].Grows {
+		t.Errorf("longer stream should take over: %+v", got[1])
+	}
+}
+
+func TestPendingPreviewRender(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	p.Display, p.Style, p.Edge = prefs.DisplaySrc, prefs.StyleBox, prefs.EdgeNone
+	st := live.State{Pending: "今日は", PendingPreview: "新しいゲーム", PendingLang: "ja"}
+	got := Visible(st, 0, p)
+	if len(got) != 1 || got[0].Src != "今日は" || got[0].Preview != "新しいゲーム" {
+		t.Fatalf("%+v", got)
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		Draw(c, got, p, 1, 600, NoBlock)
+	}, 640, 300)
+	if !tt.HasText("今日は新しいゲーム") {
+		t.Fatalf("texts %q", tt.Texts())
+	}
+}
+
+func TestTextStreamRevealWave(t *testing.T) {
+	var s textStream
+	t0 := time.Unix(100, 0)
+	s.sync("今天", 2, false, false, t0, true)
+	runs, anim, varied, blurred := s.runs(t0)
+	if anim || varied || blurred || len(runs) != 1 || runs[0].text != "今天" || runs[0].alpha != 1 {
+		t.Fatalf("initial text should settle at once: runs=%+v anim=%v varied=%v blurred=%v", runs, anim, varied, blurred)
+	}
+
+	t1 := t0.Add(20 * time.Millisecond)
+	s.sync("今天天气，真不错！", 9, false, false, t1, true)
+	runs, anim, varied, blurred = s.runs(t1)
+	if !anim || !varied || !blurred || runs[0].text != "今天" || runs[0].alpha != 1 || runs[0].blurAlpha != 0 {
+		t.Fatalf("prefix should stay solid while first new rune blurs in: runs=%+v anim=%v blurred=%v", runs, anim, blurred)
+	}
+	if len(runs) < 3 || runs[1].text != "天" || runs[1].alpha <= 0 || runs[1].blurAlpha <= 0 || runs[len(runs)-1].alpha != 0 {
+		t.Fatalf("first unit should emerge with blur while backlog waits: %+v", runs)
+	}
+
+	now := t1
+	for range 6 {
+		now = now.Add(16 * time.Millisecond)
+		s.sync("今天天气，真不错！", 9, false, false, now, true)
+	}
+	midRuns, midAnim, _, _ := s.runs(now)
+	if !midAnim || midRuns[0].alpha != 1 || midRuns[len(midRuns)-1].alpha <= 0 {
+		t.Fatalf("pacer should smoothly release all units within ~100ms: %+v", midRuns)
+	}
+
+	var single textStream
+	single.sync("今", 1, false, false, t0, true)
+	single.sync("今天！", 3, false, false, t1, true)
+	pRuns, _, _, pBlur := single.runs(t1)
+	if !pBlur || len(pRuns) != 2 || pRuns[1].text != "天！" || pRuns[1].blurAlpha <= 0 {
+		t.Fatalf("closing punctuation should stay attached to preceding character: %+v", pRuns)
+	}
+	sharpAt := t1.Add(time.Duration(float64(revealFade) * .60))
+	sharpRuns, sharpAnim, _, sharpBlur := single.runs(sharpAt)
+	if !sharpAnim || sharpBlur || len(sharpRuns) != 2 || sharpRuns[1].alpha <= 0 || sharpRuns[1].alpha >= 1 {
+		t.Fatalf("blur should clear before opacity finishes fading: runs=%+v anim=%v blur=%v", sharpRuns, sharpAnim, sharpBlur)
+	}
+
+	t3 := now.Add(revealFade + 20*time.Millisecond)
+	endRuns, endAnim, endVaried, endBlur := s.runs(t3)
+	if endAnim || endVaried || endBlur || len(endRuns) != 1 || endRuns[0].text != "今天天气，真不错！" || endRuns[0].alpha != 1 {
+		t.Fatalf("stream should settle cleanly: runs=%+v anim=%v varied=%v blur=%v", endRuns, endAnim, endVaried, endBlur)
+	}
+
+	t4 := t3.Add(20 * time.Millisecond)
+	s.sync("今天天气，非常好！", 9, false, false, t4, true)
+	rwRuns, rwAnim, _, rwBlur := s.runs(t4)
+	if !rwAnim || !rwBlur || rwRuns[0].text != "今天天气，" || rwRuns[0].alpha != 1 || len(rwRuns) < 2 || rwRuns[1].alpha <= 0 {
+		t.Fatalf("rewrite should keep common prefix solid and avoid blank blink: %+v", rwRuns)
+	}
+
+	t5 := t4.Add(rewriteFade + 10*time.Millisecond)
+	s.runs(t5)
+	s.sync("…天气，非常好！啊", 9, true, false, t5, true)
+	scRuns, scAnim, _, _ := s.runs(t5)
+	if !scAnim || scRuns[0].text != "…天气，非常好！" || scRuns[0].alpha != 1 {
+		t.Fatalf("left scroll should preserve settled runes: %+v", scRuns)
+	}
+
+	var p textStream
+	p.sync("今日は元気", 3, true, false, t0, true)
+	pr0, pAnim0, _, pBlur0 := p.runs(t0)
+	if pAnim0 || pBlur0 || len(pr0) != 2 || pr0[0].alpha != 1 || pr0[1].alpha != previewRatio {
+		t.Fatalf("initial preview split: runs=%+v anim=%v blur=%v", pr0, pAnim0, pBlur0)
+	}
+	p.sync("今日は元気", 5, true, false, t1, true)
+	prMid, pAnimMid, _, pBlurMid := p.runs(t1.Add(promoFade / 2))
+	if !pAnimMid || pBlurMid || len(prMid) != 2 || prMid[1].alpha <= previewRatio || prMid[1].alpha >= 1 {
+		t.Fatalf("promoted runes should brighten smoothly without blur: runs=%+v anim=%v blur=%v", prMid, pAnimMid, pBlurMid)
+	}
+	prDone, pAnimDone, _, _ := p.runs(t1.Add(promoFade + time.Millisecond))
+	if pAnimDone || len(prDone) != 1 || prDone[0].alpha != 1 {
+		t.Fatalf("promoted runes should finish at full alpha: runs=%+v anim=%v", prDone, pAnimDone)
+	}
+
+	var e textStream
+	e.sync("上一句的翻译", 6, false, true, t0, true)
+	e.sync("上一句新译文", 6, false, false, t1, true)
+	erRuns, erAnim, _, erBlur := e.runs(t1)
+	if !erAnim || !erBlur || erRuns[0].alpha >= 1 {
+		t.Fatalf("leaving earlier mode should wave in fresh translation: %+v", erRuns)
+	}
+}
+
+func TestOlderOpacityFullAndStreamingPixelFade(t *testing.T) {
+	p := prefs.Default("en")
+	p.Display, p.Style, p.Edge, p.SrcColor, p.Shown = prefs.DisplaySrc, prefs.StyleBox, prefs.EdgeNone, "#ff0000", 3
+	p.TextOpacity, p.BoxOpacity = 100, 100
+	entries := []Entry{
+		{Key: LineKey(1), Src: "AAAA"},
+		{Key: LineKey(2), Src: "BBBB"},
+		{Key: LineKey(3), Src: "CCCC"},
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		Draw(c, entries, p, 1, 600, NoBlock)
+	}, 640, 300)
+	maxRed := func(text string) uint8 {
+		r, ok := tt.Find(text)
+		if !ok {
+			t.Fatalf("missing %q in %q", text, tt.Texts())
+		}
+		img := tt.Image()
+		var peak uint8
+		for y := int(r.Y); y < int(r.Y+r.H); y++ {
+			for x := int(r.X); x < int(r.X+r.W); x++ {
+				if px := img.RGBAAt(x, y); px.R > peak {
+					peak = px.R
+				}
+			}
+		}
+		return peak
+	}
+	if a, c := maxRed("AAAA"), maxRed("CCCC"); a < 245 || c < 245 {
+		t.Errorf("default OlderOpacity=100 should keep older lines full brightness: oldest=%d newest=%d", a, c)
+	}
+
+	stream := Entry{Key: LineKey(9), Src: "HEAD", Grows: true}
+	st := ui.NewTester(func(c *ui.Context) {
+		Draw(c, []Entry{stream}, p, 1, 600, NoBlock)
+	}, 640, 200)
+	st.Frame()
+	stream.Src = "HEAD       TAIL"
+	st.Frame()
+	tailRed := func() uint8 {
+		r, ok := st.Find("HEAD       TAIL")
+		if !ok {
+			t.Fatalf("texts %q", st.Texts())
+		}
+		img := st.Image()
+		var peak uint8
+		for y := int(r.Y); y < int(r.Y+r.H); y++ {
+			for x := int(r.X + r.W*0.75); x < int(r.X+r.W); x++ {
+				if px := img.RGBAAt(x, y); px.R > peak {
+					peak = px.R
+				}
+			}
+		}
+		return peak
+	}
+	atStart := tailRed()
+	st.Advance(320 * time.Millisecond)
+	atEnd := tailRed()
+	if atStart >= 80 || atEnd < 240 {
+		t.Errorf("streamed tail should fade in smoothly: start=%d end=%d", atStart, atEnd)
+	}
+}

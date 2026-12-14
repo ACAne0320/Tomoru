@@ -30,19 +30,24 @@ don't already say so.
    translates worse.
 5. `maybeDraft` (`app/internal/live/live.go`) leaves out the last word of the pending text in
    languages that space words (`lang.Spaced`), unless a space follows it: it may be half heard
-   ("tips" as "ti"), and the model would guess the rest.
-6. A committed line shows its `Line.Draft` until its translation is `Done`
-   (`app/internal/ui/subtitle/subtitle.go`), not the translation streaming in: a stream starts
-   shorter than the draft it replaces, and the line would shrink.
+   ("tips" as "ti"), and the model would guess the rest. Drafts stream in with a monotonic rune
+   length guard so an in-flight refresh never shrinks what is already shown, and yield while a
+   serial local translator (`Serial`) has a committed line active so drafts never block final
+   translations on a single-slot `llama-server`.
+6. A committed line shows its `Line.Draft` while its translation streaming in is still shorter
+   (`app/internal/ui/subtitle/subtitle.go`, `utf8.RuneCountInString(l.Tgt) < utf8.RuneCountInString(l.Draft)`),
+   handing over as soon as the stream catches up in length or finishes (`Done`): the line never
+   shrinks, and the rest of the translation streams in without waiting for the whole sentence.
 
 ## Consequences
 
 Drafts in English and other spaced languages trail the speaker by a word. Period rules miss some
-real sentence ends, which then wait for a pause or the two-line cut. A line's translation appears
-all at once when it is done, after the draft.
+real sentence ends, which then wait for a pause or the two-line cut. A line's translation holds
+its draft only until the live stream catches up in length, then takes over smoothly.
 
 ## Evidence
 
 - `app/internal/segment/segment_test.go`: `TestClean`, `TestAlignEnd`, `TestFirstSentenceEnd`.
-- `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible` (a translation streaming in shows the
-  draft).
+- `app/internal/live/live_test.go`: `TestDraftStreamAndPreview`, `TestSerialYieldsDrafts`.
+- `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible` (a shorter stream shows the draft),
+  `TestStreamingTakesOverDraft`, `TestTextStreamRevealWave`.

@@ -177,7 +177,7 @@ func (o *Overlay) onScreen(y int) int {
 
 var (
 	fades   = ui.ElementTransition{Colors: true, Duration: 160 * time.Millisecond, Enter: &ui.Motion{}, Exit: &ui.Motion{}}
-	appears = ui.ElementTransition{Colors: true, Duration: 240 * time.Millisecond, Enter: &ui.Motion{}, Exit: &ui.Motion{}}
+	appears = ui.ElementTransition{Colors: true, Duration: 80 * time.Millisecond, Enter: &ui.Motion{}, Exit: &ui.Motion{}}
 )
 
 func (o *Overlay) View(c *ui.Context) {
