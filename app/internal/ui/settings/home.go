@@ -41,7 +41,7 @@ func (s *Settings) home(c *ui.Context) {
 			ui.Text(c, why).FontSize(kit.TextControl).TextColor(p.InkMuted).MaxLines(3)
 		}
 		if err := shared.ErrorText(k.Err); err != "" {
-			kit.NoticeCard(c, err, false, func() {
+			kit.NoticeCard(c, err, func() {
 				shared.FixButton(c, k, k.Err, func() { s.Tab = shared.PageEngines })
 			})
 		}

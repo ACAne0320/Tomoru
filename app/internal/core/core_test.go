@@ -3,12 +3,14 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
 	"slices"
 	"sync"
 	"testing"
 	"time"
 
+	"tomoru/internal/asr"
 	"tomoru/internal/asr/batch"
 	"tomoru/internal/engine"
 	"tomoru/internal/live"
@@ -184,38 +186,65 @@ func TestSessionError(t *testing.T) {
 	}
 }
 
+type stubRecognizer struct{ err error }
+
+func (stubRecognizer) Audio(engine.Event) error { return nil }
+func (stubRecognizer) Stop()                    {}
+func (stubRecognizer) Done() <-chan struct{}    { return nil }
+func (r stubRecognizer) Err() error             { return r.err }
+
 func TestLocalASRStoppedError(t *testing.T) {
+	recognizer := func(err error) asr.Recognizer {
+		rec, rerr := localStops(func(string, func(engine.Event)) (asr.Recognizer, error) {
+			return stubRecognizer{err}, nil
+		})("en", func(engine.Event) {})
+		if rerr != nil {
+			t.Fatal(rerr)
+		}
+		return rec
+	}
+	var stopped LocalASRStoppedError
+	raw := errors.New("llama: Post \"http://127.0.0.1:50554/v1/chat/completions\": http: server closed idle connection")
+	if err := recognizer(raw).Err(); !errors.As(err, &stopped) || !errors.Is(err, raw) {
+		t.Errorf("runtime local ASR error: %T %v", err, err)
+	}
+	for _, want := range []error{nil, context.Canceled, batch.ErrBehind, fmt.Errorf("decode: %w", batch.ErrBehind), &engine.Error{Code: "capture-failed"}, &exec.ExitError{}} {
+		if got := recognizer(want).Err(); got != want {
+			t.Errorf("%v: got %T %v", want, got, got)
+		}
+	}
+	failed := errors.New("sensevoice: no such file")
+	if _, err := localStops(func(string, func(engine.Event)) (asr.Recognizer, error) { return nil, failed })("en", nil); !errors.As(err, new(LocalASRError)) || !errors.Is(err, failed) {
+		t.Errorf("start failure: %T %v", err, err)
+	}
+
 	c, f, m, _, _ := engineCore(t)
 	c.deps.Translator = translate.Cloud()
 	c.deps.ASRServer = &fakeServer{}
 	m.ready["qwen3-asr-1.7b"] = true
 	c.Prefs.ASR = "qwen3-asr-1.7b"
-
-	raw := errors.New("llama: Post \"http://127.0.0.1:50554/v1/chat/completions\": http: server closed idle connection")
 	c.Start()
 	f.flush(t, 1)
-	f.sessions[0].report(live.State{Phase: live.PhaseStopped, Err: raw})
-	f.flush(t, 1)
-	var stopped LocalASRStoppedError
-	if c.Running || !errors.As(c.Err, &stopped) || !errors.Is(c.Err, raw) {
-		t.Fatalf("runtime local ASR error: running %v, err %T %v", c.Running, c.Err, c.Err)
+	rec, err := f.sessions[0].cfg.Recognize("en", func(engine.Event) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.Stop()
+	<-rec.Done()
+	if _, ok := rec.(localRecognizer); !ok {
+		t.Errorf("on-device recognizer %T is not watched", rec)
 	}
 
-	c.Start()
-	f.flush(t, 1)
-	f.sessions[1].report(live.State{Phase: live.PhaseStopped, Err: batch.ErrBehind})
-	f.flush(t, 1)
-	if !errors.Is(c.Err, batch.ErrBehind) || errors.As(c.Err, &stopped) {
-		t.Errorf("behind error: %T %v", c.Err, c.Err)
-	}
-
-	c.Start()
-	f.flush(t, 1)
-	f.sessions[2].report(live.State{Phase: live.PhaseStopped, Err: &engine.Error{Code: "capture-failed"}})
-	f.flush(t, 1)
-	var eng *engine.Error
-	if !errors.As(c.Err, &eng) || eng.Code != "capture-failed" || errors.As(c.Err, &stopped) {
-		t.Errorf("engine error: %T %v", c.Err, c.Err)
+	for i, err := range []error{LocalASRStoppedError{raw}, raw, context.Canceled, &engine.Error{Code: "capture-failed"}} {
+		if i > 0 {
+			c.Start()
+			f.flush(t, 1)
+		}
+		f.sessions[i].report(live.State{Phase: live.PhaseStopped, Err: err})
+		f.flush(t, 1)
+		if c.Running || c.Err != err {
+			t.Errorf("session error %v: running %v, err %T %v", err, c.Running, c.Err, c.Err)
+		}
 	}
 }
 

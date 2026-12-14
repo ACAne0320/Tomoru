@@ -8,8 +8,6 @@ import (
 	"slices"
 	"time"
 
-	"tomoru/internal/asr/batch"
-	"tomoru/internal/engine"
 	"tomoru/internal/live"
 	"tomoru/internal/translate"
 )
@@ -40,16 +38,14 @@ type SessionController struct {
 	prepare      context.CancelFunc
 	reports      *sessionReports
 	run          int
-	localASR     bool
 }
 
 type sessionRequest struct {
-	Config   live.Config
-	Prepare  func(context.Context, *live.Config) error
-	Ready    func(context.Context) (translate.Translator, error)
-	Local    bool
-	LocalASR bool
-	Err      error
+	Config  live.Config
+	Prepare func(context.Context, *live.Config) error
+	Ready   func(context.Context) (translate.Translator, error)
+	Local   bool
+	Err     error
 }
 
 func (s *SessionController) start(r sessionRequest) {
@@ -59,7 +55,7 @@ func (s *SessionController) start(r sessionRequest) {
 	s.stop()
 	s.run++
 	run := s.run
-	s.Err, s.Started, s.QuietFor, s.localASR = r.Err, true, 0, r.LocalASR
+	s.Err, s.Started, s.QuietFor = r.Err, true, 0
 	s.State, s.Since = live.State{Phase: live.PhaseStarting}, 0
 	defer s.changed()
 	if r.Err != nil {
@@ -133,7 +129,7 @@ func (s *SessionController) stop() bool {
 		s.session.Close()
 	}
 	s.onStopped()
-	s.session, s.prepare, s.reports, s.Running, s.localASR = nil, nil, nil, false, false
+	s.session, s.prepare, s.reports, s.Running = nil, nil, nil, false
 	s.State, s.NoteAt = live.State{}, time.Now()
 	return true
 }
@@ -152,19 +148,13 @@ func (s *SessionController) apply(st live.State) {
 			s.prepare()
 		}
 		s.onStopped()
-		localASR := s.localASR
-		s.session, s.prepare, s.reports, s.Running, s.localASR = nil, nil, nil, false, false
+		s.session, s.prepare, s.reports, s.Running = nil, nil, nil, false
 		if st.Err != nil {
 			log.Println("session:", st.Err)
 		}
 		s.Err = st.Err
-		var eng *engine.Error
-		var exit *exec.ExitError
-		switch {
-		case s.Err == nil || errors.As(s.Err, &exit):
+		if exit := (*exec.ExitError)(nil); s.Err == nil || errors.As(s.Err, &exit) {
 			s.Err = errExited
-		case localASR && !errors.Is(s.Err, batch.ErrBehind) && !errors.As(s.Err, &eng):
-			s.Err = LocalASRStoppedError{s.Err}
 		}
 	case st.Phase == live.PhaseListening && prev.Phase != live.PhaseListening:
 		s.NoteAt, s.heard = time.Now(), time.Now()

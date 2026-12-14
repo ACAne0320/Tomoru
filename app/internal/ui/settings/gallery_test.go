@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"errors"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -152,6 +153,9 @@ func TestGallery(t *testing.T) {
 			s.Tab, s.sceneEdit.scene = "scenes", k.AddScene("")
 		}},
 		{"home-error", 1000, func() { s.Tab, k.Err = "home", core.ErrMTCloudKey }},
+		{"home-error-asr", 1000, func() {
+			s.Tab, k.Err = "home", core.LocalASRStoppedError{Err: errors.New("http: server closed idle connection")}
+		}},
 		{"home-running", 1000, func() {
 			s.Tab, k.Err, k.Running = "home", nil, true
 			k.State = live.State{Phase: live.PhaseListening, Stats: live.Stats{Lines: 412}}

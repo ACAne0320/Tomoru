@@ -23,11 +23,18 @@ func TestNumbers(t *testing.T) {
 }
 
 func TestNoticeCard(t *testing.T) {
+	for _, card := range []func(*ui.Context, string, func()) ui.Element{NoticeCard, CompactNoticeCard} {
+		noticeInline(t, card)
+	}
+}
+
+func noticeInline(t *testing.T, card func(*ui.Context, string, func()) ui.Element) {
+	t.Helper()
 	clicks := 0
 	view := func(c *ui.Context) {
 		Paper(c)
 		ui.Column(c).Fill().Background(Colors(c).Paper).Padding(Space(4)).Children(func() {
-			NoticeCard(c, "On-device recognition stopped.", true, func() {
+			card(c, "On-device recognition stopped.", func() {
 				if Button(c, Plain, Small, assets.Reset, "Try again").Clicked() {
 					clicks++
 				}

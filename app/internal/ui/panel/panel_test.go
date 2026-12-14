@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
 	"tomoru/internal/core"
@@ -96,21 +97,30 @@ func TestPanelError(t *testing.T) {
 }
 
 func TestPanelErrorInlineAction(t *testing.T) {
-	nav := &coretest.Nav{}
-	k := coretest.New()
-	k.Err = core.LocalASRStoppedError{Err: errors.New("http: server closed idle connection")}
-	tt := ui.NewTester(New(k, nav).View, Width, fittedHeight(k, nav))
-	tt.Frame()
-	msg, ok := tt.Find(locales.ErrAsrLocalStopped())
-	if !ok {
-		t.Fatalf("no error text: %q", tt.Texts())
-	}
-	btn, ok := tt.Find(locales.Retry())
-	if !ok {
-		t.Fatalf("no retry button: %q", tt.Texts())
-	}
-	if btn.Y >= msg.Y+msg.H || msg.Y >= btn.Y+btn.H {
-		t.Errorf("retry button %+v stacked outside text row %+v", btn, msg)
+	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
+	for _, locale := range []string{"en", "zh-Hans"} {
+		i18n.SetLocaleFunc(func() string { return locale })
+		nav := &coretest.Nav{}
+		k := coretest.New()
+		k.Err = core.LocalASRStoppedError{Err: errors.New("http: server closed idle connection")}
+		tt := ui.NewTester(New(k, nav).View, Width, fittedHeight(k, nav))
+		tt.Frame()
+		msg, ok := tt.Find(locales.ErrAsrLocalStopped())
+		if !ok {
+			t.Fatalf("%s: no error text: %q", locale, tt.Texts())
+		}
+		btn, ok := tt.Find(locales.Retry())
+		if !ok {
+			t.Fatalf("%s: no retry button: %q", locale, tt.Texts())
+		}
+		if btn.Y >= msg.Y+msg.H || msg.Y >= btn.Y+btn.H {
+			t.Errorf("%s: retry button %+v stacked outside text row %+v", locale, btn, msg)
+		}
+		name := "panel-error-asr"
+		if locale != "en" {
+			name += "-" + locale
+		}
+		gallery(t, tt, name)
 	}
 }
 

@@ -20,15 +20,21 @@ func EmptyCard(c *ui.Context) ui.Element {
 	return ui.Column(c).Padding(Space(4), cardPadX).Gap(Space(3)).Radius(RadiusCard).Border(cardBorder, p.EmptyLine).BorderStyle(ui.BorderDashed)
 }
 
-func NoticeCard(c *ui.Context, text string, compact bool, action func()) ui.Element {
+func NoticeCard(c *ui.Context, text string, action func()) ui.Element {
+	return notice(c, text, cardPadX, RadiusCard, TextControl, action)
+}
+
+func CompactNoticeCard(c *ui.Context, text string, action func()) ui.Element {
+	return notice(c, text, Space(3), RadiusField, TextCaption, action)
+}
+
+var noticeTextMin = Space(34)
+
+func notice(c *ui.Context, text string, padX, radius, size float32, action func()) ui.Element {
 	p := Colors(c)
-	padX, size := Space(4), float32(TextControl)
-	if compact {
-		padX, size = Space(3), TextCaption
-	}
-	return ui.Row(c).Radius(RadiusField).Background(p.DangerTint).Border(cardBorder, p.DangerLine).
+	return ui.Row(c).Radius(radius).Background(p.DangerTint).Border(cardBorder, p.DangerLine).
 		Padding(Space(3), padX).GapX(Space(3)).GapY(Space(2)).AlignItems(ui.Center).Wrap().Children(func() {
-		ui.Text(c, text).FontSize(size).TextColor(p.Danger).Grow(1).MinWidth(Space(34)).MaxLines(3)
+		ui.Text(c, text).FontSize(size).TextColor(p.Danger).Grow(1).Basis(noticeTextMin).MinWidth(noticeTextMin).MaxLines(3)
 		if action != nil {
 			ui.Row(c).Shrink(0).Children(action)
 		}

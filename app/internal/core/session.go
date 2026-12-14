@@ -2,13 +2,16 @@ package core
 
 import (
 	"context"
+	"errors"
 	"log"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
 
 	"tomoru/internal/asr"
 	"tomoru/internal/asr/batch"
+	"tomoru/internal/engine"
 	"tomoru/internal/lang"
 	"tomoru/internal/live"
 	"tomoru/internal/models"
@@ -87,7 +90,7 @@ func (c *Core) Start() {
 		})
 	}
 	spec, _ := asr.ByID(p.ASR)
-	request := sessionRequest{Config: cfg, Ready: ready, Local: local, LocalASR: spec.Model != nil, Err: err}
+	request := sessionRequest{Config: cfg, Ready: ready, Local: local, Err: err}
 	served := spec.Model != nil && spec.Model.Served()
 	if !served && c.deps.ASRServer != nil {
 		c.deps.ASRServer.Stop()
@@ -117,10 +120,11 @@ func (c *Core) Start() {
 		env := asr.Env{Server: c.deps.ASRServer, ModelPath: c.deps.Models.Path(p.ASR), Scene: c.hints(), Turns: turns}
 		request.Prepare = func(ctx context.Context, cfg *live.Config) error {
 			env.Context = ctx
-			var err error
-			if cfg.Recognize, err = spec.New(env); err != nil {
+			f, err := spec.New(env)
+			if err != nil {
 				return LocalASRError{err}
 			}
+			cfg.Recognize = localStops(f)
 			return nil
 		}
 	}
@@ -152,8 +156,44 @@ func (c *Core) localRecognizer(id string, turns func() batch.Turns) (asr.Factory
 			return nil, err
 		}
 		env.ASR, env.ModelDir = bin, filepath.Dir(c.deps.Models.Path(id))
+		f, err := s.New(env)
+		return localStops(f), err
 	}
 	return s.New(env)
+}
+
+func localStops(f asr.Factory) asr.Factory {
+	if f == nil {
+		return nil
+	}
+	return func(lang string, on func(engine.Event)) (asr.Recognizer, error) {
+		r, err := f(lang, on)
+		switch {
+		case err == nil:
+			return localRecognizer{r}, nil
+		case errors.Is(err, context.Canceled):
+			return nil, err
+		}
+		return nil, LocalASRError{err}
+	}
+}
+
+type localRecognizer struct{ asr.Recognizer }
+
+func (r localRecognizer) Err() error {
+	err := r.Recognizer.Err()
+	var eng *engine.Error
+	var exit *exec.ExitError
+	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, batch.ErrBehind) || errors.As(err, &eng) || errors.As(err, &exit) {
+		return err
+	}
+	return LocalASRStoppedError{err}
+}
+
+func (r localRecognizer) Voice(ev engine.Event) {
+	if v, ok := r.Recognizer.(asr.VoiceHearer); ok {
+		v.Voice(ev)
+	}
 }
 
 func (c *Core) MoveModels(dir string) {
