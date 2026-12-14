@@ -179,6 +179,11 @@ func (p *Prefs) migrate(old legacy) {
 			p.ASRAPIs = append(p.ASRAPIs, Service{ID: "qwen-cloud", URL: a.Host, Model: a.Model, Key: a.Key})
 		}
 	}
+	if a, ok := p.API("hy-mt-cloud"); ok {
+		if size, ok := strings.CutPrefix(a.Model, "hy-mt2-"); ok {
+			a.Model = "hy-mt3-" + size
+		}
+	}
 	for i := range p.Endpoints {
 		e := &p.Endpoints[i]
 		if e.Format != "" {

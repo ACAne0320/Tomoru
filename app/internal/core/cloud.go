@@ -40,7 +40,7 @@ type MTService struct {
 }
 
 var MTServices = []MTService{
-	{ID: HyMTCloud, URL: "https://tokenhub.tencentmaas.com", Models: []string{"hy-mt2-plus", "hy-mt2-pro", "hy-mt2-lite"}, Format: translate.HyMT},
+	{ID: HyMTCloud, URL: "https://tokenhub.tencentmaas.com", Models: []string{"hy-mt3-plus", "hy-mt3-pro", "hy-mt3-lite"}, Format: translate.HyMT},
 }
 
 func MTServiceByID(id string) (MTService, bool) {

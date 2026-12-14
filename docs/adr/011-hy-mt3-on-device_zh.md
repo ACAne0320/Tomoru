@@ -14,7 +14,7 @@
 2. `Model.Legacy`：Hy-MT2 1.8B 和 7B 原样留在 `models.All` 里，文件、大小和校验值都不变，但不再下载（`Manager.Download`），只在文件已在本机时列出（`EngineService.catalog`，`app/internal/core/catalog.go`）。下载过 Hy-MT2 的用户保留它，照常可选可用，直到自己删除（确认框写明删除后不能再下载）；删除后它就从列表里消失。没下载过的用户只看到 Hy-MT3。不替用户删除或改动任何东西：设置里选的 Hy-MT2 仍是本地模型，文件在就在本机运行，文件不在就提示模型未下载。如果改成删掉 Hy-MT2 的 ID，这个 ID 会对不上任何引擎，字幕会在用户不知道的情况下发到 Index-Translate 云端。
 3. 一个家族 Hy-MT，和 Index-Translate 一样：四项的 `Family` 都是 `Hy-MT`，ID 不变；每个尺寸的 `Label` 带上代号（`Hy-MT3 1.8B` … `Hy-MT2 7B`），这样设置页的尺寸、列表的状态行、首次引导和删除确认不用各自加代码就能分清两代。`Model.Name` 在规格名以家族名开头时只用规格名，所以不会出现「Hy-MT Hy-MT3 7B」。分成两个家族会把 Hy-MT2 显示成另一个模型，而不是同一个模型的旧版。为家族挑尺寸（`Core.Pick`，列表的单选钮）和推荐尺寸（`Core.Suggested`，首次引导）都先跳过 `Legacy` 的：Hy-MT3 在 Hy-MT2 之前，但正在用的仍保留，只下载了 Hy-MT2 且这台电脑跑得动时，单选钮就用它。列表状态行按磁盘上有什么来说已下载，不按这台机器能不能跑。Legacy 的尺寸不标「更快」「更准」（`shared.SizeNote`）：这两个词是给能下载的尺寸做选择用的。
 4. 不提供 30B-A3B：它的 Q4_K_M 有 19.5 GB，超过了最大的本地模型需要的 16 GB。
-5. 腾讯云仍是 Hy-MT2（Plus、Pro、Lite）：我们没找到 TokenHub 是否提供 Hy-MT3、叫什么的公开资料。
+5. 腾讯云仍是 Hy-MT2（Plus、Pro、Lite）：我们没找到 TokenHub 是否提供 Hy-MT3、叫什么的公开资料。TokenHub 之后把这三个升级为 Hy-MT3（2026-11-25，#234），见 ADR 004。
 6. 保留 `hymtPrompt`（`app/internal/translate/translate.go`）：它就是 Hy-MT3 官方的中文个性化格式，任务的最后一条是官方的句子。解码仍是贪心（temperature 0），不用作者建议的采样（0.7、top-p 0.6、top-k 20）。格式改名为 Hy-MT，因为两代都用它。
 
 ## 后果

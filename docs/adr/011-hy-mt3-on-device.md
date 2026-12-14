@@ -40,7 +40,8 @@ Hy-MT2 on Tencent Cloud's TokenHub. The 1.8B and 7B files have Hy-MT2's architec
    between the sizes to download.
 4. 30B-A3B is not offered: its Q4_K_M is 19.5 GB, past the 16 GB the largest local model needs.
 5. Tencent Cloud stays Hy-MT2 (Plus, Pro, Lite): no source we found says whether TokenHub serves
-   Hy-MT3, or under what name.
+   Hy-MT3, or under what name. TokenHub has since upgraded the three to Hy-MT3 (2026-11-25, #234);
+   see ADR 004.
 6. `hymtPrompt` (`app/internal/translate/translate.go`) is kept: it is Hy-MT3's own Chinese
    personalization form, the task's last item its sentence. Decoding stays greedy (temperature 0)
    rather than the authors' sampling (0.7, top-p 0.6, top-k 20). The format is named Hy-MT, as it
