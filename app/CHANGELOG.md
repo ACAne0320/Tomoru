@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Improved
+
+- Session errors in the menu bar panel and on Home now appear in a tinted notice card with the
+  action button inline, and an unexpected stop in on-device speech recognition shows a plain
+  message instead of raw localhost error details.
+  ([#237](https://github.com/ACAne0320/Tomoru/issues/237),
+  [#238](https://github.com/ACAne0320/Tomoru/pull/238))
+
 ### Fixed
 
 - Tencent Cloud translation now uses Hy-MT3 after TokenHub replaced Hy-MT2, keeping your existing

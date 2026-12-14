@@ -41,8 +41,7 @@ func (s *Settings) home(c *ui.Context) {
 			ui.Text(c, why).FontSize(kit.TextControl).TextColor(p.InkMuted).MaxLines(3)
 		}
 		if err := shared.ErrorText(k.Err); err != "" {
-			ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, err).FontSize(kit.TextControl).TextColor(p.Danger).MaxLines(3).Grow(1)
+			kit.NoticeCard(c, err, false, func() {
 				shared.FixButton(c, k, k.Err, func() { s.Tab = shared.PageEngines })
 			})
 		}

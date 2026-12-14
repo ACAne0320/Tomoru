@@ -31,9 +31,12 @@ general rules; this records only what they leave out.
    their memory back (8.6 GB for Qwen3-ASR 1.7B and Index-Translate 9B), except the one a picture's
    translation is using; starting again loads them in 1 to 3 s from the system's file cache.
    Restarting, as when the languages change, keeps them.
-6. `SessionController.apply` (`app/internal/core/session_controller.go`) reports an engine that
-   ended without an error, or with an `*exec.ExitError` (a crash, killed by the system), as "the
-   engine exited" (`IsExited`): its exit status means nothing to the user.
+6. `SessionController.apply` (`app/internal/core/session_controller.go`) logs runtime errors and
+   reports an engine that ended without an error, or with an `*exec.ExitError` (a crash, killed by
+   the system), as "the engine exited" (`IsExited`): its exit status means nothing to the user.
+   Unexpected runtime errors from an on-device speech recognizer (excluding `batch.ErrBehind` and
+   `*engine.Error`) are wrapped in `LocalASRStoppedError` so the UI shows plain copy rather than
+   raw HTTP or IPC errors while keeping the raw error in the log.
 7. `SessionController.apply` redraws only when something shown changed (`sameShown`): the engine's
    clock reports several times a second with nothing new to show.
 8. `HistoryService.drain` (`app/internal/core/history_service.go`) writes the runs waiting for a
@@ -70,7 +73,8 @@ app carries the setup but not what the user watched.
   `TestStopFreesModels`.
 - `app/internal/prefs/prefs_test.go`: `TestLoad` (a deleted API stays chosen).
 - `app/internal/core/lifetime_test.go`: `TestCloudCredentialPreparationDoesNotBlockApplicationThread`.
-- `app/internal/core/core_test.go`: `TestClockRedrawsNothing`, `TestStopsWhenQuiet`, `TestPauseAfter`.
+- `app/internal/core/core_test.go`: `TestClockRedrawsNothing`, `TestStopsWhenQuiet`, `TestPauseAfter`,
+  `TestLocalASRStoppedError`.
 - `app/internal/core/history_retry_test.go`: `TestHistoryRetriesFailedWritesAcrossSessionRestart`.
 - `app/internal/core/image_test.go`: `TestSelectImageAgain`.
 - `app/internal/core/feedback_test.go`: `TestFeedbackSaysTheSetupWithoutSecrets`,

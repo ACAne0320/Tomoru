@@ -38,9 +38,9 @@ type Palette struct {
 
 	Strong, StrongInk ui.Color
 
-	Ok, OkText, OkTint   ui.Color
-	CloudText, CloudTint ui.Color
-	Danger, CloseHover   ui.Color
+	Ok, OkText, OkTint                         ui.Color
+	CloudText, CloudTint                       ui.Color
+	Danger, DangerTint, DangerLine, CloseHover ui.Color
 
 	Scrim                               ui.Color
 	CardShadow, SegShadow, RaisedShadow Shadow
@@ -84,7 +84,7 @@ var Light = Palette{
 
 	Ok: ui.Hex("#3fa463"), OkText: ui.Hex("#2f6b45"), OkTint: ui.Hex("#e7f3ea"),
 	CloudText: ui.Hex("#3b3592"), CloudTint: ui.Hex("#e8e6fb"),
-	Danger: ui.Hex("#a4472f"), CloseHover: ui.Hex("#c42b1c"),
+	Danger: ui.Hex("#a4472f"), DangerTint: ui.Hex("#faece7"), DangerLine: ui.Hex("#e8cbc1"), CloseHover: ui.Hex("#c42b1c"),
 
 	Scrim:        ui.RGBA(27, 25, 73, .42),
 	CardShadow:   Shadow{0, 10, 24, -14, ui.RGBA(58, 42, 16, .22)},
@@ -123,7 +123,7 @@ var Dark = Palette{
 
 	Ok: ui.Hex("#4cbf75"), OkText: ui.Hex("#8be0a8"), OkTint: ui.Hex("#21412f"),
 	CloudText: ui.Hex("#c9c4ff"), CloudTint: ui.Hex("#37327a"),
-	Danger: ui.Hex("#ff8a6b"), CloseHover: ui.Hex("#c42b1c"),
+	Danger: ui.Hex("#ff8a6b"), DangerTint: ui.Hex("#3d2541"), DangerLine: ui.Hex("#663b52"), CloseHover: ui.Hex("#c42b1c"),
 
 	Scrim:        ui.RGBA(7, 5, 26, .6),
 	CardShadow:   Shadow{0, 14, 28, -16, ui.RGBA(0, 0, 0, .7)},
@@ -246,7 +246,7 @@ func mixPalette(a, b *Palette, surface, ink float32) Palette {
 
 		Ok: ms(a.Ok, b.Ok), OkText: mi(a.OkText, b.OkText), OkTint: ms(a.OkTint, b.OkTint),
 		CloudText: mi(a.CloudText, b.CloudText), CloudTint: ms(a.CloudTint, b.CloudTint),
-		Danger: mi(a.Danger, b.Danger), CloseHover: ms(a.CloseHover, b.CloseHover),
+		Danger: mi(a.Danger, b.Danger), DangerTint: ms(a.DangerTint, b.DangerTint), DangerLine: ms(a.DangerLine, b.DangerLine), CloseHover: ms(a.CloseHover, b.CloseHover),
 
 		Scrim:        ms(a.Scrim, b.Scrim),
 		CardShadow:   mixShadow(a.CardShadow, b.CardShadow, surface),

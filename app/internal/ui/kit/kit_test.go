@@ -3,6 +3,10 @@ package kit
 import (
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"tomoru/internal/ui/assets"
 )
 
 func TestNumbers(t *testing.T) {
@@ -15,5 +19,34 @@ func TestNumbers(t *testing.T) {
 		if got := SecondsValue(d); got != want {
 			t.Errorf("SecondsValue(%v) = %q, want %q", d, got, want)
 		}
+	}
+}
+
+func TestNoticeCard(t *testing.T) {
+	clicks := 0
+	view := func(c *ui.Context) {
+		Paper(c)
+		ui.Column(c).Fill().Background(Colors(c).Paper).Padding(Space(4)).Children(func() {
+			NoticeCard(c, "On-device recognition stopped.", true, func() {
+				if Button(c, Plain, Small, assets.Reset, "Try again").Clicked() {
+					clicks++
+				}
+			})
+		})
+	}
+	tt := ui.NewTester(view, 340, 120)
+	msg, ok := tt.Find("On-device recognition stopped.")
+	if !ok {
+		t.Fatalf("no notice text: %q", tt.Texts())
+	}
+	btn, ok := tt.Find("Try again")
+	if !ok {
+		t.Fatalf("no action button: %q", tt.Texts())
+	}
+	if btn.Y >= msg.Y+msg.H || msg.Y >= btn.Y+btn.H {
+		t.Errorf("action %+v did not stay inline with text %+v", btn, msg)
+	}
+	if err := tt.Click("Try again"); err != nil || clicks != 1 {
+		t.Errorf("click action: %v, clicks %d", err, clicks)
 	}
 }

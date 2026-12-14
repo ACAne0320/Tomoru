@@ -36,6 +36,13 @@ type LocalASRError struct{ Err error }
 func (e LocalASRError) Error() string { return "on-device recognition model: " + e.Err.Error() }
 func (e LocalASRError) Unwrap() error { return e.Err }
 
+type LocalASRStoppedError struct{ Err error }
+
+func (e LocalASRStoppedError) Error() string {
+	return "on-device recognition stopped: " + e.Err.Error()
+}
+func (e LocalASRStoppedError) Unwrap() error { return e.Err }
+
 func (c *Core) SetEngine(id string) {
 	c.EngineService.cancelPending(MT)
 	if id == c.Prefs.MT {
