@@ -18,7 +18,7 @@
 6. `Endpoint.request` 同时用各厂商的写法要求其他聊天模型不思考：`thinking: {type: disabled}`（DeepSeek、GLM、豆包）、`reasoning_effort: none`（DeepSeek、OpenAI、Gemini）、`chat_template_kwargs.enable_thinking`（vLLM、SGLang）和 `enable_thinking`（Qwen 云端）。一行译文若要等思考，只会更慢，不会更好。
 7. `Endpoint.body`（`translate.go`）把 `max_tokens` 设为 128 加上该行的字符（rune）数：足够容纳长句的译文，又随行长受限，让自我重复的模型尽早停下。
 8. `unfinished`（`translate.go`）在被 token 上限截断的译文末尾加 "…"，让它不像已经译完；它的开头仍值得显示。
-9. `Cloud`（`translate.go`）：Index-Translate 云端在 2 秒没有首字时再问一次（`FirstWait`），间隔 2 秒无新字或总计 8 秒即放弃，同时最多 3 个请求，并预热空闲 30 秒的连接（`WarmIdle`）。2026-10-26 实测：首字通常 0.5 秒到，4 个并发时最多 1.2 秒；偶尔（一半请求，持续数小时）6 秒后才到或根本不到，有一次 30 秒后才到；整行在 1.5 秒内完成；它会关闭空闲 40 到 60 秒的连接，新建连接要多花 0.4 到 0.5 秒。
+9. `Cloud`（`translate.go`）：Index-Translate 云端在 1.2 秒没有首字时再问一次（`FirstWait`），间隔 2 秒无新字或总计 8 秒即放弃，同时最多 3 个请求，并预热空闲 30 秒的连接（`WarmIdle`）。2026-10-26 实测：首字通常 0.5 秒到，4 个并发时最多 1.2 秒；偶尔（一半请求，持续数小时）6 秒后才到或根本不到，有一次 30 秒后才到；整行在 1.5 秒内完成；它会关闭空闲 40 到 60 秒的连接，新建连接要多花 0.4 到 0.5 秒。
 10. `Endpoint.do`（`translate.go`）每个请求都发送 `User-Agent: Index-Translate-Client/1.0`：公共端点的防火墙要求如此。
 11. `ErrEmpty`（`translate.go`）：没有文本的回复是错误，而不是空译文。Index-Translate 云端故障时曾这样回复（2026-10-20），空行看起来像是译完了。
 12. `LimitedPause`（`translate.go`）：服务返回请求过多（429）后，草稿暂停一分钟（`ErrDraftPaused`），剩下的请求留给正式行。草稿可以没有，而腾讯云上的 Hy-MT2 Pro 每分钟只接受 60 个请求，语速快时光草稿就会超过。

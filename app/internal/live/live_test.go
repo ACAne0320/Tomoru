@@ -641,3 +641,75 @@ func TestSpeakersStopWhenStartFails(t *testing.T) {
 		t.Error("the speakers outlive a session that never started")
 	}
 }
+
+type streamDraft struct {
+	serial bool
+	hold   chan struct{}
+}
+
+func (d streamDraft) Serial() bool { return d.serial }
+
+func (d streamDraft) Translate(ctx context.Context, r translate.Request, onDelta func(string)) (string, error) {
+	if r.Draft {
+		if onDelta != nil {
+			onDelta("今天")
+			time.Sleep(15 * time.Millisecond)
+			onDelta("今天的新游戏")
+		}
+		return "今天的新游戏", nil
+	}
+	if d.hold != nil {
+		select {
+		case <-d.hold:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	return "正式:" + r.Text, nil
+}
+
+func TestDraftStreamAndPreview(t *testing.T) {
+	var mu sync.Mutex
+	var drafts []string
+	var last State
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: streamDraft{}, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		if st.Draft != "" && (len(drafts) == 0 || drafts[len(drafts)-1] != st.Draft) {
+			drafts = append(drafts, st.Draft)
+		}
+		last = st
+	})
+	defer s.Stop()
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Preview: "今日は新しいゲーム"})
+	waitFor(t, &mu, func() bool { return last.Draft == "今天的新游戏" })
+	mu.Lock()
+	gotDrafts := slices.Clone(drafts)
+	gotPreview := last.PendingPreview
+	mu.Unlock()
+	if gotPreview != "今日は新しいゲーム" || !slices.Equal(gotDrafts, []string{"今天", "今天的新游戏"}) {
+		t.Fatalf("preview %q, drafts %q", gotPreview, gotDrafts)
+	}
+}
+
+func TestSerialYieldsDrafts(t *testing.T) {
+	var mu sync.Mutex
+	var last State
+	hold := make(chan struct{})
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: streamDraft{serial: true, hold: hold}, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		last = st
+	})
+	defer s.Stop()
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Tokens: []engine.Token{{Text: "こんばんは。今日は新しいゲーム"}}})
+	time.Sleep(40 * time.Millisecond)
+	mu.Lock()
+	whileActive := last.Draft
+	mu.Unlock()
+	if whileActive != "" {
+		t.Fatalf("serial translator drafted while a line was active: %q", whileActive)
+	}
+	close(hold)
+	waitFor(t, &mu, func() bool { return last.Draft == "今天的新游戏" })
+}

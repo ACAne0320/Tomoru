@@ -111,9 +111,11 @@ const (
 
 func Cloud() *Endpoint {
 	return &Endpoint{URL: CloudURL, Model: CloudModel, Format: Index,
-		FirstWait: 2 * time.Second, Gap: 2 * time.Second, Timeout: 8 * time.Second, Parallel: 3, WarmIdle: 30 * time.Second,
+		FirstWait: 1200 * time.Millisecond, Gap: 2 * time.Second, Timeout: 8 * time.Second, Parallel: 3, WarmIdle: 30 * time.Second,
 		ImageWait: 10 * time.Second}
 }
+
+func (e *Endpoint) Serial() bool { return e.Llama }
 
 func zhName(code string) string { return lang.Name(code, "zh-Hans") }
 

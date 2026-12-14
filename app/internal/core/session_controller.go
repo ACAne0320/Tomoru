@@ -212,7 +212,7 @@ type exitedError struct{}
 func (exitedError) Error() string { return "the engine exited" }
 func IsExited(err error) bool     { return err == errExited }
 func sameText(a, b live.State) bool {
-	return a.Pending == b.Pending && a.Draft == b.Draft && slices.Equal(a.Lines, b.Lines)
+	return a.Pending == b.Pending && a.PendingPreview == b.PendingPreview && a.Draft == b.Draft && slices.Equal(a.Lines, b.Lines)
 }
 
 func sameShown(a, b live.State) bool {

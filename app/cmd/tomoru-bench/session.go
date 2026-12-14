@@ -86,8 +86,7 @@ func runCase(c Case, media, tmp string, maxSec float64, tail time.Duration, cfg 
 			close(listening)
 		}
 		t := round(time.Since(at).Seconds())
-		if st.Pending != last.Pending {
-			p := st.Pending
+		if p := st.PendingText(); p != last.PendingText() {
 			r.Events = append(r.Events, Event{T: t, Pending: &p})
 		}
 		if st.Voice != last.Voice {

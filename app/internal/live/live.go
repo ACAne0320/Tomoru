@@ -58,19 +58,22 @@ const (
 )
 
 type State struct {
-	Phase       Phase
-	Lines       []Line
-	Pending     string
-	PendingLang string
-	Draft       string
-	Voice       bool
-	ManyVoices  bool
-	Slow        bool
-	Err         error
-	Stats       Stats
-	StatsAt     time.Time
-	SpeechEnd   time.Time
+	Phase          Phase
+	Lines          []Line
+	Pending        string
+	PendingPreview string
+	PendingLang    string
+	Draft          string
+	Voice          bool
+	ManyVoices     bool
+	Slow           bool
+	Err            error
+	Stats          Stats
+	StatsAt        time.Time
+	SpeechEnd      time.Time
 }
+
+func (s State) PendingText() string { return s.Pending + s.PendingPreview }
 
 type Stats = usage.Counts
 
@@ -149,11 +152,12 @@ type Session struct {
 	heardAt             time.Time
 	voiceStart, saidEnd time.Time
 	heard, heardFinal   string
+	preview             string
 	billed              interface{ Sent() float64 }
 	ends                map[int]endPair
 }
 
-const draftEvery = 600 * time.Millisecond
+const draftEvery = 250 * time.Millisecond
 
 type drafter struct {
 	gen     int
@@ -439,13 +443,14 @@ func (s *Session) handle(ev engine.Event) {
 		})
 	case engine.EventResult:
 		s.noteHeard(ev)
-		if d, ok := since(s.heardAt); ok && strings.TrimSpace(ev.Text()) != "" {
+		if d, ok := since(s.heardAt); ok && (strings.TrimSpace(ev.Text()) != "" || strings.TrimSpace(ev.Preview) != "") {
 			if d <= firstTextWait {
 				lat.FirstText.Add(d)
 			}
 			s.heardAt = time.Time{}
 		}
 		if ev.Final {
+			s.preview = ""
 			var toks []segment.Token
 			for _, t := range ev.Tokens {
 				if t.Start != nil && t.End != nil {
@@ -459,6 +464,7 @@ func (s *Session) handle(ev engine.Event) {
 			}
 			acts = s.seg.Final(toks)
 		} else {
+			s.preview = ev.Preview
 			acts = s.seg.Volatile(volatileParts(ev), ev.End, ev.Speaker)
 		}
 	default:
@@ -496,6 +502,7 @@ func (s *Session) handle(ev engine.Event) {
 		spoke = append(spoke, ended{e.Seq, s.wall(e.End)})
 	}
 	pending, _ := s.terms(s.seg.Pending())
+	preview := s.cleanPreview(pending, s.preview)
 	var sent float64
 	s.procMu.Lock()
 	billed := s.billed
@@ -551,13 +558,29 @@ func (s *Session) handle(ev engine.Event) {
 		if n := len(st.Lines); n > MaxLines {
 			st.Lines = st.Lines[n-MaxLines:]
 		}
-		st.Pending, st.PendingLang = pending, heard
+		st.Pending, st.PendingPreview, st.PendingLang = pending, preview, heard
 		s.maybeDraftLocked(st)
 	})
 }
 
+func (s *Session) cleanPreview(pending, raw string) string {
+	if raw == "" {
+		return ""
+	}
+	lead := pending != "" && strings.HasPrefix(raw, " ")
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	trimmed, _ = s.terms(trimmed)
+	if lead && !strings.HasPrefix(trimmed, " ") {
+		return " " + trimmed
+	}
+	return trimmed
+}
+
 func (s *Session) noteHeard(ev engine.Event) {
-	if ev.Lang == "" && strings.TrimSpace(ev.Text()) == "" {
+	if ev.Lang == "" && strings.TrimSpace(ev.Text()) == "" && strings.TrimSpace(ev.Preview) == "" {
 		return
 	}
 	s.heard = ev.Lang
@@ -608,28 +631,39 @@ func (s *Session) spoken(heard string) string {
 func draftStep(code string) int {
 	switch {
 	case lang.Chinese(code):
-		return 4
+		return 2
 	case code == "ja":
-		return 6
+		return 3
 	case code == "ko":
-		return 5
+		return 3
 	}
-	return 12
+	return 6
+}
+
+type serialTranslator interface {
+	Serial() bool
 }
 
 func (s *Session) maybeDraftLocked(st *State) {
 	if !s.cfg.Draft || s.cfg.Translator == nil || s.ctx.Err() != nil {
 		return
 	}
-	n := segment.Letters(st.Pending)
+	pending := st.PendingText()
+	n := segment.Letters(pending)
 	if n == 0 || st.PendingLang == s.cfg.Tgt {
+		if st.Draft != "" || s.draft.running {
+			s.draft.commit()
+		}
 		st.Draft, s.draft.letters = "", 0
+		return
+	}
+	if tr, ok := s.cfg.Translator.(serialTranslator); ok && tr.Serial() && len(s.active) > 0 {
 		return
 	}
 	if !s.draft.due(n, draftStep(st.PendingLang), time.Now()) {
 		return
 	}
-	text, src, dialogue := st.Pending, st.PendingLang, st.ManyVoices
+	text, src, dialogue := pending, st.PendingLang, st.ManyVoices
 	if lang.Spaced(src) {
 		if i := strings.LastIndexByte(text, ' '); i > 0 && !strings.HasSuffix(text, " ") {
 			text = text[:i]
@@ -640,7 +674,20 @@ func (s *Session) maybeDraftLocked(st *State) {
 	gen := s.draft.start(n, time.Now(), cancel)
 	s.spawnLocked(func() {
 		defer cancel()
-		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Dialogue: dialogue}, nil)
+		out, err := s.cfg.Translator.Translate(ctx, translate.Request{Src: src, Tgt: s.cfg.Tgt, Text: text, Draft: true, Terms: terms, About: s.about(), Dialogue: dialogue}, func(partial string) {
+			draft := strings.TrimSpace(partial)
+			if draft == "" {
+				return
+			}
+			s.update(func(st *State) {
+				if s.draft.gen != gen {
+					return
+				}
+				if st.Draft == "" || utf8.RuneCountInString(draft) >= utf8.RuneCountInString(st.Draft) {
+					st.Draft = draft
+				}
+			})
+		})
 		s.update(func(st *State) {
 			if !s.draft.finish(gen) {
 				return
@@ -714,6 +761,9 @@ func (s *Session) translateLoop() {
 				}
 				if !shown {
 					delete(s.ends, l.seq)
+				}
+				if len(s.active) == 0 {
+					s.maybeDraftLocked(st)
 				}
 			})
 			s.logErr(err)
