@@ -72,7 +72,7 @@ func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	model := fs.String("model", "", "the model's directory")
 	lang := fs.String("lang", "auto", `the language spoken, or "auto" to tell it stretch by stretch`)
-	threads := fs.Int("threads", 2, "threads to decode with")
+	threads := fs.Int("threads", 4, "threads to decode with")
 	fs.Parse(args)
 	rec, err := newSenseVoice(*model, *lang, *threads)
 	if err != nil {

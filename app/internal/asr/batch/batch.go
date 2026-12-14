@@ -24,12 +24,17 @@ const rate = 16000
 const BytesPerSecond = 2 * rate
 
 const (
-	window     = 512
-	minSpeech  = 0.25
-	preroll    = 0.4
-	undetected = 1.0
-	behind     = 3
-	finishing  = 5 * time.Second
+	window          = 512
+	minSpeech       = 0.20
+	firstDecode     = 0.04
+	preroll         = 0.4
+	endedGap        = 0.30
+	minEndedLetters = 6
+	settledTail     = 0.15
+	undetected      = 1.0
+	behind          = 1
+	inputQueue      = 800
+	finishing       = 5 * time.Second
 )
 
 var forced = finishing + time.Second
@@ -45,6 +50,10 @@ type Decoder interface {
 	Stop()
 	Done() <-chan struct{}
 	Err() error
+}
+
+type StreamDecoder interface {
+	DecodeStream(ctx context.Context, pcm []byte, onPartial func([]Piece)) ([]Piece, error)
 }
 
 type Context interface {
@@ -96,6 +105,7 @@ type Runner struct {
 	decoded       int64
 	last          []Piece
 	agreed        []Piece
+	shownRunes    int
 
 	turns Turns
 	spk   int
@@ -118,7 +128,7 @@ type input struct {
 }
 
 func Start(dec Decoder, caps Caps, on func(engine.Event)) *Runner {
-	r := &Runner{dec: dec, caps: caps, on: on, in: make(chan input, 256), quit: make(chan struct{}), done: make(chan struct{})}
+	r := &Runner{dec: dec, caps: caps, on: on, in: make(chan input, inputQueue), quit: make(chan struct{}), done: make(chan struct{})}
 	go r.loop()
 	return r
 }
@@ -289,6 +299,8 @@ func (r *Runner) speaking() bool {
 		gap := r.caps.Gap
 		if r.caps.Untimed && (r.sentenceEnded || r.stepped-r.start >= int64(r.caps.Longest*rate)) {
 			gap = 0
+		} else if r.caps.Untimed && !r.caps.TrailingFullStop && endedSentence(r.last) {
+			gap = min(gap, endedGap)
 		}
 		return r.open && r.stepped < r.offAt+int64(gap*rate)
 	}
@@ -318,7 +330,7 @@ func (r *Runner) turn() error {
 	r.finalize(r.start, cut, pieces)
 	r.cut(cut)
 	r.start, r.decoded, r.floor = cut, cut, 0
-	r.last, r.agreed, r.sentenceEnded = nil, nil, false
+	r.last, r.agreed, r.shownRunes, r.sentenceEnded = nil, nil, 0, false
 	r.spk = spk
 	return nil
 }
@@ -337,8 +349,8 @@ func (r *Runner) step() error {
 		r.open, r.sentenceEnded = true, false
 		r.start = max(r.base, r.floor, on-int64(preroll*rate))
 		r.floor = 0
-		r.decoded = r.stepped
-		r.last, r.agreed = nil, nil
+		r.decoded = r.stepped - int64(max(0, r.caps.Volatile-firstDecode)*rate)
+		r.last, r.agreed, r.shownRunes = nil, nil, 0
 		r.send(engine.Event{Type: engine.EventVoice, On: true, T: sec(on)})
 	case speaking && !r.caps.Untimed && r.stepped-r.start >= int64(r.caps.Longest*rate):
 		return r.long()
@@ -346,13 +358,21 @@ func (r *Runner) step() error {
 		if err := r.final(context.Background(), r.stepped); err != nil {
 			return err
 		}
-		r.start, r.decoded, r.sentenceEnded = r.stepped, r.stepped, false
+		r.start, r.decoded, r.shownRunes, r.sentenceEnded = r.stepped, r.stepped, 0, false
 	case speaking && r.caps.Volatile > 0 && r.stepped-r.decoded >= int64(r.caps.Volatile*rate):
-		r.decoded = r.stepped
 		if len(r.in) >= behind {
 			break
 		}
-		pieces, err := r.decode(context.Background(), r.start, r.stepped)
+		r.decoded = r.stepped
+		start, end := r.start, r.stepped
+		pieces, err := r.decodeStream(context.Background(), start, end, func(partial []Piece) {
+			if ev := volatileResult(start, end, r.agreed, partial, r.spk); ev.Type != "" {
+				if n := utf8.RuneCountInString(ev.Text() + ev.Preview); n > r.shownRunes {
+					r.shownRunes = n
+					r.send(ev)
+				}
+			}
+		})
 		if err != nil {
 			return err
 		}
@@ -364,12 +384,17 @@ func (r *Runner) step() error {
 			}
 			r.sentenceEnded = true
 		}
-		if ev := result(false, r.start, r.stepped, agreed, r.spk); ev.Type != "" {
+		if ev := volatileResult(start, end, agreed, pieces, r.spk); ev.Type != "" {
+			r.shownRunes = utf8.RuneCountInString(ev.Text() + ev.Preview)
 			r.send(ev)
 		}
 	case !speaking && r.open:
 		r.open = false
 		r.send(engine.Event{Type: engine.EventVoice, On: false, T: sec(r.offAt)})
+		if r.caps.Untimed && !r.caps.TrailingFullStop && len(r.last) > 0 && r.decoded >= r.offAt+int64(settledTail*rate) {
+			r.finalizeLast(r.stepped)
+			break
+		}
 		return r.final(context.Background(), r.stepped)
 	}
 	if !r.open {
@@ -401,8 +426,18 @@ func (r *Runner) final(ctx context.Context, end int64) error {
 	}
 	r.finalize(r.start, end, pieces)
 	r.cut(end)
-	r.last, r.agreed = nil, nil
+	r.last, r.agreed, r.shownRunes = nil, nil, 0
 	return nil
+}
+
+func (r *Runner) finalizeLast(end int64) {
+	pieces := r.last
+	if r.caps.TrailingFullStop {
+		pieces = unstopped(pieces)
+	}
+	r.finalize(r.start, end, pieces)
+	r.cut(end)
+	r.last, r.agreed, r.shownRunes = nil, nil, 0
 }
 
 func (r *Runner) long() error {
@@ -419,7 +454,7 @@ func (r *Runner) long() error {
 	r.finalize(r.start, end, pieces)
 	r.cut(end)
 	r.start, r.decoded = end, r.stepped
-	r.last, r.agreed = nil, nil
+	r.last, r.agreed, r.shownRunes = nil, nil, 0
 	return nil
 }
 
@@ -428,11 +463,11 @@ func (r *Runner) early(agreed []Piece, n int) {
 	r.finalize(r.start, end, agreed[:n])
 	r.cut(end)
 	r.start = end
-	r.last, r.agreed = nil, nil
+	r.last, r.agreed, r.shownRunes = nil, nil, 0
 }
 
 func (r *Runner) finalize(start, end int64, pieces []Piece) {
-	r.send(result(true, start, end, pieces, r.spk))
+	r.send(finalResult(start, end, pieces, r.spk))
 	if c, ok := r.dec.(Context); ok {
 		c.Heard(pieces)
 	}
@@ -451,6 +486,10 @@ func Sentences(ps []Piece) int {
 func endsSentence(text string) bool {
 	r, _ := utf8.DecodeLastRuneInString(strings.TrimRightFunc(text, unicode.IsSpace))
 	return strings.ContainsRune("。．.！!？?", r)
+}
+
+func endedSentence(ps []Piece) bool {
+	return len(ps) > 0 && endsSentence(ps[len(ps)-1].Text) && letters(join(ps)) >= minEndedLetters
 }
 
 func hasSpeech(s string) bool {
@@ -491,8 +530,21 @@ func (r *Runner) cut(to int64) {
 }
 
 func (r *Runner) decode(ctx context.Context, from, to int64) ([]Piece, error) {
+	return r.decodeStream(ctx, from, to, nil)
+}
+
+func (r *Runner) decodeStream(ctx context.Context, from, to int64, onPartial func([]Piece)) ([]Piece, error) {
 	start := time.Now()
-	pieces, err := r.dec.Decode(ctx, r.audio[2*(from-r.base):2*(to-r.base)])
+	pcm := r.audio[2*(from-r.base) : 2*(to-r.base)]
+	var pieces []Piece
+	var err error
+	if sd, ok := r.dec.(StreamDecoder); ok && onPartial != nil {
+		pieces, err = sd.DecodeStream(ctx, pcm, func(ps []Piece) {
+			onPartial(Spaced(slices.Clone(ps)))
+		})
+	} else {
+		pieces, err = r.dec.Decode(ctx, pcm)
+	}
 	if r.caps.Remote && err == nil {
 		r.send(Took(time.Since(start)))
 	}
@@ -540,35 +592,82 @@ func letters(s string) int {
 
 func (r *Runner) send(ev engine.Event) { r.on(ev) }
 
-func result(final bool, from, to int64, pieces []Piece, spk int) engine.Event {
+func finalResult(from, to int64, pieces []Piece, spk int) engine.Event {
 	t0, t1 := float64(from)/rate, float64(to)/rate
-	var tokens []engine.Token
-	if final {
-		for i, p := range pieces {
-			end := t1
-			if i+1 < len(pieces) {
-				end = t0 + pieces[i+1].At
-			}
-			start, until := Round(t0+p.At), Round(min(end, t1))
-			tokens = append(tokens, engine.Token{Text: p.Text, Start: &start, End: &until})
+	tokens := make([]engine.Token, 0, len(pieces))
+	for i, p := range pieces {
+		end := t1
+		if i+1 < len(pieces) {
+			end = t0 + pieces[i+1].At
 		}
-	} else if text := strings.TrimRightFunc(join(pieces), ending); text != "" {
+		start, until := Round(t0+p.At), Round(min(end, t1))
+		tokens = append(tokens, engine.Token{Text: p.Text, Start: &start, End: &until})
+	}
+	ev := engine.Event{Type: engine.EventResult, Final: true, Start: Round(t0), End: Round(t1), Tokens: tokens, Speaker: spk}
+	ev.Lang = firstLang(pieces)
+	return ev
+}
+
+func volatileResult(from, to int64, agreed, cur []Piece, spk int) engine.Event {
+	t0, t1 := float64(from)/rate, float64(to)/rate
+	fullAgreed := join(agreed)
+	text := strings.TrimRightFunc(fullAgreed, ending)
+	preview := speculative(agreed, cur, fullAgreed[len(text):])
+	if text == "" && preview == "" {
+		return engine.Event{}
+	}
+	var tokens []engine.Token
+	if text != "" {
 		tokens = []engine.Token{{Text: text}}
 	}
-	if tokens == nil {
-		if !final {
-			return engine.Event{}
-		}
-		tokens = []engine.Token{}
-	}
-	ev := engine.Event{Type: engine.EventResult, Final: final, Start: Round(t0), End: Round(t1), Tokens: tokens, Speaker: spk}
-	for _, p := range pieces {
-		if p.Lang != "" {
-			ev.Lang = p.Lang
-			break
-		}
+	ev := engine.Event{Type: engine.EventResult, Start: Round(t0), End: Round(t1), Tokens: tokens, Preview: preview, Speaker: spk}
+	ev.Lang = firstLang(agreed)
+	if ev.Lang == "" {
+		ev.Lang = firstLang(cur)
 	}
 	return ev
+}
+
+func speculative(agreed, cur []Piece, stripped string) string {
+	if len(cur) == 0 {
+		return ""
+	}
+	if len(agreed) == 0 {
+		return strings.TrimRightFunc(join(cur), ending)
+	}
+	if cur[0].Lang != agreed[0].Lang {
+		return ""
+	}
+	from := len(agreed)
+	if common(agreed, cur) != len(agreed) {
+		want := letters(join(agreed))
+		seen := 0
+		from = len(cur)
+		for i, p := range cur {
+			seen += letters(p.Text)
+			if seen >= want {
+				from = i + 1
+				break
+			}
+		}
+	}
+	if from >= len(cur) {
+		return ""
+	}
+	tail := strings.TrimRightFunc(join(cur[from:]), ending)
+	if tail == "" {
+		return ""
+	}
+	return stripped + tail
+}
+
+func firstLang(pieces []Piece) string {
+	for _, p := range pieces {
+		if p.Lang != "" {
+			return p.Lang
+		}
+	}
+	return ""
 }
 
 func ending(r rune) bool {

@@ -160,16 +160,19 @@ func TestStretch(t *testing.T) {
 	}
 	res := of(evs, "result")
 	var vol int
-	for _, r := range res[:len(res)-1] {
+	for i, r := range res[:len(res)-1] {
 		if r.Final || !near(r.Start, 1-preroll) {
 			t.Errorf("volatile %v", r)
 		}
-		if text := r.Tokens[0].Text; strings.HasSuffix(text, "。") {
+		if i == 0 && (len(r.Tokens) != 0 || r.Preview == "") {
+			t.Errorf("first volatile should preview immediately: %+v", r)
+		}
+		if text := r.Text() + r.Preview; text == "" || strings.HasSuffix(text, "。") {
 			t.Errorf("volatile ends a sentence: %q", text)
 		}
 		vol++
 	}
-	if vol < 3 {
+	if vol < 4 {
 		t.Errorf("%d volatile results", vol)
 	}
 	f := res[len(res)-1]
@@ -181,8 +184,8 @@ func TestStretch(t *testing.T) {
 	if clocks := of(evs, "clock"); len(clocks) != 50 || clocks[49].T != 5.0 {
 		t.Errorf("%d clocks, last %v", len(clocks), clocks[len(clocks)-1])
 	}
-	if len(dec.lens) != vol+2 {
-		t.Errorf("decoded %d times", len(dec.lens))
+	if len(dec.lens) != vol+1 {
+		t.Errorf("decoded %d times, vol %d", len(dec.lens), vol)
 	}
 }
 
@@ -605,5 +608,54 @@ func TestSettleLang(t *testing.T) {
 	}
 	if got := r.settle(zh); len(got) != 1 || got[0].Text != "恭喜" {
 		t.Fatalf("agreed anew %+v", got)
+	}
+}
+
+type streamDec struct {
+	*fakeDec
+	streamed int
+}
+
+func (d *streamDec) DecodeStream(ctx context.Context, pcm []byte, onPartial func([]Piece)) ([]Piece, error) {
+	d.streamed++
+	ps, err := d.Decode(ctx, pcm)
+	if err == nil && len(ps) > 2 {
+		onPartial(ps[:2])
+	}
+	return ps, err
+}
+
+func TestStreamAndEndedGap(t *testing.T) {
+	var evs []engine.Event
+	dec := &streamDec{fakeDec: newFake()}
+	r := &Runner{dec: dec, caps: Caps{Volatile: .35, Gap: 1, Longest: 15, Untimed: true}, on: func(e engine.Event) { evs = append(evs, e) }}
+	if err := feed(r, [][2]float64{{1, 2}}, 4); err != nil {
+		t.Fatal(err)
+	}
+	var finals []engine.Event
+	sawPreview := false
+	for _, e := range of(evs, "result") {
+		if e.Final {
+			finals = append(finals, e)
+		} else if e.Preview != "" {
+			sawPreview = true
+		}
+	}
+	if dec.streamed == 0 || !sawPreview {
+		t.Fatalf("streamed %d, sawPreview %v", dec.streamed, sawPreview)
+	}
+	if len(finals) != 1 || finals[0].End > 2.45 {
+		t.Fatalf("ended sentence should finalize early at endedGap: %+v", finals)
+	}
+	prevLen := 0
+	for _, e := range of(evs, "result") {
+		if e.Final {
+			break
+		}
+		n := len([]rune(e.Text() + e.Preview))
+		if n < prevLen {
+			t.Errorf("streaming volatile shrank from %d to %d: %q + %q", prevLen, n, e.Text(), e.Preview)
+		}
+		prevLen = n
 	}
 }
