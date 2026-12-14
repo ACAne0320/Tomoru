@@ -237,6 +237,17 @@ func draftCompatible(draftText, draftLang, curText, curLang string) bool {
 	return a != "" && strings.HasPrefix(b, a)
 }
 
+func draftCarries(draftText, draftLang, line, lineLang string) bool {
+	if draftCompatible(draftText, draftLang, line, lineLang) {
+		return true
+	}
+	if draftLang != lineLang {
+		return false
+	}
+	a, b := draftNorm(draftText), draftNorm(line)
+	return b != "" && strings.HasPrefix(a, b) && 2*utf8.RuneCountInString(b) >= utf8.RuneCountInString(a)
+}
+
 func draftSource(text, src string) string {
 	if lang.Spaced(src) {
 		if i := strings.LastIndexByte(text, ' '); i > 0 && !strings.HasSuffix(text, " ") {
@@ -570,7 +581,7 @@ func (s *Session) handle(ev engine.Event) {
 		for _, q := range added {
 			s.next++
 			q.ID = s.next
-			if st.Draft != "" && draftCompatible(s.draft.shownText, s.draft.shownLang, q.Src, q.Lang) {
+			if st.Draft != "" && draftCarries(s.draft.shownText, s.draft.shownLang, q.Src, q.Lang) {
 				q.Draft = st.Draft
 			}
 			st.Draft = ""

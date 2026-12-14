@@ -785,6 +785,30 @@ func (m *mappedDraft) Translate(ctx context.Context, r translate.Request, _ func
 	return "草:" + r.Text, nil
 }
 
+func TestDraftCarriesToMostOfItsText(t *testing.T) {
+	at := func(v float64) *float64 { return &v }
+	var mu sync.Mutex
+	var last State
+	tr := &mappedDraft{byText: map[string]string{"覚えてないよ、なんか": "不记得，好像"}}
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		last = st
+	})
+	defer s.Stop()
+
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Preview: "覚えてないよ、なんか"})
+	waitFor(t, &mu, func() bool { return last.Draft == "不记得，好像" })
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1.2, Final: true, Tokens: []engine.Token{{Text: "覚えてないよ。", Start: at(0), End: at(1.2)}}})
+	waitFor(t, &mu, func() bool { return len(last.Lines) == 1 })
+	mu.Lock()
+	carried := last.Lines[0].Draft
+	mu.Unlock()
+	if carried != "不记得，好像" {
+		t.Fatalf("draft of a line cut short at commit = %q, want it kept until the translation", carried)
+	}
+}
+
 func TestDraftInvalidatesOnRewriteShrinkAndSplit(t *testing.T) {
 	at := func(v float64) *float64 { return &v }
 	var mu sync.Mutex
