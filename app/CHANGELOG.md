@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.10
+
+Subtitles and their translations appear much sooner after the words are said, and come in smoothly
+instead of jumping. Recognition on your device no longer stops partway through a session, and when
+a session does end with an error, Tomoru says why in plain words.
 
 ### Improved
 
