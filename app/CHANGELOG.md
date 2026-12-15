@@ -4,6 +4,9 @@
 
 ### Improved
 
+- Live subtitles and draft translations appear sooner as speech is heard, reveal smoothly without
+  flickering on updates, and keep earlier lines at full opacity by default.
+  ([#235](https://github.com/ACAne0320/Tomoru/pull/235))
 - Session errors in the menu bar panel, on Home and in the first-run guide now appear in a tinted
   notice card with the action button inline, and an unexpected stop in on-device speech
   recognition shows a plain message instead of raw localhost error details.
@@ -12,6 +15,8 @@
 
 ### Fixed
 
+- On-device speech recognition no longer stops in the middle of a session when a connection to its
+  local server closes. ([#235](https://github.com/ACAne0320/Tomoru/pull/235))
 - Tencent Cloud translation now uses Hy-MT3 after TokenHub replaced Hy-MT2, keeping your existing
   Plus, Pro, or Lite choice. ([#234](https://github.com/ACAne0320/Tomoru/issues/234) by @elviscai,
   [#236](https://github.com/ACAne0320/Tomoru/pull/236))

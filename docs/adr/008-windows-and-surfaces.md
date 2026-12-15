@@ -76,7 +76,11 @@ repeated here.
 17. `windowOptions` (`overlay/overlay.go`) makes a window that covers the work area plus `below`,
     and the subtitle block is laid out on that canvas. On macOS and Linux, `place` (`overlay/fit.go`)
     then fits the window to what it draws: the column's width, from the topmost line, notice or
-    toolbar down to the block, its height in 40 pt steps so changing text rarely resizes it. With
+    toolbar down to the block, its height in 40 pt steps so changing text rarely resizes it. While
+    live subtitles show, it reserves room for one incoming sentence (capped at `Shown`), holds
+    window height steady across a 700 ms roll window, and waits 2 s before shrinking again: any
+    window resize aborts in-flight MyGo layout transitions, which snapped lines upward once the
+    oldest line began exiting at the `Shown` limit. With
     nothing drawn it stays around the block at opacity 0. A Wayland window stays on the whole
     canvas instead (26); on GNOME the app is an X11 window under XWayland and is fitted as on macOS.
     The screenshot picker (⌘⇧5) takes a window wherever it has a layer

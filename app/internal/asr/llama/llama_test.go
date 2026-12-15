@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"tomoru/internal/asr/batch"
 	"tomoru/internal/models"
 )
 
@@ -150,7 +152,7 @@ func TestLanguage(t *testing.T) {
 			fmt.Fprintf(w, other, c.alternatives)
 		}))
 		d := New(srv.URL, "en", "")
-		text, heard, err := d.transcribe(context.Background(), make([]byte, 3200))
+		text, heard, err := d.transcribe(context.Background(), make([]byte, 3200), nil)
 		d.Stop()
 		srv.Close()
 		if err != nil || text != c.want || heard != c.heard || asks != c.asks {
@@ -241,5 +243,132 @@ func TestUnfit(t *testing.T) {
 	ps, err := d.Decode(context.Background(), make([]byte, 3200))
 	if err != nil || len(ps) == 0 || ps[0].Lang != "" || n != 3 {
 		t.Fatalf("pieces %+v after %d asks: %v", ps, n, err)
+	}
+}
+
+func TestDecodeStream(t *testing.T) {
+	var asks int
+	aborted := make(chan struct{}, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var got struct {
+			Stream  bool
+			Grammar string
+		}
+		json.NewDecoder(r.Body).Decode(&got)
+		if !got.Stream {
+			t.Error("stream was not requested")
+		}
+		asks++
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher := w.(http.Flusher)
+		write := func(s string) {
+			fmt.Fprint(w, s)
+			flusher.Flush()
+		}
+		if got.Grammar == "" && asks == 1 {
+			write(`data: {"choices":[{"delta":{"content":"language"},"logprobs":{"content":[{"token":"language","top_logprobs":[{"token":"language","logprob":0}]}]}}]}` + "\n\n")
+			write(`data: {"choices":[{"delta":{"content":" Chinese"},"logprobs":{"content":[{"token":" Chinese","top_logprobs":[{"token":" Chinese","logprob":0},{"token":" Japanese","logprob":-2}]}]}}]}` + "\n\n")
+			write(`data: {"choices":[{"delta":{"content":"<asr_text>你"}}]}` + "\n\n")
+			select {
+			case <-r.Context().Done():
+				aborted <- struct{}{}
+			case <-time.After(time.Second):
+			}
+			return
+		}
+		for _, delta := range []string{"language Japanese<asr_text>", "狼", "よ", "。"} {
+			write(fmt.Sprintf("data: {\"choices\":[{\"delta\":{\"content\":%q}}]}\n\n", delta))
+		}
+		write("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+	}))
+	defer srv.Close()
+	d := New(srv.URL, "ja", "")
+	defer d.Stop()
+	var partials []string
+	ps, err := d.DecodeStream(context.Background(), make([]byte, 3200), func(p []batch.Piece) {
+		var b strings.Builder
+		for _, x := range p {
+			b.WriteString(x.Text)
+		}
+		partials = append(partials, b.String())
+	})
+	if err != nil || len(ps) != 3 || ps[0].Lang != "ja" || asks != 2 {
+		t.Fatalf("pieces %+v after %d asks: %v", ps, asks, err)
+	}
+	if !slices.Equal(partials, []string{"狼", "狼よ", "狼よ。"}) {
+		t.Errorf("partials %q", partials)
+	}
+	select {
+	case <-aborted:
+	case <-time.After(time.Second):
+		t.Error("wrong-language stream was not aborted early")
+	}
+}
+
+func TestDecodeStreamErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"error envelope after partial", "data: {\"choices\":[{\"delta\":{\"content\":\"language Japanese<asr_text>狼\"}}]}\n\ndata: {\"error\":{\"message\":\"slot failed\"}}\n\n"},
+		{"malformed chunk", "data: {not json}\n\n"},
+		{"premature eof", "data: {\"choices\":[{\"delta\":{\"content\":\"language Japanese<asr_text>狼よ\"}}]}\n\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/event-stream")
+				fmt.Fprint(w, tc.body)
+			}))
+			defer srv.Close()
+			d := New(srv.URL, "ja", "")
+			defer d.Stop()
+			if ps, err := d.DecodeStream(context.Background(), make([]byte, 3200), func([]batch.Piece) {}); err == nil {
+				t.Fatalf("expected error, got pieces %+v", ps)
+			}
+		})
+	}
+}
+
+type flakyIdleTransport struct {
+	base  http.RoundTripper
+	calls int
+	err   error
+}
+
+func (f *flakyIdleTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	f.calls++
+	if f.calls == 1 {
+		return nil, f.err
+	}
+	return f.base.RoundTrip(r)
+}
+
+func TestRetryClosedIdleConnection(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"choices":[{"message":{"content":"language Japanese<asr_text>狼よ。"}}]}`))
+	}))
+	defer srv.Close()
+
+	for _, dropped := range []error{
+		errors.New("http: server closed idle connection"),
+		&net.OpError{Op: "write", Net: "tcp", Err: net.ErrClosed},
+	} {
+		d := New(srv.URL, "ja", "")
+		defer d.Stop()
+		ft := &flakyIdleTransport{base: d.client.Transport, err: dropped}
+		d.client.Transport = ft
+		ps, err := d.Decode(context.Background(), make([]byte, 3200))
+		if err != nil || len(ps) != 3 || ft.calls != 2 {
+			t.Fatalf("%v: expected transparent retry: calls=%d pieces=%+v err=%v", dropped, ft.calls, ps, err)
+		}
+	}
+
+	d2 := New(srv.URL, "ja", "")
+	defer d2.Stop()
+	ft2 := &flakyIdleTransport{base: d2.client.Transport, err: errors.New("connect: connection refused")}
+	d2.client.Transport = ft2
+	if _, err := d2.Decode(context.Background(), make([]byte, 3200)); err == nil || ft2.calls != 1 {
+		t.Fatalf("non-idle error should not retry: calls=%d err=%v", ft2.calls, err)
 	}
 }

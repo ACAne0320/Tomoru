@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"tomoru/internal/lang"
+	"tomoru/internal/neterr"
 )
 
 type Request struct {
@@ -92,6 +93,7 @@ type Endpoint struct {
 
 	refusedOptional atomic.Bool
 	pictures        atomic.Pointer[http.Client]
+	llamaTransport  atomic.Pointer[http.Transport]
 	used            atomic.Int64
 	limited         atomic.Int64
 }
@@ -111,9 +113,11 @@ const (
 
 func Cloud() *Endpoint {
 	return &Endpoint{URL: CloudURL, Model: CloudModel, Format: Index,
-		FirstWait: 2 * time.Second, Gap: 2 * time.Second, Timeout: 8 * time.Second, Parallel: 3, WarmIdle: 30 * time.Second,
+		FirstWait: 1500 * time.Millisecond, Gap: 2 * time.Second, Timeout: 8 * time.Second, Parallel: 3, WarmIdle: 30 * time.Second,
 		ImageWait: 10 * time.Second}
 }
+
+func (e *Endpoint) Serial() bool { return e.Llama }
 
 func zhName(code string) string { return lang.Name(code, "zh-Hans") }
 
@@ -475,12 +479,31 @@ func (e *Endpoint) complete(ctx context.Context, r chatRequest, client *http.Cli
 
 func (e *Endpoint) post(ctx context.Context, body map[string]any, client *http.Client, timeout time.Duration) (*http.Response, error) {
 	b, _ := json.Marshal(body)
-	req, err := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(e.URL, "/")+"/v1/chat/completions", bytes.NewReader(b))
-	if err != nil {
-		return nil, err
+	send := func() (*http.Response, error) {
+		req, err := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(e.URL, "/")+"/v1/chat/completions", bytes.NewReader(b))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		return e.do(req, client, timeout)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	return e.do(req, client, timeout)
+	resp, err := send()
+	if err != nil && e.Llama && ctx.Err() == nil && neterr.Dropped(err) {
+		resp, err = send()
+	}
+	return resp, err
+}
+
+func (e *Endpoint) llamaPool() *http.Transport {
+	if tr := e.llamaTransport.Load(); tr != nil {
+		return tr
+	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.IdleConnTimeout = 3 * time.Second
+	if e.llamaTransport.CompareAndSwap(nil, tr) {
+		return tr
+	}
+	return e.llamaTransport.Load()
 }
 
 func (e *Endpoint) do(req *http.Request, client *http.Client, timeout time.Duration) (*http.Response, error) {
@@ -492,7 +515,11 @@ func (e *Endpoint) do(req *http.Request, client *http.Client, timeout time.Durat
 		client = e.Client
 	}
 	if client == nil {
-		client = &http.Client{Timeout: timeout}
+		if e.Llama {
+			client = &http.Client{Transport: e.llamaPool(), Timeout: timeout}
+		} else {
+			client = &http.Client{Timeout: timeout}
+		}
 	}
 	e.used.Store(time.Now().UnixNano())
 	return client.Do(req)

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -639,5 +640,233 @@ func TestSpeakersStopWhenStartFails(t *testing.T) {
 	defer spk.mu.Unlock()
 	if spk.stopped == 0 {
 		t.Error("the speakers outlive a session that never started")
+	}
+}
+
+type streamDraft struct {
+	serial bool
+	hold   chan struct{}
+}
+
+func (d streamDraft) Serial() bool { return d.serial }
+
+func (d streamDraft) Translate(ctx context.Context, r translate.Request, onDelta func(string)) (string, error) {
+	if r.Draft {
+		if onDelta != nil {
+			onDelta("今天")
+			time.Sleep(15 * time.Millisecond)
+			onDelta("今天的新游戏")
+		}
+		return "今天的新游戏", nil
+	}
+	if d.hold != nil {
+		select {
+		case <-d.hold:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	return "正式:" + r.Text, nil
+}
+
+func TestDraftStreamAndPreview(t *testing.T) {
+	var mu sync.Mutex
+	var drafts []string
+	var last State
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: streamDraft{}, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		if st.Draft != "" && (len(drafts) == 0 || drafts[len(drafts)-1] != st.Draft) {
+			drafts = append(drafts, st.Draft)
+		}
+		last = st
+	})
+	defer s.Stop()
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Preview: "今日は新しいゲーム"})
+	waitFor(t, &mu, func() bool { return last.Draft == "今天的新游戏" })
+	mu.Lock()
+	gotDrafts := slices.Clone(drafts)
+	gotPreview := last.PendingPreview
+	mu.Unlock()
+	if gotPreview != "今日は新しいゲーム" || !slices.Equal(gotDrafts, []string{"今天", "今天的新游戏"}) {
+		t.Fatalf("preview %q, drafts %q", gotPreview, gotDrafts)
+	}
+}
+
+func TestSerialYieldsDrafts(t *testing.T) {
+	var mu sync.Mutex
+	var last State
+	hold := make(chan struct{})
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: streamDraft{serial: true, hold: hold}, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		last = st
+	})
+	defer s.Stop()
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Tokens: []engine.Token{{Text: "こんばんは。今日は新しいゲーム"}}})
+	time.Sleep(40 * time.Millisecond)
+	mu.Lock()
+	whileActive := last.Draft
+	mu.Unlock()
+	if whileActive != "" {
+		t.Fatalf("serial translator drafted while a line was active: %q", whileActive)
+	}
+	close(hold)
+	waitFor(t, &mu, func() bool { return last.Draft == "今天的新游戏" })
+}
+
+type failingDraft struct {
+	mu    sync.Mutex
+	calls int
+}
+
+func (f *failingDraft) Translate(_ context.Context, r translate.Request, onDelta func(string)) (string, error) {
+	if !r.Draft {
+		return "正式:" + r.Text, nil
+	}
+	f.mu.Lock()
+	f.calls++
+	n := f.calls
+	f.mu.Unlock()
+	if n == 1 {
+		if onDelta != nil {
+			onDelta("部分草")
+		}
+		return "", errors.New("stream broke")
+	}
+	return "完整草稿", nil
+}
+
+func TestFailedDraftRestoresCompleted(t *testing.T) {
+	var mu sync.Mutex
+	var last State
+	sawPartial := false
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: &failingDraft{}, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		if st.Draft == "部分草" {
+			sawPartial = true
+		}
+		last = st
+	})
+	defer s.Stop()
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Preview: "今日は新しいゲーム"})
+	waitFor(t, &mu, func() bool { return sawPartial && last.Draft == "" })
+}
+
+type mappedDraft struct {
+	mu       sync.Mutex
+	byText   map[string]string
+	hold     map[string]chan struct{}
+	canceled chan string
+}
+
+func (m *mappedDraft) Translate(ctx context.Context, r translate.Request, _ func(string)) (string, error) {
+	if !r.Draft {
+		return "正式:" + r.Text, nil
+	}
+	m.mu.Lock()
+	h := m.hold[r.Text]
+	out := m.byText[r.Text]
+	m.mu.Unlock()
+	if h != nil {
+		select {
+		case <-h:
+		case <-ctx.Done():
+			if m.canceled != nil {
+				m.canceled <- r.Text
+			}
+			return "", ctx.Err()
+		}
+	}
+	if out != "" {
+		return out, nil
+	}
+	return "草:" + r.Text, nil
+}
+
+func TestDraftCarriesToMostOfItsText(t *testing.T) {
+	at := func(v float64) *float64 { return &v }
+	var mu sync.Mutex
+	var last State
+	tr := &mappedDraft{byText: map[string]string{"覚えてないよ、なんか": "不记得，好像"}}
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		last = st
+	})
+	defer s.Stop()
+
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Preview: "覚えてないよ、なんか"})
+	waitFor(t, &mu, func() bool { return last.Draft == "不记得，好像" })
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1.2, Final: true, Tokens: []engine.Token{{Text: "覚えてないよ。", Start: at(0), End: at(1.2)}}})
+	waitFor(t, &mu, func() bool { return len(last.Lines) == 1 })
+	mu.Lock()
+	carried := last.Lines[0].Draft
+	mu.Unlock()
+	if carried != "不记得，好像" {
+		t.Fatalf("draft of a line cut short at commit = %q, want it kept until the translation", carried)
+	}
+}
+
+func TestDraftInvalidatesOnRewriteShrinkAndSplit(t *testing.T) {
+	at := func(v float64) *float64 { return &v }
+	var mu sync.Mutex
+	var last State
+	holdGo := make(chan struct{})
+	canceled := make(chan string, 2)
+	tr := &mappedDraft{
+		byText: map[string]string{
+			"行きたい":     "我想去",
+			"行けない":     "我去不了",
+			"今日は新しい":   "今天是新的",
+			"今日は新しい映画": "今天的新电影",
+		},
+		hold:     map[string]chan struct{}{"行きたい": holdGo},
+		canceled: canceled,
+	}
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, Draft: true}, func(st State) {
+		mu.Lock()
+		defer mu.Unlock()
+		last = st
+	})
+	defer s.Stop()
+
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1, Preview: "行きたい"})
+	time.Sleep(25 * time.Millisecond)
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1.2, Preview: "行けない"})
+	select {
+	case got := <-canceled:
+		if got != "行きたい" {
+			t.Fatalf("canceled %q, want 行きたい", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("stale equal-length in-flight draft was not canceled")
+	}
+	waitFor(t, &mu, func() bool { return last.Draft == "我去不了" })
+
+	s.handle(engine.Event{Type: "result", Start: 0, End: 1.5, Final: true, Tokens: []engine.Token{{Text: "行きたい。", Start: at(0), End: at(1.5)}}})
+	waitFor(t, &mu, func() bool { return len(last.Lines) == 1 })
+	mu.Lock()
+	transferred := last.Lines[0].Draft
+	mu.Unlock()
+	if transferred != "" {
+		t.Fatalf("incompatible draft transferred to committed line: %q", transferred)
+	}
+
+	s.handle(engine.Event{Type: "result", Start: 2, End: 3, Preview: "今日は新しい映画"})
+	waitFor(t, &mu, func() bool { return last.Draft == "今天的新电影" })
+	s.handle(engine.Event{Type: "result", Start: 2, End: 3.1, Preview: "今日"})
+	waitFor(t, &mu, func() bool { return last.PendingPreview == "今日" && last.Draft == "" })
+
+	s.handle(engine.Event{Type: "result", Start: 4, End: 5, Preview: "今日は新しい映画"})
+	waitFor(t, &mu, func() bool { return last.Draft == "今天的新电影" })
+	s.handle(engine.Event{Type: "result", Start: 4, End: 5.2, Final: true, Tokens: []engine.Token{{Text: "今日は。", Start: at(4), End: at(4.5)}, {Text: "新しい映画。", Start: at(4.5), End: at(5.2)}}})
+	waitFor(t, &mu, func() bool { return len(last.Lines) == 3 })
+	mu.Lock()
+	splitDraft := last.Lines[1].Draft
+	mu.Unlock()
+	if splitDraft != "" {
+		t.Fatalf("full-phrase draft leaked onto split first sentence: %q", splitDraft)
 	}
 }

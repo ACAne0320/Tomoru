@@ -94,7 +94,8 @@ func TestHearer(t *testing.T) {
 	}
 	now = now.Add(time.Second)
 	h.FillSilence()
-	if len(events) != 12 || events[11].T != 1.1 {
+	want := (12 * Rate / 10) / chunk
+	if len(events) != want || events[want-1].T != float64((want-1)*chunk)/Rate {
 		t.Fatalf("filled to %d chunks, the last at %v", len(events), events[len(events)-1].T)
 	}
 }
@@ -113,7 +114,7 @@ func TestHearerResumesWithoutSilenceBacklog(t *testing.T) {
 		t.Fatalf("resumed with %d samples of silence", h.sent-chunk-100)
 	}
 	before := h.sent
-	now = now.Add(100 * time.Millisecond)
+	now = now.Add(time.Duration(chunk) * time.Second / Rate)
 	h.FillSilence()
 	if h.sent-before != chunk {
 		t.Fatalf("the next tick still caught up: %d samples", h.sent-before)

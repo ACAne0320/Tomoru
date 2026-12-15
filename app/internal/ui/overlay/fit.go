@@ -10,9 +10,10 @@ import (
 )
 
 const (
-	fitMargin = 28
-	fitStep   = 40
-	fitLinger = 400 * time.Millisecond
+	fitMargin      = 28
+	fitStep        = 40
+	fitLinger      = 400 * time.Millisecond
+	fitShrinkDelay = 2 * time.Second
 )
 
 type fit struct {
@@ -25,6 +26,8 @@ type fit struct {
 	reach       span
 	chromeUntil time.Time
 	drawnUntil  time.Time
+	shrinkAt    time.Time
+	onPlace     func(placement)
 }
 
 type placement struct {
@@ -50,21 +53,39 @@ func (o *Overlay) top(e ui.Element, guess float32) float32 {
 	return guess
 }
 
+func (o *Overlay) aheadFrame(p prefs.Prefs) (mygo.Rectangle, bool) {
+	width, bottom := float32(o.area.Width), float32(o.blockBottom())
+	want := o.around(ui.Rect{X: float32(p.AreaX-p.AreaW/2) * width, Y: bottom + o.reach.top, W: float32(p.AreaW) * width, H: o.reach.bottom - o.reach.top})
+	if want.Width != o.frame.Width {
+		return mygo.Rectangle{}, false
+	}
+	if want.Height < o.frame.Height {
+		top := want.Y + want.Height - o.frame.Height
+		if top < o.whole().Y {
+			return mygo.Rectangle{}, false
+		}
+		want.Y, want.Height = top, o.frame.Height
+	}
+	if want.Height != o.frame.Height || want == o.frame {
+		return mygo.Rectangle{}, false
+	}
+	return want, true
+}
+
 func (o *Overlay) moveAhead(p prefs.Prefs) {
 	if !fitsWindow || o.win == nil || !o.fitted || o.hidden || !o.reach.set || hasChildWindows(o.win) {
 		return
 	}
-	width, bottom := float32(o.area.Width), float32(o.blockBottom())
-	want := o.around(ui.Rect{X: float32(p.AreaX-p.AreaW/2) * width, Y: bottom + o.reach.top, W: float32(p.AreaW) * width, H: o.reach.bottom - o.reach.top})
-	if want == o.frame || want.Width != o.frame.Width || want.Height != o.frame.Height {
+	want, ok := o.aheadFrame(p)
+	if !ok {
 		return
 	}
 	o.frame, o.asked = want, placement{frame: want}
 	o.win.SetBounds(want)
 }
 
-func (o *Overlay) place(c *ui.Context, drawn bool, drawing ui.Rect) {
-	if !fitsWindow || o.win == nil {
+func (o *Overlay) place(c *ui.Context, drawn bool, drawing ui.Rect, actualTop float32, rolling bool) {
+	if !fitsWindow || (o.win == nil && o.onPlace == nil) {
 		return
 	}
 	now := c.Now()
@@ -72,19 +93,59 @@ func (o *Overlay) place(c *ui.Context, drawn bool, drawing ui.Rect) {
 		o.drawnUntil = now.Add(fitLinger)
 	}
 	want := placement{frame: o.frame}
-	if drawing.H > 0 && !hasChildWindows(o.win) {
-		want.frame = o.around(drawing)
+	if drawing.H > 0 && (o.win == nil || !hasChildWindows(o.win)) {
+		want.frame = o.stabilizedFrame(c, now, o.around(drawing), actualTop, rolling)
 	}
 	if wait := o.drawnUntil.Sub(now); wait > 0 {
 		c.After(wait)
 	} else {
+		o.shrinkAt = time.Time{}
 		want = placement{frame: o.frame, hidden: true}
+	}
+	if o.onPlace != nil {
+		if want != o.asked {
+			o.asked = want
+			o.onPlace(want)
+		}
+		return
 	}
 	if want == o.asked && !o.strayed() {
 		return
 	}
 	o.asked = want
 	o.win.Update(func() { o.moveFrame(want) })
+}
+
+func (o *Overlay) stabilizedFrame(c *ui.Context, now time.Time, want mygo.Rectangle, actualTop float32, rolling bool) mygo.Rectangle {
+	if !o.fitted || o.hidden || want == o.frame {
+		o.shrinkAt = time.Time{}
+		return want
+	}
+	sameAnchor := want.X == o.frame.X && want.Width == o.frame.Width && want.Y+want.Height == o.frame.Y+o.frame.Height
+	if !sameAnchor {
+		o.shrinkAt = time.Time{}
+		return want
+	}
+	if want.Height < o.frame.Height {
+		if rolling {
+			o.shrinkAt = time.Time{}
+			return o.frame
+		}
+		if o.shrinkAt.IsZero() {
+			o.shrinkAt = now.Add(fitShrinkDelay)
+		}
+		if wait := o.shrinkAt.Sub(now); wait > 0 {
+			c.After(wait)
+			return o.frame
+		}
+		o.shrinkAt = time.Time{}
+		return want
+	}
+	o.shrinkAt = time.Time{}
+	if rolling && o.frame.Y <= int(actualTop)-8 {
+		return o.frame
+	}
+	return want
 }
 
 func (o *Overlay) strayed() bool {

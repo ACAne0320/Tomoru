@@ -160,16 +160,19 @@ func TestStretch(t *testing.T) {
 	}
 	res := of(evs, "result")
 	var vol int
-	for _, r := range res[:len(res)-1] {
+	for i, r := range res[:len(res)-1] {
 		if r.Final || !near(r.Start, 1-preroll) {
 			t.Errorf("volatile %v", r)
 		}
-		if text := r.Tokens[0].Text; strings.HasSuffix(text, "。") {
+		if i == 0 && (len(r.Tokens) != 0 || r.Preview == "") {
+			t.Errorf("first volatile should preview immediately: %+v", r)
+		}
+		if text := r.Text() + r.Preview; text == "" || strings.HasSuffix(text, "。") {
 			t.Errorf("volatile ends a sentence: %q", text)
 		}
 		vol++
 	}
-	if vol < 3 {
+	if vol < 4 {
 		t.Errorf("%d volatile results", vol)
 	}
 	f := res[len(res)-1]
@@ -181,8 +184,8 @@ func TestStretch(t *testing.T) {
 	if clocks := of(evs, "clock"); len(clocks) != 50 || clocks[49].T != 5.0 {
 		t.Errorf("%d clocks, last %v", len(clocks), clocks[len(clocks)-1])
 	}
-	if len(dec.lens) != vol+2 {
-		t.Errorf("decoded %d times", len(dec.lens))
+	if len(dec.lens) != vol+1 {
+		t.Errorf("decoded %d times, vol %d", len(dec.lens), vol)
 	}
 }
 
@@ -605,5 +608,165 @@ func TestSettleLang(t *testing.T) {
 	}
 	if got := r.settle(zh); len(got) != 1 || got[0].Text != "恭喜" {
 		t.Fatalf("agreed anew %+v", got)
+	}
+}
+
+type streamDec struct {
+	*fakeDec
+	streamed int
+}
+
+func (d *streamDec) DecodeStream(ctx context.Context, pcm []byte, onPartial func([]Piece)) ([]Piece, error) {
+	d.streamed++
+	ps, err := d.Decode(ctx, pcm)
+	if err == nil && len(ps) > 2 {
+		onPartial(ps[:2])
+	}
+	return ps, err
+}
+
+func TestStreamAndEndedGap(t *testing.T) {
+	var evs []engine.Event
+	dec := &streamDec{fakeDec: newFake()}
+	r := &Runner{dec: dec, caps: Caps{Volatile: .35, Gap: 1, Longest: 15, Untimed: true}, on: func(e engine.Event) { evs = append(evs, e) }}
+	if err := feed(r, [][2]float64{{1, 2}}, 4); err != nil {
+		t.Fatal(err)
+	}
+	var finals []engine.Event
+	sawPreview := false
+	for _, e := range of(evs, "result") {
+		if e.Final {
+			finals = append(finals, e)
+		} else if e.Preview != "" {
+			sawPreview = true
+		}
+	}
+	if dec.streamed == 0 || !sawPreview {
+		t.Fatalf("streamed %d, sawPreview %v", dec.streamed, sawPreview)
+	}
+	if len(finals) != 1 || finals[0].End > 2.45 {
+		t.Fatalf("ended sentence should finalize early at endedGap: %+v", finals)
+	}
+	prevLen := 0
+	for _, e := range of(evs, "result") {
+		if e.Final {
+			break
+		}
+		n := len([]rune(e.Text() + e.Preview))
+		if n < prevLen {
+			t.Errorf("streaming volatile shrank from %d to %d: %q + %q", prevLen, n, e.Text(), e.Preview)
+		}
+		prevLen = n
+	}
+}
+
+type rejectDec struct {
+	*fakeDec
+	calls int
+}
+
+func (d *rejectDec) DecodeStream(_ context.Context, _ []byte, onPartial func([]Piece)) ([]Piece, error) {
+	d.calls++
+	if d.calls == 1 {
+		onPartial(Pieces("Congratulations! Congratulations! Congratulations!"))
+		return nil, nil
+	}
+	ps := Pieces("Hello")
+	onPartial(ps)
+	return ps, nil
+}
+
+func TestStreamRejectRetractsAndSpeculativeAlign(t *testing.T) {
+	var evs []engine.Event
+	dec := &rejectDec{fakeDec: newFake()}
+	r := &Runner{dec: dec, caps: Caps{Volatile: .35, Gap: 1, Longest: 15, Untimed: true}, on: func(e engine.Event) { evs = append(evs, e) }}
+	if err := feed(r, [][2]float64{{1, 2.2}}, 3.5); err != nil {
+		t.Fatal(err)
+	}
+	var vols []engine.Event
+	for _, e := range of(evs, "result") {
+		if !e.Final {
+			vols = append(vols, e)
+		}
+	}
+	retracted, recovered := false, false
+	for _, e := range vols {
+		if e.Text() == "" && e.Preview == "" {
+			retracted = true
+		}
+		if retracted && strings.TrimSpace(e.Preview) == "Hello" {
+			recovered = true
+		}
+	}
+	if !retracted || !recovered {
+		t.Fatalf("expected retraction and subsequent shorter stream recovery: %+v", vols)
+	}
+
+	agreed := []Piece{{Text: "I", Lang: "en"}, {Text: " like", Lang: "en"}}
+	conflict := []Piece{{Text: "I", Lang: "en"}, {Text: " really", Lang: "en"}, {Text: " like", Lang: "en"}, {Text: " cats", Lang: "en"}}
+	if got := speculative(agreed, conflict); got != "" {
+		t.Errorf("conflicting insertion should suppress preview instead of duplicating words, got %q", got)
+	}
+	punctAgreed := []Piece{{Text: "今天", Lang: "zh"}, {Text: "，", Lang: "zh"}, {Text: "天气", Lang: "zh"}}
+	punctCur := []Piece{{Text: "今天", Lang: "zh"}, {Text: "天气", Lang: "zh"}, {Text: "很好", Lang: "zh"}}
+	if got := speculative(punctAgreed, punctCur); got != "很好" {
+		t.Errorf("punctuation-only drift should align preview, got %q", got)
+	}
+	revisedAgreed := []Piece{{Text: "years ago.", Lang: "en"}}
+	revisedCur := []Piece{{Text: "years ago", Lang: "en"}, {Text: ", a", Lang: "en"}}
+	if got := speculative(revisedAgreed, revisedCur); got != ", a" {
+		t.Errorf("revised trailing punctuation should not duplicate period, got %q", got)
+	}
+}
+
+type vanishDec struct {
+	*fakeDec
+	calls int
+}
+
+func (d *vanishDec) Decode(_ context.Context, _ []byte) ([]Piece, error) {
+	d.calls++
+	if d.calls == 1 {
+		return Pieces("Ghost"), nil
+	}
+	return nil, nil
+}
+
+func TestEmptyDecodeClearsPreviousPreviewAndClockCadence(t *testing.T) {
+	var evs []engine.Event
+	dec := &vanishDec{fakeDec: newFake()}
+	r := &Runner{dec: dec, caps: Caps{Volatile: .35, Gap: 1, Longest: 15, Untimed: true}, on: func(e engine.Event) { evs = append(evs, e) }}
+	if err := feed(r, [][2]float64{{1, 2.0}}, 3.2); err != nil {
+		t.Fatal(err)
+	}
+	sawGhost, cleared := false, false
+	for _, e := range of(evs, "result") {
+		if e.Final {
+			continue
+		}
+		if strings.TrimSpace(e.Preview) == "Ghost" {
+			sawGhost = true
+		} else if sawGhost && e.Text() == "" && e.Preview == "" {
+			cleared = true
+		}
+	}
+	if !sawGhost || !cleared {
+		t.Fatalf("expected non-streaming empty decode to clear prior preview: sawGhost=%v cleared=%v evs=%+v", sawGhost, cleared, of(evs, "result"))
+	}
+
+	var clocks []engine.Event
+	cr := &Runner{dec: newFake(), caps: Caps{Volatile: .35, Gap: 1, Longest: 15}, on: func(e engine.Event) {
+		if e.Type == engine.EventClock {
+			clocks = append(clocks, e)
+		}
+	}}
+	chunk := make([]byte, window*2)
+	for range 32 {
+		if err := cr.take(input{pcm: chunk}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(clocks) != 10 {
+		t.Fatalf("32 chunks of 512 samples (1.024s) emitted %d clocks, want 10: %+v", len(clocks), clocks)
 	}
 }

@@ -44,7 +44,7 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
    stops.
 8. `unfinished` (`translate.go`) ends a translation the token limit cut with "…", so that it
    doesn't read as finished; its start is still worth showing.
-9. `Cloud` (`translate.go`): the Index-Translate cloud asks again after 2 s without first words
+9. `Cloud` (`translate.go`): the Index-Translate cloud asks again after 1.5 s without first words
    (`FirstWait`), gives up after a 2 s gap or 8 s in all, runs 3 at once and warms a connection
    idle for 30 s (`WarmIdle`). Measured 2026-10-26: first words in 0.5 s typically, 1.2 s at most
    with 4 requests at a time, or now and then (half the requests, for some hours) after 6 s if at
@@ -64,6 +64,12 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
 14. The handlers of `TestImageSlow` (`image_test.go`) and `TestFirstWait` (`translate_test.go`) read
     the request body first: Go's HTTP server notices the client hanging up only once the body has
     been read, and without it the tests hang.
+15. `Endpoint.post` and `Endpoint.llamaPool` (`translate.go`): for local `llama-server`
+    (`Endpoint.Llama`), use a 3 s `IdleConnTimeout` below `cpp-httplib`'s 5 s keep-alive timeout
+    and retry once when `neterr.Dropped` says the server closed the
+    connection, so a stale pooled socket never drops a subtitle line. Recognition's
+    `llama.Decoder.post` does the same: there one such error ended the whole session. A close while
+    a body is being written shows as `net.ErrClosed`, and Windows has its own codes (10053, 10054).
 
 ## Consequences
 
@@ -74,6 +80,7 @@ API gets every vendor's thinking switch; one that refuses them costs a single re
 ## Evidence
 
 - `app/internal/translate/translate_test.go`: `TestNoThinking`, `TestTokenLimit`, `TestLimited`,
-  `TestFirstWait`, `TestGap`, `TestWarm`, `TestCloud`, `TestNoTranslation`, `TestEndpoint`.
+  `TestFirstWait`, `TestGap`, `TestWarm`, `TestCloud`, `TestNoTranslation`, `TestEndpoint`,
+  `TestLlamaRetriesClosedIdleEOF`.
 - `app/internal/translate/image_test.go`: `TestImageSlow`.
 - `app/internal/core/engines_test.go`: `TestCloudSizes`.

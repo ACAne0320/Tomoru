@@ -40,16 +40,18 @@ SenseVoice is an offline model, so streaming is simulated with "VAD segments + p
 re-decoding", in the app's batch runner:
 
 - The engine's Silero VAD decides whether someone is speaking, in 32 ms windows. A stretch starts
-  once voice has lasted 0.25 s (shorter is a click or a cough); an engine that sends no `voice`
+  once voice has lasted 0.20 s (shorter is a click or a cough); an engine that sends no `voice`
   within its first second detects none, and all it hears is one stretch, made final every 12 s.
-- While speech goes on, the current segment (with 0.4 s more before it, as VAD starts late) is
-  decoded again every 0.4 s, as the volatile result. Only what two consecutive decodes agree on
-  from the start is shown, and what's shown never shrinks: with a little more audio, earlier words
-  get read as something else and back again ("과학 소설 속", "과학 소 속"), and readers would see
-  words they've read change. Benchmark (`bench/`, 29 cases): rewrites went from 24% to 2% (Apple:
-  5%), the error rate stayed the same, and words show about 0.5 s later. Keeping the agreed part
-  and showing the newest after it as usual only got to 19%; hiding the last word as well didn't
-  help.
+- While speech goes on, the current segment (with 0.4 s more before it, as VAD starts late) runs
+  its first volatile decode ~0.04 s after opening and re-decodes every 0.2 s (SenseVoice) or 0.35 s
+  (Qwen3-ASR, streaming SSE tokens). What two consecutive decodes agree on from the start is shown
+  as confirmed text (and never shrinks), while the newest unconfirmed tail is shown as a softer
+  speculative preview: with a little more audio, earlier words get read as something else and back
+  again ("과학 소설 속", "과학 소 속"), so keeping sentence commits strictly on the agreed prefix
+  avoids early-split errors while letting words appear much sooner. Earlier agreement-only benchmark
+  (`bench/`, 29 cases): rewrites went from 24% to 2% (Apple: 5%), the error rate stayed the same,
+  and words showed about 0.5 s later. Keeping the agreed part and showing the newest after it as
+  usual only got to 19%; hiding the last word as well didn't help.
 - When VAD ends the segment (0.25 s of silence; at 0.35 s the pauses between TTS sentences didn't
   split, and a sentence waited for the next to finish), it's decoded once more in full, as the
   final result, with each character's time. Since the batch runner took the engine's detector

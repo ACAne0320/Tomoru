@@ -54,7 +54,7 @@ func TestLoad(t *testing.T) {
 		t.Errorf("colors %q %q %q", got.SrcColor, got.TgtColor, got.EdgeColor)
 	}
 	os.WriteFile(path, []byte(`{"TextOpacity": 5, "BoxOpacity": 120}`), 0o644)
-	if got, _ = Load(path, "en"); got.TextOpacity != MinTextOpacity || got.BoxOpacity != 100 || got.OlderOpacity != 54 {
+	if got, _ = Load(path, "en"); got.TextOpacity != MinTextOpacity || got.BoxOpacity != 100 || got.OlderOpacity != 100 {
 		t.Errorf("opacity %v %v %v", got.TextOpacity, got.BoxOpacity, got.OlderOpacity)
 	}
 	os.WriteFile(path, []byte(`{"Font": "Comic Sans MS"}`), 0o644)

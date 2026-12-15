@@ -20,17 +20,27 @@ record only what [recognition](../recognition.md), [local ASR](../local-asr.md) 
    Chinese words, but in English it dropped some ("Today we are …"), in Japanese it moved a
    greeting's halves apart, and in Korean it garbled words at the cuts (the benchmark, 2026-10-20,
    `bench/README.md`).
-3. `behind` (`app/internal/asr/batch/batch.go`): decoding lags when 3 inputs are waiting; volatile
-   decodes are skipped until it catches up.
-4. `Runner.put` (`batch.go`): when the input queue (256 inputs, about 25 s of audio) is full, it
-   doesn't wait. It stops the decoder and the runner ends with `ErrBehind`: waiting would hold the
-   engine's events, and the subtitles, as long as the decode, and forever for one that hangs.
+3. `behind` (`app/internal/asr/batch/batch.go`): when at least 1 input is still queued, volatile
+   decodes wait without advancing `r.decoded` so the runner drains to the live edge and decodes
+   immediately instead of sitting idle for another `Volatile` interval.
+4. `Runner.put` (`batch.go`): when the input queue (800 inputs of 512-sample / 32 ms chunks, about
+   25 s of audio) is full, it doesn't wait. It stops the decoder and the runner ends with
+   `ErrBehind`: waiting would hold the engine's events, and the subtitles, as long as the decode,
+   and forever for one that hangs.
 5. `forced` (`batch.go`): `Stop` waits `finishing` (5 s) plus 1 s for the runner to end, then
    stops the decoder, ending the decode in progress, so a llama-server that hangs can't hold the
    session, or the app quitting, forever.
 6. `Runner.early` (`batch.go`) cuts an early final halfway between the sentence's end mark and the
    next piece: a piece's time is about its middle, and cutting there lost the start of the next
-   word.
+   word. Volatile results also carry the unconfirmed tail in internal `Event.Preview` (`StreamDecoder`
+   streams tokens with a monotonic `shownRunes` gate, retracts preview if a decode is rejected or
+   empty, and `llama.Decoder.DecodeStream` aborts wrong-language replies right after `<asr_text>`).
+   Local decoders (`!caps.Remote`) fire their first volatile decode `firstDecode` (0.04 s) after
+   opening a stretch. Mid-speech early sentence commits (`Sentences(agreed)`) still require
+   two-decode `agreed` text; once Silero VAD reports voice-off for untimed models without trailing
+   full stops, a punctuated `r.last` of at least `minEndedLetters` (6) shortens the silence gap to
+   `endedGap` (0.30 s), and `finalizeLast` reuses `r.last` when it already covered `settledTail`
+   (0.15 s) past voice-off.
 7. `tokensPerSecond` and `tokensMore` (`app/internal/asr/llama/llama.go`): Qwen3-ASR's limit of 12
    tokens a second of audio plus 16 is measured against speech, which took 3.6 tokens a second, 7
    at the 99th percentile, over 1,400 decodes of an interview in English and Chinese. An answer
@@ -66,7 +76,8 @@ Qwen cloud connects, and bills, from the start of each session until it first ha
 ## Evidence
 
 - `app/internal/asr/apple/apple_test.go`: `TestStill`, `TestClausePause`.
-- `app/internal/asr/batch/batch_test.go`: `TestBehind`, `TestStopStuck`, `TestEarly`.
-- `app/internal/asr/llama/llama_test.go`: `TestBound`, `TestDecode`.
+- `app/internal/asr/batch/batch_test.go`: `TestBehind`, `TestStopStuck`, `TestEarly`,
+  `TestStreamAndEndedGap`.
+- `app/internal/asr/llama/llama_test.go`: `TestBound`, `TestDecode`, `TestDecodeStream`.
 - `app/internal/asr/openai/realtime_test.go`: `TestRealtimeOrder`.
 - `app/internal/asr/qwencloud/qwencloud_test.go`: `TestIdleSound`, `TestAuth`.

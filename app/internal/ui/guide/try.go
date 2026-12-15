@@ -70,7 +70,7 @@ func (g *Guide) tryStep(c *ui.Context, showing bool) {
 	lines := g.lines(st)
 	now := c.Now()
 	recognized, translated := g.try.recognized, g.try.translated
-	g.try.recognized = g.try.recognized || st.Pending != "" || len(lines) > 0
+	g.try.recognized = g.try.recognized || st.PendingText() != "" || len(lines) > 0
 	g.try.heard = g.try.heard || st.Voice || g.try.recognized
 	for _, l := range lines {
 		g.try.translated = g.try.translated || l.Tgt != "" && l.Err == nil || l.Draft != ""

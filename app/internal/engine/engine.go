@@ -67,11 +67,12 @@ type Event struct {
 
 	State State `json:"state,omitempty"`
 
-	Final  bool    `json:"final,omitempty"`
-	Start  float64 `json:"start,omitempty"`
-	End    float64 `json:"end,omitempty"`
-	Tokens []Token `json:"tokens,omitempty"`
-	Lang   string  `json:"lang,omitempty"`
+	Final   bool    `json:"final,omitempty"`
+	Start   float64 `json:"start,omitempty"`
+	End     float64 `json:"end,omitempty"`
+	Tokens  []Token `json:"tokens,omitempty"`
+	Preview string  `json:"-"`
+	Lang    string  `json:"lang,omitempty"`
 
 	Speaker int `json:"speaker,omitempty"`
 

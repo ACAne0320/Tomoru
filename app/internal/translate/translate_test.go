@@ -512,3 +512,28 @@ func TestDialoguePrompt(t *testing.T) {
 		}
 	}
 }
+
+type failOnceEOFTransport struct {
+	calls atomic.Int32
+}
+
+func (tr *failOnceEOFTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if tr.calls.Add(1) == 1 {
+		return nil, io.EOF
+	}
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+		Body:       io.NopCloser(strings.NewReader("data: {\"choices\":[{\"delta\":{\"content\":\"好\"}}]}\n\ndata: [DONE]\n\n")),
+		Request:    req,
+	}, nil
+}
+
+func TestLlamaRetriesClosedIdleEOF(t *testing.T) {
+	tr := &failOnceEOFTransport{}
+	e := &Endpoint{URL: "http://127.0.0.1:1", Model: "m", Llama: true, Client: &http.Client{Transport: tr}}
+	out, err := e.Translate(context.Background(), Request{Src: "ja", Tgt: "zh", Text: "はい"}, nil)
+	if err != nil || out != "好" || tr.calls.Load() != 2 {
+		t.Fatalf("got out=%q err=%v calls=%d", out, err, tr.calls.Load())
+	}
+}

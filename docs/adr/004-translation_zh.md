@@ -18,12 +18,13 @@
 6. `Endpoint.request` 同时用各厂商的写法要求其他聊天模型不思考：`thinking: {type: disabled}`（DeepSeek、GLM、豆包）、`reasoning_effort: none`（DeepSeek、OpenAI、Gemini）、`chat_template_kwargs.enable_thinking`（vLLM、SGLang）和 `enable_thinking`（Qwen 云端）。一行译文若要等思考，只会更慢，不会更好。
 7. `Endpoint.body`（`translate.go`）把 `max_tokens` 设为 128 加上该行的字符（rune）数：足够容纳长句的译文，又随行长受限，让自我重复的模型尽早停下。
 8. `unfinished`（`translate.go`）在被 token 上限截断的译文末尾加 "…"，让它不像已经译完；它的开头仍值得显示。
-9. `Cloud`（`translate.go`）：Index-Translate 云端在 2 秒没有首字时再问一次（`FirstWait`），间隔 2 秒无新字或总计 8 秒即放弃，同时最多 3 个请求，并预热空闲 30 秒的连接（`WarmIdle`）。2026-10-26 实测：首字通常 0.5 秒到，4 个并发时最多 1.2 秒；偶尔（一半请求，持续数小时）6 秒后才到或根本不到，有一次 30 秒后才到；整行在 1.5 秒内完成；它会关闭空闲 40 到 60 秒的连接，新建连接要多花 0.4 到 0.5 秒。
+9. `Cloud`（`translate.go`）：Index-Translate 云端在 1.5 秒没有首字时再问一次（`FirstWait`），间隔 2 秒无新字或总计 8 秒即放弃，同时最多 3 个请求，并预热空闲 30 秒的连接（`WarmIdle`）。2026-10-26 实测：首字通常 0.5 秒到，4 个并发时最多 1.2 秒；偶尔（一半请求，持续数小时）6 秒后才到或根本不到，有一次 30 秒后才到；整行在 1.5 秒内完成；它会关闭空闲 40 到 60 秒的连接，新建连接要多花 0.4 到 0.5 秒。
 10. `Endpoint.do`（`translate.go`）每个请求都发送 `User-Agent: Index-Translate-Client/1.0`：公共端点的防火墙要求如此。
 11. `ErrEmpty`（`translate.go`）：没有文本的回复是错误，而不是空译文。Index-Translate 云端故障时曾这样回复（2026-10-20），空行看起来像是译完了。
 12. `LimitedPause`（`translate.go`）：服务返回请求过多（429）后，草稿暂停一分钟（`ErrDraftPaused`），剩下的请求留给正式行。草稿可以没有，而腾讯云上的 Hy-MT2 Pro 每分钟只接受 60 个请求，语速快时光草稿就会超过。
 13. `imageTimeout`（`app/internal/translate/image.go`）：一张图片的请求总共 2 分钟，除非 `Endpoint.Client` 自带超时：晚一分钟才开始，长译文还要再流半分钟。
 14. `TestImageSlow`（`image_test.go`）和 `TestFirstWait`（`translate_test.go`）的处理函数先读完请求体：Go 的 HTTP 服务器只有在请求体读完后才察觉客户端断开，不读则测试会挂住。
+15. `Endpoint.post` 与 `Endpoint.llamaPool`（`translate.go`）：本地 `llama-server`（`Endpoint.Llama`）使用短于 `cpp-httplib` 5 秒 keep-alive 超时的 3 秒 `IdleConnTimeout`，并在 `neterr.Dropped` 判定服务器关闭了连接时自动重试一次，避免复用过期连接导致某行译文失败。识别侧的 `llama.Decoder.post` 同样处理：那里一次这样的错误会让整个会话结束。请求体写到一半时连接被关，报的是 `net.ErrClosed`；Windows 另有自己的错误码（10053、10054）。
 
 ## 影响与取舍
 
@@ -31,6 +32,6 @@
 
 ## 证据
 
-- `app/internal/translate/translate_test.go`：`TestNoThinking`、`TestTokenLimit`、`TestLimited`、`TestFirstWait`、`TestGap`、`TestWarm`、`TestCloud`、`TestNoTranslation`、`TestEndpoint`。
+- `app/internal/translate/translate_test.go`：`TestNoThinking`、`TestTokenLimit`、`TestLimited`、`TestFirstWait`、`TestGap`、`TestWarm`、`TestCloud`、`TestNoTranslation`、`TestEndpoint`、`TestLlamaRetriesClosedIdleEOF`。
 - `app/internal/translate/image_test.go`：`TestImageSlow`。
 - `app/internal/core/engines_test.go`：`TestCloudSizes`。

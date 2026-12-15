@@ -357,7 +357,7 @@ func TestBehind(t *testing.T) {
 	defer srv.Close()
 	s := Start(Config{Host: srv.URL, Key: "sk-1"}, "ja", func(engine.Event) {})
 	defer s.Stop()
-	for i := range 700 {
+	for i := range audioQueue + 100 {
 		s.Audio(audioAt(float64(i) / 10))
 	}
 	select {
