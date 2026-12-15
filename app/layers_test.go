@@ -14,9 +14,9 @@ import (
 
 var packageDependencies = map[string][]string{
 	"applog": {}, "capture": {"resource"}, "resource": {}, "samples": {}, "models": {"resource"},
-	"prefs": {"atomicfile", "lang"}, "proxy": {}, "history": {}, "usage": {}, "atomicfile": {}, "lang": {},
-	"translate": {"lang"}, "segment": {"lang"}, "scene": {"translate", "atomicfile"},
-	"engine": {"resource"}, "asr": {"engine", "lang", "models"}, "learn": {"lang", "scene"},
+	"prefs": {"atomicfile", "lang"}, "proxy": {}, "history": {}, "usage": {}, "atomicfile": {}, "lang": {}, "neterr": {},
+	"translate": {"lang", "neterr"}, "segment": {"lang"}, "scene": {"translate", "atomicfile"},
+	"engine": {"resource"}, "asr": {"engine", "lang", "models", "neterr"}, "learn": {"lang", "scene"},
 	"live":          {"asr", "engine", "lang", "segment", "translate", "usage"},
 	"provider":      {"translate"},
 	"core":          {"asr", "engine", "history", "lang", "learn", "live", "models", "prefs", "provider", "samples", "scene", "translate", "usage"},

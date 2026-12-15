@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -349,13 +350,18 @@ func TestRetryClosedIdleConnection(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	d := New(srv.URL, "ja", "")
-	defer d.Stop()
-	ft := &flakyIdleTransport{base: d.client.Transport, err: errors.New("http: server closed idle connection")}
-	d.client.Transport = ft
-	ps, err := d.Decode(context.Background(), make([]byte, 3200))
-	if err != nil || len(ps) != 3 || ft.calls != 2 {
-		t.Fatalf("expected transparent retry on closed idle conn: calls=%d pieces=%+v err=%v", ft.calls, ps, err)
+	for _, dropped := range []error{
+		errors.New("http: server closed idle connection"),
+		&net.OpError{Op: "write", Net: "tcp", Err: net.ErrClosed},
+	} {
+		d := New(srv.URL, "ja", "")
+		defer d.Stop()
+		ft := &flakyIdleTransport{base: d.client.Transport, err: dropped}
+		d.client.Transport = ft
+		ps, err := d.Decode(context.Background(), make([]byte, 3200))
+		if err != nil || len(ps) != 3 || ft.calls != 2 {
+			t.Fatalf("%v: expected transparent retry: calls=%d pieces=%+v err=%v", dropped, ft.calls, ps, err)
+		}
 	}
 
 	d2 := New(srv.URL, "ja", "")

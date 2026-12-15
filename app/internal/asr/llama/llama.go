@@ -21,6 +21,7 @@ import (
 	"tomoru/internal/asr/batch"
 	"tomoru/internal/lang"
 	"tomoru/internal/models"
+	"tomoru/internal/neterr"
 )
 
 var Caps = batch.Caps{Volatile: .35, Gap: 1, Longest: 15, Untimed: true}
@@ -374,22 +375,12 @@ func (d *Decoder) post(ctx context.Context, body []byte) (*http.Response, error)
 		}
 		req.Header.Set("Content-Type", "application/json")
 		r, err = d.client.Do(req)
-		if err == nil || attempt == 1 || ctx.Err() != nil || !retryableIdle(err) {
+		if err == nil || attempt == 1 || ctx.Err() != nil || !neterr.Dropped(err) {
 			return r, err
 		}
 		d.client.CloseIdleConnections()
 	}
 	return r, err
-}
-
-func retryableIdle(err error) bool {
-	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-		return true
-	}
-	msg := err.Error()
-	return strings.Contains(msg, "server closed idle connection") ||
-		strings.Contains(msg, "connection reset by peer") ||
-		strings.Contains(msg, "broken pipe")
 }
 
 func (d *Decoder) Stop() {

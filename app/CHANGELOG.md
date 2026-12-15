@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- On-device speech recognition no longer stops in the middle of a session when a connection to its
+  local server closes. ([#235](https://github.com/ACAne0320/Tomoru/pull/235))
 - Tencent Cloud translation now uses Hy-MT3 after TokenHub replaced Hy-MT2, keeping your existing
   Plus, Pro, or Lite choice. ([#234](https://github.com/ACAne0320/Tomoru/issues/234) by @elviscai,
   [#236](https://github.com/ACAne0320/Tomoru/pull/236))

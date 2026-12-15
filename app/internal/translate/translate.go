@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"tomoru/internal/lang"
+	"tomoru/internal/neterr"
 )
 
 type Request struct {
@@ -487,14 +488,10 @@ func (e *Endpoint) post(ctx context.Context, body map[string]any, client *http.C
 		return e.do(req, client, timeout)
 	}
 	resp, err := send()
-	if err != nil && e.Llama && ctx.Err() == nil && closedIdle(err) {
+	if err != nil && e.Llama && ctx.Err() == nil && neterr.Dropped(err) {
 		resp, err = send()
 	}
 	return resp, err
-}
-
-func closedIdle(err error) bool {
-	return errors.Is(err, io.EOF) || strings.Contains(err.Error(), "server closed idle connection")
 }
 
 func (e *Endpoint) llamaPool() *http.Transport {

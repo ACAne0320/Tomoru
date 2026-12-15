@@ -66,8 +66,10 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
     been read, and without it the tests hang.
 15. `Endpoint.post` and `Endpoint.llamaPool` (`translate.go`): for local `llama-server`
     (`Endpoint.Llama`), use a 3 s `IdleConnTimeout` below `cpp-httplib`'s 5 s keep-alive timeout
-    and retry a single `EOF` / closed-idle-connection error once so a stale pooled socket never
-    drops a subtitle line.
+    and retry once when `neterr.Dropped` says the server closed the
+    connection, so a stale pooled socket never drops a subtitle line. Recognition's
+    `llama.Decoder.post` does the same: there one such error ended the whole session. A close while
+    a body is being written shows as `net.ErrClosed`, and Windows has its own codes (10053, 10054).
 
 ## Consequences
 
