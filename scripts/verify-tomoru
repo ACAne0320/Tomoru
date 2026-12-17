@@ -68,9 +68,19 @@ launch)
 	if [ "$onboarded" = 1 ]; then
 		printf '{"Onboarded":true,"AutoStart":false}\n' > "$dir/home/Library/Application Support/Tomoru/settings.json"
 	fi
-	HOME="$dir/home" XDG_RUNTIME_DIR="$(cat "$dir/rt")" MYGO_LOCALE="$lang" "$exe" "$@" > "$dir/stdout.log" 2>&1 &
-	echo $! > "$dir/pid"
+	# Through LaunchServices, not as our child: macOS 26 files a child's menu bar icon under the
+	# app that started it, and one hidden there (Codex) hid every dev.acane.tomoru icon.
+	before=$(pgrep -f "^$exe" || true)
+	open -n --env HOME="$dir/home" --env XDG_RUNTIME_DIR="$(cat "$dir/rt")" --env MYGO_LOCALE="$lang" \
+		--stdout "$dir/stdout.log" --stderr "$dir/stdout.log" "$app" --args "$@"
 	echo "$dir" > "$state"
+	for _ in $(seq 1 20); do
+		pid=$(pgrep -f "^$exe" | grep -vxF "$before" | tail -1 || true)
+		[ -n "$pid" ] && break
+		sleep 0.25
+	done
+	[ -n "$pid" ] || { cat "$dir/stdout.log" >&2; die "the app did not start"; }
+	echo "$pid" > "$dir/pid"
 	for _ in $(seq 1 40); do
 		alive "$(cat "$dir/pid")" || { cat "$dir/stdout.log" >&2; die "the app exited"; }
 		if grep -q ' Tomoru ' "$dir/stdout.log" && ax tree 2>/dev/null | grep -q '^  '; then
