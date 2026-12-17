@@ -85,11 +85,12 @@ func pressColors(p *Palette, kind Kind, hovered, pressed bool) (col, ink, edge u
 	return rest, ink, edge
 }
 
-func press(c *ui.Context, b ui.Element, kind Kind) (ui.Element, ui.Color) {
+func press(c *ui.Context, b ui.Element, kind Kind) (ui.Element, ui.Color, bool) {
 	p := Colors(c)
 	base := kind &^ destructive
 	hovered, pressed := b.Hovered(), b.Pressed()
 	_, ink, edge := pressColors(p, kind, hovered, pressed)
+	off := *ui.Local(b, offKey{}, func() bool { return false })
 	if kind&destructive != 0 {
 		ink = AnimateColor(c, b, "ink", hover, func(p *Palette) ui.Color {
 			_, ink, _ := pressColors(p, kind, hovered, pressed)
@@ -108,10 +109,20 @@ func press(c *ui.Context, b ui.Element, kind Kind) (ui.Element, ui.Color) {
 	if base == Plain {
 		b = p.RaisedShadow.Cast(b.Border(1, edge))
 	}
-	return b, ink
+	if off {
+		return b, p.Faint, false
+	}
+	return b, ink, hovered
 }
 
+type offKey struct{}
+
 func Off(c *ui.Context, b ui.Element, off bool) ui.Element {
+	was := ui.Local(b, offKey{}, func() bool { return false })
+	if *was != off {
+		*was = off
+		c.AnimationFrame()
+	}
 	if !off {
 		return b
 	}
@@ -161,13 +172,13 @@ func Button(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, label stri
 		text, glyph, gap = TextSection, IconSizeTile, Space(3)
 	}
 	b := ui.ButtonBase(c).Height(h).Padding(0, Pill(h)*.8).Gap(gap).Radius(Pill(h)).FontSize(text).FontWeight(WeightBold).Shrink(0)
-	b, ink := press(c, b, kind)
+	b, ink, moving := press(c, b, kind)
 	if kind == Primary && size == Large {
 		b = b.Shadow(0, 8, 24, 0, Colors(c).Lantern.Alpha(.45))
 	}
 	return b.Children(func() {
 		if icon != nil {
-			Glyph(c, icon, glyph, ink, b.Hovered())
+			Glyph(c, icon, glyph, ink, moving)
 		}
 		if label != "" {
 			ui.Text(c, label).SingleLine()
@@ -186,9 +197,9 @@ func TurnedIconButton(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, 
 	if size == Small {
 		glyph = IconSizeSmall
 	}
-	b, ink := press(c, b, kind)
+	b, ink, moving := press(c, b, kind)
 	return b.Children(func() {
-		g := Glyph(c, icon, glyph, ink, b.Hovered())
+		g := Glyph(c, icon, glyph, ink, moving)
 		if degrees != 0 {
 			g.Rotate(g.AnimateTo("turn", degrees, Spring))
 		}
@@ -242,5 +253,5 @@ func Glyph(c *ui.Context, icon *ui.SVG, size float32, ink ui.Color, hovered bool
 	}
 	solid := ink
 	solid.A = 255
-	return ic.View(c, line.Options{Size: size * iconZoom, Color: solid, Hovered: hovered}).Margin(-size * (iconZoom - 1) / 2).Opacity(float32(ink.A) / 255)
+	return ic.View(c, line.Options{Size: size * iconZoom, Color: solid, Hovered: hovered, Still: !hovered}).Margin(-size * (iconZoom - 1) / 2).Opacity(float32(ink.A) / 255)
 }

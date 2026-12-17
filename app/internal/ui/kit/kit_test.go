@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -55,5 +56,36 @@ func noticeInline(t *testing.T, card func(*ui.Context, string, func()) ui.Elemen
 	}
 	if err := tt.Click("Try again"); err != nil || clicks != 1 {
 		t.Errorf("click action: %v, clicks %d", err, clicks)
+	}
+}
+
+func TestOffGlyph(t *testing.T) {
+	darkest := func(off bool) (uint8, *ui.Tester) {
+		tt := ui.NewTester(func(c *ui.Context) {
+			Paper(c)
+			ui.Box(c).Fill().Background(Colors(c).Paper).Center().Children(func() {
+				Off(c, IconButton(c, Plain, Small, assets.Swap, "Swap"), off)
+			})
+		}, 48, 48)
+		tt.Advance(time.Second)
+		tt.Frame()
+		img := tt.Image()
+		low := uint8(255)
+		for i := 0; i < len(img.Pix); i += 4 {
+			low = min(low, img.Pix[i], img.Pix[i+1], img.Pix[i+2])
+		}
+		return low, tt
+	}
+	on, _ := darkest(false)
+	off, tt := darkest(true)
+	if int(off) < int(on)+40 {
+		t.Fatalf("a disabled button's glyph is as dark as an enabled one's: %d vs %d", off, on)
+	}
+	before := tt.Image()
+	tt.Move(24, 24)
+	tt.Advance(180 * time.Millisecond)
+	tt.Frame()
+	if !slices.Equal(before.Pix, tt.Image().Pix) {
+		t.Fatal("a disabled button's glyph moves on hover")
 	}
 }
