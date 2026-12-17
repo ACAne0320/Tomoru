@@ -12,6 +12,8 @@
 
 - In the first-run guide, the check beside Apple Speech now lines up with the download buttons
   below it. ([#241](https://github.com/ACAne0320/Tomoru/pull/241))
+- Lines that are still translating no longer blank out and reappear from the start when they
+  scroll back into view. ([#242](https://github.com/ACAne0320/Tomoru/pull/242))
 
 ## 0.2.10
 
