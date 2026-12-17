@@ -39,6 +39,8 @@ don't already say so.
    (`app/internal/ui/subtitle/subtitle.go`, `utf8.RuneCountInString(l.Tgt) < utf8.RuneCountInString(l.Draft)`),
    handing over as soon as the stream catches up in length or finishes (`Done`): the line never
    shrinks, and the rest of the translation streams in without waiting for the whole sentence.
+   Only the line being heard streams in from blank. A committed line that scrolls out and comes
+   back, as when a heard fragment is dropped, shows its text at once and streams only what is new.
 
 ## Consequences
 
@@ -51,4 +53,4 @@ its draft only until the live stream catches up in length, then takes over smoot
 - `app/internal/segment/segment_test.go`: `TestClean`, `TestAlignEnd`, `TestFirstSentenceEnd`.
 - `app/internal/live/live_test.go`: `TestDraftStreamAndPreview`, `TestSerialYieldsDrafts`.
 - `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible` (a shorter stream shows the draft),
-  `TestStreamingTakesOverDraft`, `TestTextStreamRevealWave`.
+  `TestStreamingTakesOverDraft`, `TestTextStreamRevealWave`, `TestCommittedLineKeepsTextWhenScrolledBack`.

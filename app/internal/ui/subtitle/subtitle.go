@@ -296,7 +296,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 				stableCount = utf8.RuneCountInString(srcText)
 			}
 		}
-		srcStream.sync(srcText, stableCount, e.Pending, false, e.Pending, now, animate)
+		srcStream.sync(srcText, stableCount, e.Pending, false, e.Pending, e.Pending, now, animate)
 		srcRuns, srcAnim, srcVaried, srcBlurred := srcStream.runs(now)
 		tgtText := ""
 		tgtStable := 0
@@ -307,7 +307,7 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 			tgtPending = e.Pending && e.TgtPreview != ""
 		}
 		tgtLive := (e.Pending && !e.Earlier) || e.Grows || e.TgtKind == TgtDraft
-		tgtStream.sync(tgtText, tgtStable, tgtPending, e.Earlier, tgtLive, now, animate)
+		tgtStream.sync(tgtText, tgtStable, tgtPending, e.Earlier, tgtLive, e.Pending && !e.Earlier, now, animate)
 		tgtRuns, tgtAnim, tgtVaried, tgtBlurred := tgtStream.runs(now)
 		animating = animating || srcAnim || tgtAnim
 		reserveBelow := p.Display == prefs.DisplayBoth && (e.Pending || e.Grows) && !showsTgt

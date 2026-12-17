@@ -73,8 +73,8 @@ func (s *textStream) updatePreview(stableCount int, pending bool, now time.Time)
 	}
 }
 
-func (s *textStream) sync(text string, stableCount int, pending, earlier, liveStart bool, now time.Time, animate bool) {
-	if liveStart {
+func (s *textStream) sync(text string, stableCount int, pending, earlier, live, startsBlank bool, now time.Time, animate bool) {
+	if live {
 		s.streamed = true
 	}
 	if s.wasEarlier && !earlier {
@@ -84,7 +84,7 @@ func (s *textStream) sync(text string, stableCount int, pending, earlier, liveSt
 	cur := []rune(text)
 	if !s.init || !animate {
 		s.init = true
-		if animate && liveStart && !earlier && len(cur) > 0 {
+		if animate && startsBlank && len(cur) > 0 {
 			s.clear()
 		} else {
 			s.settle(cur, stableCount, pending)
