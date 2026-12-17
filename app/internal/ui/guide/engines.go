@@ -139,7 +139,9 @@ func (g *Guide) systemOption(c *ui.Context) (kit.Option, func()) {
 	}
 	o := kit.Option{Key: "apple", On: on, Title: locales.EngineApple(), Tag: locales.TagBuiltIn(), Meta: desc}
 	if on {
-		o.Action = func() { mark(c, 20, asr == "ready", asr == "preparing" || asr == "", asr == "error") }
+		o.Action = func() {
+			mark(c, 20, asr == "ready", asr == "preparing" || asr == "", asr == "error").Margin(0, (kit.Small.IconSide()-20)/2)
+		}
 	}
 	return o, func() { k.Choose(core.ASR, "apple") }
 }

@@ -44,7 +44,7 @@ func (s ControlSize) height() float32 {
 	return 32
 }
 
-func (s ControlSize) iconSide() float32 { return s.height() - 2 }
+func (s ControlSize) IconSide() float32 { return s.height() - 2 }
 
 var hover = ui.Animation{Duration: 120 * time.Millisecond}
 
@@ -180,7 +180,7 @@ func IconButton(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, label 
 }
 
 func TurnedIconButton(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, label string, degrees float32) ui.Element {
-	h := size.iconSide()
+	h := size.IconSide()
 	b := ui.ButtonBase(c).Size(h, h).Radius(Pill(h)).Label(label).Tooltip(label).Shrink(0)
 	glyph := float32(IconSizeButton)
 	if size == Small {
@@ -199,7 +199,7 @@ func DeleteButton(c *ui.Context, size ControlSize, label string) ui.Element {
 	return IconButton(c, Destructive(Quiet), size, assets.Trash, label)
 }
 
-var QuietInset = (Small.iconSide() - IconSizeSmall) / 2
+var QuietInset = (Small.IconSide() - IconSizeSmall) / 2
 
 func CancelButton(c *ui.Context, label string) ui.Element {
 	return IconButton(c, Destructive(Quiet), Small, assets.Close, label)
