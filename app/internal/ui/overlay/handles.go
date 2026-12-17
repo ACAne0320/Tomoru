@@ -10,6 +10,7 @@ import (
 
 	"tomoru/internal/prefs"
 	"tomoru/internal/ui/assets"
+	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
 	"tomoru/internal/ui/subtitle"
 	"tomoru/locales"
@@ -246,7 +247,7 @@ func barIcon(c *ui.Context, svg *ui.SVG, label string) ui.Element {
 	if b.Hovered() {
 		b = b.Background(ui.RGBA(255, 255, 255, .16)).TextColor(ui.RGBA(255, 255, 255, 1))
 	}
-	return b.Children(func() { ui.Icon(c, svg).FontSize(16) })
+	return b.Children(func() { kit.Icon(c, svg, 16) })
 }
 
 func (o *Overlay) handles(c *ui.Context) {
@@ -281,7 +282,7 @@ func (o *Overlay) sceneMenu(c *ui.Context) {
 	b.Children(func() {
 		ui.Text(c, name).FontSize(13).Bold().MaxLines(1).MaxWidth(160)
 		ui.Text(c, shared.LangsOf(pr)).FontSize(13).TextColor(ui.RGBA(255, 255, 255, .62)).SingleLine()
-		ui.Icon(c, assets.Chevron).FontSize(12).TextColor(ui.RGBA(255, 255, 255, .62)).Margin(0, 0, 0, -2)
+		ui.Box(c).Margin(0, 0, 0, -2).Children(func() { kit.Icon(c, assets.Chevron, 12).TextColor(ui.RGBA(255, 255, 255, .62)) })
 	})
 	b.Menu(shared.SceneMenu(k, true, func() { o.nav.ShowSettingsPage(shared.PageScenes) }))
 }

@@ -121,7 +121,7 @@ func AddRow(c *ui.Context, label string) ui.Element {
 		b = b.Background(p.Paper).TextColor(p.Ink)
 	}
 	return b.Children(func() {
-		ui.Box(c).Size(dotSize, dotSize).Center().Shrink(0).Children(func() { ui.Icon(c, assets.Plus).FontSize(IconSizeSmall) })
+		ui.Box(c).Size(dotSize, dotSize).Center().Shrink(0).Children(func() { Icon(c, assets.Plus, IconSizeSmall) })
 		ui.Text(c, label).FontSize(TextBody).FontWeight(WeightBold).SingleLine()
 	})
 }

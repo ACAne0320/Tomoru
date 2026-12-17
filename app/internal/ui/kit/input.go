@@ -48,7 +48,7 @@ func InUse(c *ui.Context) ui.Element {
 	p := Colors(c)
 	const d = 18
 	return ui.Box(c).Size(d, d).Radius(Pill(d)).Background(p.Ok).Center().Shrink(0).Children(func() {
-		ui.Icon(c, assets.Check).FontSize(TextMicro).TextColor(p.Starlight)
+		Icon(c, assets.Check, TextMicro).TextColor(p.Starlight)
 	})
 }
 

@@ -212,7 +212,7 @@ func (g *Guide) tryChecks(c *ui.Context, saying bool) {
 	case g.try.heard && g.try.recognized && g.try.translated && arrived(g.try.translatedAt, c.Now()):
 		ui.Row(c.Key("works")).Gap(kit.Space(3)).Padding(kit.Space(3), kit.Space(3)).Radius(kit.RadiusField).Background(pal.OkTint).AlignItems(ui.Center).
 			Transition(ui.ElementTransition{Animation: &kit.Spring, Enter: &ui.Motion{Y: kit.RiseBy, Scale: .96}}).Children(func() {
-			ui.Icon(c, assets.Check).FontSize(kit.TextBody).TextColor(pal.OkText)
+			kit.Icon(c, assets.Check, kit.TextBody).TextColor(pal.OkText)
 			ui.Text(c, locales.TrySuccess()).FontSize(kit.TextControl).TextColor(pal.OkText).Grow(1)
 		})
 	}

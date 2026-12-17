@@ -10,6 +10,7 @@ Tomoru 的 GPL-3.0-or-later 许可覆盖自身代码。依赖、图标和下载�
 | --- | --- | --- |
 | Go 运行时和 app 依赖 | Go 1.27.3；三个 `go.mod` 中的版本 | Go BSD、websocket ISC、purego Apache、typesetting 和 HarfBuzz 声明，以及 `x/image`、`x/net`（Windows）、`x/sys`、`x/text` 的许可和专利授权 |
 | MyGo | `v0.11.1` | MIT；其 Ebitengine 派生 shader 代码的 Apache 许可；其权限引导参照 PermissionFlow，附其 MIT 声明 |
+| Kubai Icons | `github.com/kubai087/kubai-icons/packages/mygo` v0.28.0，线性图标 | 图标的 MIT 声明和 Go 模块的 MIT 声明 |
 | Lucide / Feather | lucide-static 0.469.0，仓库中的 SVG 子集 | 原有 ISC 声明和 Feather MIT 声明 |
 | sherpa-onnx | v1.13.8 | Apache-2.0 及已识别的原生依赖声明，包括采用 GPL 的 eSpeak NG |
 | ONNX Runtime | 1.28.2，已与各平台动态库及 sherpa 构建配置核对 | MIT 和完整的上游 `ThirdPartyNotices.txt` |

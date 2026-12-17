@@ -29,7 +29,7 @@ func (s *Settings) speakersCard(c *ui.Context) {
 				ui.Row(c).Gap(kit.Space(1)).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, locales.Speakers()).FontSize(kit.TextBody).TextColor(ink).MaxLines(1)
 					if apple {
-						ui.Icon(c, assets.Info).FontSize(kit.TextCaption).TextColor(p.Faint).Tooltip(locales.SpeakersApple())
+						kit.Icon(c, assets.Info, kit.TextCaption).TextColor(p.Faint).Tooltip(locales.SpeakersApple())
 					}
 				})
 				ui.Text(c, locales.SpeakersDesc()).FontSize(kit.TextCaption).TextColor(muted).MaxLines(2)

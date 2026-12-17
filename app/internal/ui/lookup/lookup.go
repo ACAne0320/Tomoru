@@ -51,7 +51,7 @@ func (d *Window) View(c *ui.Context) {
 func (d *Window) head(c *ui.Context) {
 	k, p := d.core, kit.Colors(c)
 	ui.Row(c).Gap(kit.Space(2)).Padding(kit.Space(4), 0, 0).AlignItems(ui.Center).DragWindow().Children(func() {
-		ui.Icon(c, assets.Languages).FontSize(kit.IconSizeButton).TextColor(p.LanternText)
+		kit.Icon(c, assets.Languages, kit.IconSizeButton).TextColor(p.LanternText)
 		ui.Text(c, locales.SelectionTitle()).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(p.Ink).SingleLine()
 		ui.Spacer(c)
 		tgt := k.ImageTgt()

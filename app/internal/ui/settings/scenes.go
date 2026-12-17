@@ -140,7 +140,7 @@ func (s *Settings) sceneDetail(c *ui.Context, sc *scene.Scene) {
 		setSrc := func(l string) { k.SetSceneSrc(id, l) }
 		setTgt := func(l string) { k.SetSceneTgt(id, l) }
 		kit.Picker(c, shared.LangName(src), kit.Choices(src, shared.LangChoices(k.SceneSourceLangs(id)), shared.LangName, setSrc)).Label(locales.SpokenLanguage()).Shrink(1)
-		ui.Icon(c, assets.Arrow).FontSize(kit.TextBody).TextColor(p.InkWarm)
+		kit.Icon(c, assets.Arrow, kit.TextBody).TextColor(p.InkWarm)
 		kit.Picker(c, shared.LangName(tgt), kit.Choices(tgt, shared.LangChoices(k.TargetLangs()), shared.LangName, setTgt)).Label(locales.TranslateInto()).Shrink(1)
 	})
 	ui.Column(c).Gap(kit.Space(2)).Children(func() {
@@ -293,7 +293,7 @@ func (s *Settings) glossary(c *ui.Context, sc *scene.Scene) {
 					ui.Row(c).Gap(kit.Space(1)).AlignItems(ui.Center).MinWidth(0).Children(func() {
 						kit.CellInput(c.Key(key+"src"), &term.Src).Label(locales.TermSrc()).FontWeight(kit.WeightBold).Grow(1)
 						if term.Learned {
-							ui.Icon(c, assets.Sparkles).FontSize(kit.TextCaption).TextColor(p.Lantern).Tooltip(locales.TermLearned()).Label(locales.TermLearned())
+							kit.Icon(c, assets.Sparkles, kit.TextCaption).TextColor(p.Lantern).Tooltip(locales.TermLearned()).Label(locales.TermLearned())
 						}
 					})
 				}, func() {

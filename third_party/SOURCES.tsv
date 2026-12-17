@@ -21,6 +21,8 @@ kaldi-decoder.txt	kaldi-decoder	v0.3.0	Apache-2.0	https://github.com/k2-fsa/kald
 kaldi-native-fbank.txt	kaldi-native-fbank	v1.22.3	Apache-2.0	https://github.com/csukuangfj/kaldi-native-fbank/blob/v1.22.3/LICENSE	Complete upstream file.
 kissfft-COPYING.txt	KISS FFT	febd4caeed32e33ad8b2e0bb5ea77542c40f18ec	BSD-3-Clause	https://github.com/mborgerding/kissfft/blob/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec/COPYING	Complete upstream file.
 kissfft.txt	KISS FFT	febd4caeed32e33ad8b2e0bb5ea77542c40f18ec	BSD-3-Clause	https://github.com/mborgerding/kissfft/blob/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec/LICENSES/BSD-3-Clause	Complete upstream file.
+kubai-icons-mygo.txt	github.com/kubai087/kubai-icons/packages/mygo	v0.28.0	MIT	https://github.com/kubai087/kubai-icons/blob/packages/mygo/v0.28.0/packages/mygo/LICENSE	Complete upstream file; the Go module's code. Tomoru links its line package, whose icons hold no Go font glyphs.
+kubai-icons.txt	Kubai Icons line icons	v0.28.0	MIT	https://github.com/kubai087/kubai-icons/blob/packages/mygo/v0.28.0/packages/mygo/licenses/kubai-icons.txt	Complete upstream file; the icons' licence, shipped in the Go module app/go.mod pins.
 llama-httplib.txt	cpp-httplib in llama.cpp	b11960	MIT	https://github.com/ggml-org/llama.cpp/blob/b11960/vendor/cpp-httplib/LICENSE	Complete upstream file.
 llama-json.txt	nlohmann/json in llama.cpp	b11960	MIT	https://github.com/ggml-org/llama.cpp/blob/b11960/licenses/LICENSE-jsonhpp	Complete upstream file.
 llama-rotate-bits.txt	rotate-bits in llama.cpp	b11960	MIT	https://github.com/ggml-org/llama.cpp/blob/b11960/vendor/hash/rotate-bits/LICENSE.md	Complete upstream file.

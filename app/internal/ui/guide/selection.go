@@ -139,7 +139,7 @@ func (g *Guide) selectionStage(c *ui.Context) {
 			Radius(kit.RadiusField).Background(pal.Paper).Shadow(0, 8, 24, 0, pal.Shade.Alpha(.3)).Clip().
 			Transition(ui.ElementTransition{Animation: &kit.Resize, Size: true, Enter: &ui.Motion{Collapse: true}}).Children(func() {
 			ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, assets.Languages).FontSize(kit.IconSizeSmall).TextColor(pal.LanternText)
+				kit.Icon(c, assets.Languages, kit.IconSizeSmall).TextColor(pal.LanternText)
 				ui.Text(c, locales.SelectionTitle()).FontSize(kit.TextCaption).FontWeight(kit.WeightBold).TextColor(pal.Ink)
 			})
 			shared.LookupResult(c, k, &t.md)

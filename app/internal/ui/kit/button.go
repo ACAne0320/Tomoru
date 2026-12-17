@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/kubai087/kubai-icons/packages/mygo/line"
 
 	"tomoru/internal/ui/assets"
 )
@@ -84,7 +85,7 @@ func pressColors(p *Palette, kind Kind, hovered, pressed bool) (col, ink, edge u
 	return rest, ink, edge
 }
 
-func press(c *ui.Context, b ui.Element, kind Kind) ui.Element {
+func press(c *ui.Context, b ui.Element, kind Kind) (ui.Element, ui.Color) {
 	p := Colors(c)
 	base := kind &^ destructive
 	hovered, pressed := b.Hovered(), b.Pressed()
@@ -107,7 +108,7 @@ func press(c *ui.Context, b ui.Element, kind Kind) ui.Element {
 	if base == Plain {
 		b = p.RaisedShadow.Cast(b.Border(1, edge))
 	}
-	return b
+	return b, ink
 }
 
 func Off(c *ui.Context, b ui.Element, off bool) ui.Element {
@@ -134,7 +135,7 @@ func PictureClose(c *ui.Context, icon *ui.SVG, label string, shown bool) ui.Elem
 		o = 1
 	}
 	b = b.Background(b.AnimateColor("face", col, hover)).TextColor(p.Starlight.Alpha(.92)).Opacity(b.AnimateTo("shown", o, hover))
-	return b.Children(func() { ui.Icon(c, icon).FontSize(IconSizeSmall) })
+	return b.Children(func() { Icon(c, icon, IconSizeSmall) })
 }
 
 func PickButton(c *ui.Context, icon *ui.SVG, label string) ui.Element {
@@ -150,7 +151,7 @@ func PickButton(c *ui.Context, icon *ui.SVG, label string) ui.Element {
 		col = p.LanternTint
 	}
 	b = b.Background(b.AnimateColor("face", col, hover)).TextColor(p.LanternText)
-	return b.Children(func() { ui.Icon(c, icon).FontSize(IconSizeSmall) })
+	return b.Children(func() { Icon(c, icon, IconSizeSmall) })
 }
 
 func Button(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, label string) ui.Element {
@@ -160,13 +161,13 @@ func Button(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, label stri
 		text, glyph, gap = TextSection, IconSizeTile, Space(3)
 	}
 	b := ui.ButtonBase(c).Height(h).Padding(0, Pill(h)*.8).Gap(gap).Radius(Pill(h)).FontSize(text).FontWeight(WeightBold).Shrink(0)
-	b = press(c, b, kind)
+	b, ink := press(c, b, kind)
 	if kind == Primary && size == Large {
 		b = b.Shadow(0, 8, 24, 0, Colors(c).Lantern.Alpha(.45))
 	}
 	return b.Children(func() {
 		if icon != nil {
-			ui.Icon(c, icon).FontSize(glyph)
+			Glyph(c, icon, glyph, ink, b.Hovered())
 		}
 		if label != "" {
 			ui.Text(c, label).SingleLine()
@@ -185,8 +186,9 @@ func TurnedIconButton(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, 
 	if size == Small {
 		glyph = IconSizeSmall
 	}
-	return press(c, b, kind).Children(func() {
-		g := ui.Icon(c, icon).FontSize(glyph)
+	b, ink := press(c, b, kind)
+	return b.Children(func() {
+		g := Glyph(c, icon, glyph, ink, b.Hovered())
 		if degrees != 0 {
 			g.Rotate(g.AnimateTo("turn", degrees, Spring))
 		}
@@ -215,11 +217,30 @@ func Disclosure(c *ui.Context, open *bool, label string) bool {
 		turn = 0
 	}
 	b.Children(func() {
-		ui.Icon(c, assets.Chevron).FontSize(TextControl).TextColor(ink).Rotate(turn)
+		Icon(c, assets.Chevron, TextControl).TextColor(ink).Rotate(turn)
 		ui.Text(c, label).FontSize(TextBody).FontWeight(WeightBold).TextColor(ink)
 	})
 	if b.Clicked() {
 		*open = !*open
 	}
 	return *open
+}
+
+const iconZoom = 1.125
+
+func Icon(c *ui.Context, icon *ui.SVG, size float32) ui.Element {
+	if assets.Moving(icon) == nil {
+		return ui.Icon(c, icon).FontSize(size)
+	}
+	return ui.Icon(c, icon).FontSize(size * iconZoom).Margin(-size * (iconZoom - 1) / 2)
+}
+
+func Glyph(c *ui.Context, icon *ui.SVG, size float32, ink ui.Color, hovered bool) ui.Element {
+	ic := assets.Moving(icon)
+	if ic == nil {
+		return Icon(c, icon, size).TextColor(ink)
+	}
+	solid := ink
+	solid.A = 255
+	return ic.View(c, line.Options{Size: size * iconZoom, Color: solid, Hovered: hovered}).Margin(-size * (iconZoom - 1) / 2).Opacity(float32(ink.A) / 255)
 }

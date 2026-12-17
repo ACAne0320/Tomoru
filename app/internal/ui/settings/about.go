@@ -84,7 +84,7 @@ func (s *Settings) about(c *ui.Context) {
 				cell(func() {
 					ui.Row(c).Gap(kit.Space(1)).AlignItems(ui.Center).Children(func() {
 						ui.Link(c, w.name, w.url).FontSize(kit.TextBody).FontWeight(kit.WeightMedium).TextColor(p.Ink)
-						ui.Icon(c, assets.Opens).FontSize(kit.TextCaption).TextColor(p.InkMuted).Cursor(ui.CursorPointer).OnClick(func() { c.OpenURL(w.url) })
+						kit.Icon(c, assets.Opens, kit.TextCaption).TextColor(p.InkMuted).Cursor(ui.CursorPointer).OnClick(func() { c.OpenURL(w.url) })
 					})
 				})
 				cell(func() {
@@ -110,6 +110,7 @@ func credits() []credit {
 		{locales.CreditRecognition(), "sherpa-onnx", "https://github.com/k2-fsa/sherpa-onnx", "k2-fsa", "Apache-2.0"},
 		{locales.CreditVoice(), "Silero VAD", "https://github.com/snakers4/silero-vad", "snakers4", "MIT"},
 		{locales.CreditUI(), "MyGo", "https://github.com/egoist/mygo", "egoist", "MIT"},
+		{locales.CreditIcons(), "Kubai Icons", "https://github.com/kubai087/kubai-icons", "kubai087", "MIT"},
 		{locales.CreditIcons(), "Lucide", "https://github.com/lucide-icons/lucide", "lucide-icons", "ISC"},
 	}
 }

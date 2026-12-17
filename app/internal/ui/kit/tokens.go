@@ -26,6 +26,7 @@ type Palette struct {
 	Raised, RaisedLine         ui.Color
 
 	Ink, InkMuted, InkWarm, Faint ui.Color
+	Sidebar                       ui.Color
 
 	Hatch, Pencil, Lift ui.Color
 
@@ -73,7 +74,8 @@ var Light = Palette{
 	Raised:    ui.Hex("#ffffff"), RaisedLine: ui.Hex("#e6d8bb"),
 
 	Ink: ui.Hex("#232057"), InkMuted: ui.Hex("#6b6590"), InkWarm: ui.Hex("#73644a"), Faint: ui.Hex("#9d9ab9"),
-	Hatch: ui.Hex("#efe4cc"), Pencil: ui.Hex("#aaa5c4"), Lift: ui.RGBA(58, 42, 16, .05),
+	Sidebar: ui.Hex("#6b6590"),
+	Hatch:   ui.Hex("#efe4cc"), Pencil: ui.Hex("#aaa5c4"), Lift: ui.RGBA(58, 42, 16, .05),
 
 	Lantern: ui.Hex("#f5a524"), LanternHover: ui.Hex("#f8b445"), LanternPressed: ui.Hex("#e0931a"),
 	LanternInk: ui.Hex("#232057"), LanternTint: ui.Hex("#fff0d1"), LanternText: ui.Hex("#8a5200"),
@@ -112,7 +114,8 @@ var Dark = Palette{
 	Raised:    ui.Hex("#3d3b73"), RaisedLine: ui.Hex("#545489"),
 
 	Ink: ui.Hex("#fbf3e2"), InkMuted: ui.Hex("#bbb9e0"), InkWarm: ui.Hex("#d9c9a3"), Faint: ui.Hex("#8784ac"),
-	Hatch: ui.Hex("#28255a"), Pencil: ui.Hex("#7a74b0"), Lift: ui.RGBA(0, 0, 0, .14),
+	Sidebar: ui.Hex("#8784ac"),
+	Hatch:   ui.Hex("#28255a"), Pencil: ui.Hex("#7a74b0"), Lift: ui.RGBA(0, 0, 0, .14),
 
 	Lantern: ui.Hex("#f5a524"), LanternHover: ui.Hex("#f8b445"), LanternPressed: ui.Hex("#e0931a"),
 	LanternInk: ui.Hex("#232057"), LanternTint: ui.Hex("#603d6b"), LanternText: ui.Hex("#ffc760"),
@@ -236,7 +239,8 @@ func mixPalette(a, b *Palette, surface, ink float32) Palette {
 		Raised:    md(a.Raised, b.Raised), RaisedLine: md(a.RaisedLine, b.RaisedLine),
 
 		Ink: mi(a.Ink, b.Ink), InkMuted: mi(a.InkMuted, b.InkMuted), InkWarm: mi(a.InkWarm, b.InkWarm), Faint: mi(a.Faint, b.Faint),
-		Hatch: md(a.Hatch, b.Hatch), Pencil: mi(a.Pencil, b.Pencil), Lift: ms(a.Lift, b.Lift),
+		Sidebar: mi(a.Sidebar, b.Sidebar),
+		Hatch:   md(a.Hatch, b.Hatch), Pencil: mi(a.Pencil, b.Pencil), Lift: ms(a.Lift, b.Lift),
 
 		Lantern: ms(a.Lantern, b.Lantern), LanternHover: ms(a.LanternHover, b.LanternHover), LanternPressed: ms(a.LanternPressed, b.LanternPressed),
 		LanternInk: mi(a.LanternInk, b.LanternInk), LanternTint: ms(a.LanternTint, b.LanternTint), LanternText: mi(a.LanternText, b.LanternText),
@@ -332,6 +336,7 @@ const (
 	IconSizeButton = 15
 	IconSizeMenu   = 16
 	IconSizeNav    = 17
+	IconSizeSide   = 22
 	IconSizeTile   = 18
 )
 

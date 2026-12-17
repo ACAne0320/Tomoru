@@ -45,7 +45,10 @@ Linux 修复的版本：Wayland 下字幕留在最上层，XWayland 下的全局
   以及 Windows 上 LLVM 的 OpenMP 运行库。Linux 归档使用系统的 OpenSSL 3、GNU OpenMP 和 Vulkan
   加载器，不复制这些库。仍需检查上游发布包内嵌的网页 UI 及其他启用功能是否有
   附加声明；本清单不是该上游二进制的完整 SBOM。
-- **Lucide：** SVG 来自 `lucide-static` 0.469.0（每个文件头部都写着）；该版本的上游
+- **Kubai Icons：** 线性图标来自 Go 模块 `github.com/kubai087/kubai-icons/packages/mygo`，
+  版本以 `app/go.mod` 为准；`kubai-icons.txt` 和 `kubai-icons-mygo.txt` 是它的两份许可证。
+  升级时换成同一版本的文件。
+- **Lucide：** GitHub 图标来自 `lucide-static` 0.469.0（文件头部写着）；该版本的上游
   LICENSE 放在 SVG 旁边和 `lucide.txt` 中，另附 Feather MIT 声明。更新图标时换成同一版本的声明。
 
 这些运行时声明不授予再分发下载的 SenseVoice、Index-Translate、Hy-MT3 权重或外部基准媒体的权利。
