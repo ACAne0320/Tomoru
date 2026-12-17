@@ -291,7 +291,7 @@ func (s *Segmenter) commitTail() *Segment {
 
 func (s *Segmenter) cutLong() []*Segment {
 	var out []*Segment
-	for Width(clean(s.stableText()+s.volPending())) > s.cfg.MaxWidth {
+	for s.tooLong(s.stableText() + s.volPending()) {
 		seg := s.commitWithin()
 		if seg == nil {
 			break
@@ -318,12 +318,16 @@ func (s *Segmenter) commitFirstSentence() *Segment {
 	if b < 0 {
 		return nil
 	}
-	if Width(clean(string(full[:b]))) > s.cfg.MaxWidth {
+	if s.tooLong(string(full[:b])) {
 		if seg := s.commitWithin(); seg != nil {
 			return seg
 		}
 	}
 	return s.commit(full, len(st), b, Sentence)
+}
+
+func (s *Segmenter) tooLong(text string) bool {
+	return Width(clean(text)) > s.cfg.MaxWidth+s.cfg.MaxWidth/4
 }
 
 func (s *Segmenter) commitWithin() *Segment {
