@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Improved
+
+- New icons from Kubai Icons, which move when you point at a button or a Settings page. The
+  Settings sidebar and the first-run guide's steps use their soft, layered look.
+  ([#241](https://github.com/ACAne0320/Tomoru/pull/241))
+
+### Fixed
+
+- In the first-run guide, the check beside Apple Speech now lines up with the download buttons
+  below it. ([#241](https://github.com/ACAne0320/Tomoru/pull/241))
+
 ## 0.2.10
 
 Subtitles and their translations appear much sooner after the words are said, and come in smoothly

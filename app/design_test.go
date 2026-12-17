@@ -204,6 +204,7 @@ func TestDependencies(t *testing.T) {
 		"github.com/coder/websocket",
 		"github.com/ebitengine/purego",
 		"github.com/egoist/mygo",
+		"github.com/kubai087/kubai-icons/packages/mygo",
 		"golang.org/x/image",
 		"golang.org/x/sys",
 		"golang.org/x/text",

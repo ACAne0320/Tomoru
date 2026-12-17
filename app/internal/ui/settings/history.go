@@ -306,7 +306,7 @@ func line(c *ui.Context, l history.Entry, terms []scene.Term, untranslated bool)
 	}
 	if len(was) > 0 {
 		ui.Row(c).Gap(kit.Space(1)).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, assets.Sparkles).FontSize(kit.TextMicro).TextColor(p.Lantern)
+			kit.Icon(c, assets.Sparkles, kit.TextMicro).TextColor(p.Lantern)
 			ui.Text(c, locales.TermFixed(strings.Join(was, locales.TermHeardSep()))).FontSize(kit.TextCaption).TextColor(p.LanternText)
 		})
 	}

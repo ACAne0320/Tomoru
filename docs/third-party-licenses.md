@@ -12,6 +12,7 @@ must be resolved before publishing the affected binary.
 | --- | --- | --- |
 | Go runtime and app dependencies | Go 1.27.3; versions in the three `go.mod` files | Go BSD, websocket ISC, purego Apache, typesetting and HarfBuzz notices, `x/image`, `x/net` (Windows), `x/sys`, `x/text` licenses and patent grants |
 | MyGo | `v0.11.1` | MIT; Apache notice for its Ebitengine-derived shader code; PermissionFlow's MIT notice for its permission guide |
+| Kubai Icons | `github.com/kubai087/kubai-icons/packages/mygo` v0.28.0, line icons | The icons' MIT notice and the Go module's MIT notice |
 | Lucide / Feather | lucide-static 0.469.0, SVG subset | Original ISC notice and Feather MIT notice |
 | sherpa-onnx | v1.13.8 | Apache-2.0 plus identified native component notices, including GPL eSpeak NG |
 | ONNX Runtime | 1.28.2, verified against every platform's bundled library and sherpa's build files | MIT and the complete upstream `ThirdPartyNotices.txt` |

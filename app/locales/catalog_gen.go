@@ -1712,13 +1712,13 @@ func (msgs Messages) CreditUI() string {
 // CreditIcons says "Icons"
 // in the language the app shows.
 //
-// About, the works the app is built on: the icons (Lucide).
+// About, the works the app is built on: the icons (Kubai Icons, Lucide).
 func CreditIcons() string { return In(i18n.Locale()).CreditIcons() }
 
 // CreditIcons says "Icons"
 // in the language of msgs.
 //
-// About, the works the app is built on: the icons (Lucide).
+// About, the works the app is built on: the icons (Kubai Icons, Lucide).
 func (msgs Messages) CreditIcons() string {
 	return Catalog.Format(msgs.locale, "creditIcons", nil)
 }

@@ -20,7 +20,7 @@ func Picker(c *ui.Context, value string, build func(m *ui.Menu)) ui.Element {
 	})
 	return b.Background(col).TextColor(p.Ink).Menu(build).Children(func() {
 		ui.Text(c, value).SingleLine().Grow(1).MinWidth(0)
-		ui.Icon(c, assets.Chevron).FontSize(TextControl).TextColor(p.InkWarm)
+		Icon(c, assets.Chevron, TextControl).TextColor(p.InkWarm)
 	})
 }
 

@@ -101,7 +101,7 @@ func Stepper(c *ui.Context, v *float64, lo, hi, by float64, label, less, more st
 			case b.Hovered():
 				b = b.Background(p.SegOn).Cursor(ui.CursorPointer)
 			}
-			if b.Children(func() { ui.Icon(c, icon).FontSize(TextControl) }).Clicked() {
+			if b.Children(func() { Icon(c, icon, TextControl) }).Clicked() {
 				move()
 			}
 		}

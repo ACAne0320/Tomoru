@@ -59,7 +59,7 @@ func permissionRow(c *ui.Context, icon *ui.SVG, name, what string, trailing func
 	ui.Row(c).Gap(kit.Space(3)).Padding(kit.Space(3), kit.Space(4)).Radius(kit.RadiusTile).Background(pal.Card).Border(1, pal.Line).AlignItems(ui.Center).Children(func() {
 		const d = 34
 		ui.Box(c).Size(d, d).Radius(kit.Pill(d)).Background(pal.LanternTint).Center().Shrink(0).Children(func() {
-			ui.Icon(c, icon).FontSize(kit.IconSizeTile).TextColor(pal.LanternText)
+			kit.Icon(c, icon, kit.IconSizeTile).TextColor(pal.LanternText)
 		})
 		ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() {
 			ui.Text(c, name).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(pal.Ink)
@@ -75,7 +75,7 @@ func (g *Guide) permissionStage(c *ui.Context) {
 	ui.Column(c).Fill().AlignItems(ui.Center).Justify(ui.Center).Gap(kit.Space(5)).Padding(kit.Space(6)).Children(func() {
 		glass(c, ui.Column(c).Width(300).Padding(kit.Space(4), kit.Space(4)).Gap(kit.Space(3))).Children(func() {
 			ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, assets.Sound).FontSize(kit.TextBody).TextColor(pal.Starlight.Alpha(.7))
+				kit.Icon(c, assets.Sound, kit.TextBody).TextColor(pal.Starlight.Alpha(.7))
 				onStage(c, locales.SystemAudioOnly(), kit.TextCaption, .7).FontWeight(kit.WeightBold)
 			})
 			ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
@@ -95,7 +95,7 @@ func (g *Guide) permissionStage(c *ui.Context) {
 				{assets.Lock, locales.PrivacyHistory(), locales.PrivacyHistoryDetail()},
 			} {
 				ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Start).Children(func() {
-					ui.Icon(c, item.icon).FontSize(kit.TextBody).TextColor(pal.Lantern).Margin(2, 0, 0, 0)
+					ui.Box(c).Margin(2, 0, 0, 0).Children(func() { kit.Icon(c, item.icon, kit.TextBody).TextColor(pal.Lantern) })
 					ui.Column(c).Grow(1).Gap(kit.Space(1)).Children(func() {
 						onStage(c, item.what, kit.TextControl, .95).FontWeight(kit.WeightBold)
 						onStage(c, item.detail, kit.TextCaption, .65).LineHeight(1.4)

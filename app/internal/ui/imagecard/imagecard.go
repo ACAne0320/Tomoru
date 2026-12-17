@@ -90,7 +90,7 @@ func (d *Card) View(c *ui.Context) {
 func (d *Card) head(c *ui.Context) {
 	k, p := d.core, kit.Colors(c)
 	ui.Row(c).Gap(kit.Space(2)).Padding(kit.Space(4), 0, 0).AlignItems(ui.Center).DragWindow().Children(func() {
-		ui.Icon(c, assets.Picture).FontSize(kit.IconSizeButton).TextColor(p.LanternText)
+		kit.Icon(c, assets.Picture, kit.IconSizeButton).TextColor(p.LanternText)
 		ui.Text(c, locales.ImageTitle()).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(p.Ink).SingleLine()
 		ui.Spacer(c)
 		if k.Image.PNG != nil {
@@ -156,7 +156,7 @@ func badge(c *ui.Context, icon *ui.SVG) ui.Element {
 	p := kit.Colors(c)
 	return ui.Box(c).Absolute().Right(kit.Space(3)).Bottom(kit.Space(3)).Size(24, 24).Radius(kit.Pill(24)).
 		Background(p.Paper.Alpha(.92)).Center().Children(func() {
-		ui.Icon(c, icon).FontSize(kit.TextCaption).TextColor(p.Ink)
+		kit.Icon(c, icon, kit.TextCaption).TextColor(p.Ink)
 	})
 }
 

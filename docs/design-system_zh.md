@@ -28,7 +28,7 @@ Tomoru 是「点亮字幕」的应用，名字是灯る，看板娘 Tomoru（と
 | 优先复用成熟库 | 交互行为一律用 MyGo `ui` 的 Base 组件（`ButtonBase`、`SwitchBase`、`SliderBase`、`SegmentedBase`、`TextInputBase`、`TextAreaBase`、`PopoverBase`、`ToastBase`、`TooltipBase`），它们负责键盘、焦点和读屏；外观由我们画。下拉菜单用系统原生菜单（`MenuButton`）。图标只用 Lucide，字体只用系统字体 | 不引入别的 UI 库、图标库或字体文件 |
 | 组件源代码可控 | 所有视觉组件在 `internal/ui/kit`，一个组件一个文件，各自带 Tester 测试；`kit` 有一个组件展示测试，把每个组件的各种状态渲染成截图，评审时逐个看。MyGo 的问题提 PR 修上游 | 分层检查（`layers_test.go`）；页面只组合 `kit` 的组件 |
 | 统一设计语言 | 颜色、字号、间距、圆角、阴影、动效都在 `kit/tokens.go` | `design_test.go`：`kit` 以外的界面代码里，不准出现 `ui.Hex` / `ui.RGB` / `ui.RGBA` / `ui.Oklch`，也不准给 `FontSize`、`Padding`、`Gap`、`Radius` 传数字字面量（0 除外）。例外只有字幕层（`overlay/`）和字幕绘制（`subtitle/subtitle.go`）：字幕的颜色、字号由用户设置。界面代码（包括 `kit`）也不准用 token 加减出自己的档位（`TextBody+1`、`RadiusCard+2`、`RadiusInner/2`、内边距写 `Space(3)+2`），`Space` 只收整数步（`TestDesignScale`；`Space(2.5)` 编译不过） |
-| 依赖要少（Few dependencies） | `go.mod` 的直接依赖只有 `mygo`、`x/sys`、云端识别用的 `coder/websocket`，以及 MyGo 本来就带的 `purego`、`x/image`、`x/text`。每种模式只有一个实现：一种按钮体系、一种提示条、一种对话框、一种卡片、一种空状态 | `design_test.go` 锁定 `go.mod` 的直接依赖清单，加依赖必须改测试，评审时一眼可见 |
+| 依赖要少（Few dependencies） | `go.mod` 的直接依赖只有 `mygo`、`x/sys`、云端识别用的 `coder/websocket`、图标及其悬停动效用的 Kubai Icons MyGo 包，以及 MyGo 本来就带的 `purego`、`x/image`、`x/text`。每种模式只有一个实现：一种按钮体系、一种提示条、一种对话框、一种卡片、一种空状态 | `design_test.go` 锁定 `go.mod` 的直接依赖清单，加依赖必须改测试，评审时一眼可见 |
 
 ## Token
 

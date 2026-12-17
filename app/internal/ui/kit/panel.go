@@ -46,7 +46,7 @@ func PickerField(c *ui.Context, value string, build func(m *ui.Menu)) ui.Element
 	})
 	return b.Background(col).TextColor(p.Ink).Menu(build).Children(func() {
 		ui.Text(c, value).MaxLines(1).MinWidth(0)
-		ui.Icon(c, assets.Chevron).FontSize(TextControl).TextColor(p.InkWarm)
+		Icon(c, assets.Chevron, TextControl).TextColor(p.InkWarm)
 	})
 }
 
@@ -56,7 +56,7 @@ func ListCard(c *ui.Context) ui.Element {
 }
 
 func MenuIcon(c *ui.Context, icon *ui.SVG) ui.Element {
-	return ui.Icon(c, icon).FontSize(menuIcon).TextColor(Colors(c).LanternText)
+	return Icon(c, icon, menuIcon).TextColor(Colors(c).LanternText)
 }
 
 func MenuLevels(c *ui.Context, on bool) ui.Element {
@@ -87,6 +87,6 @@ func MenuRow(c *ui.Context, i int, lead func(), label, value string, after func(
 				after()
 			}
 		})
-		ui.Icon(c, assets.Chevron).FontSize(TextControl).TextColor(p.InkWarm)
+		Icon(c, assets.Chevron, TextControl).TextColor(p.InkWarm)
 	})
 }

@@ -812,7 +812,7 @@ func TestHistory(t *testing.T) {
 	}}
 	s.Tab = "history"
 	tt := ui.NewTester(s.View, Width, 1000)
-	for _, want := range []string{locales.KeepHistory(), "FF7", shared.LangName("ja") + " → " + shared.LangName("zh") + " · " + locales.HistoryLines(2) + " · Safari", "Old (" + locales.DeletedScene() + ")", shared.LangName("en") + " → " + shared.LangName("zh") + " · " + locales.HistoryLines(5)} {
+	for _, want := range []string{locales.KeepHistory(), "FF7", shared.LangName("ja") + " → " + shared.LangName("zh") + " · " + locales.HistoryLines(2), "Old (" + locales.DeletedScene() + ")", shared.LangName("en") + " → " + shared.LangName("zh") + " · " + locales.HistoryLines(5)} {
 		if !hasTextContaining(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -826,6 +826,9 @@ func TestHistory(t *testing.T) {
 	tt.Frame()
 	if hasTextContaining(tt, "Old") || k.History.Shown != "/h/ff7.jsonl" {
 		t.Errorf("shown %q, texts %q", k.History.Shown, tt.Texts())
+	}
+	if !hasTextContaining(tt, " · "+locales.RecordSource("Safari")) {
+		t.Errorf("no source app in %q", tt.Texts())
 	}
 	k.History.Lines = []history.Entry{{KeptAt: start, Src: "まずはクラウドの武器", BeforeGlossary: "まずは黒ウドの武器", Tgt: "先看克劳德的武器"},
 		{KeptAt: start, Src: "スキップ", Err: "behind"}, {KeptAt: start, Src: "失敗", Err: "translate: 500 Internal Server Error: down"}}

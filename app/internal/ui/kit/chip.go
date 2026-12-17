@@ -16,7 +16,7 @@ func Chip(c *ui.Context, label string, on bool, count int) ui.Element {
 	if on {
 		b = b.Background(p.Strong).TextColor(p.StrongInk).FontWeight(WeightBold).Cursor(ui.CursorPointer)
 	} else {
-		b = press(c, b, Plain)
+		b, _, _ = press(c, b, Plain)
 	}
 	return b.Children(func() {
 		ui.Text(c, label).SingleLine()

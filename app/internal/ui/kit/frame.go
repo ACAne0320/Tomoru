@@ -4,6 +4,9 @@ import (
 	"math"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/kubai087/kubai-icons/packages/mygo/kubai"
+
+	"tomoru/internal/ui/assets"
 )
 
 const navMin, navMax = 184, 252
@@ -16,7 +19,7 @@ func NavWidth(c *ui.Context, entries ...[]NavEntry) float32 {
 			longest = max(longest, w)
 		}
 	}
-	w := longest + 2*navItemPad + IconSizeNav + navItemGap + 2*navPad + navTextSlack
+	w := longest + 2*navItemPad + IconSizeSide + navItemGap + 2*navPad + navTextSlack
 	return min(max(float32(math.Ceil(float64(w))), navMin), navMax)
 }
 
@@ -105,8 +108,24 @@ func NavItem(c *ui.Context, on bool, icon *ui.SVG, label string) ui.Element {
 		b = p.SegShadow.Cast(b.FontWeight(WeightBold))
 		tint = p.LanternText
 	}
+	mark := AnimateColor(c, b, "mark", Fade, func(p *Palette) ui.Color {
+		if on {
+			return p.Lantern
+		}
+		return p.Sidebar
+	})
 	return b.TextColor(ink).Children(func() {
-		ui.Icon(c, icon).FontSize(IconSizeNav).TextColor(tint)
+		if l := assets.Layered(icon); l != nil {
+			LayeredIcon(c, l, kubai.Options{Size: IconSizeSide, Color: mark, Hovered: hovered})
+		} else {
+			Glyph(c, icon, IconSizeNav, tint, hovered)
+		}
 		ui.Text(c, label).SingleLine()
 	})
+}
+
+func LayeredIcon(c *ui.Context, icon *kubai.Icon, o kubai.Options) ui.Element {
+	a := float32(o.Color.A) / 255
+	o.Color.A = 255
+	return icon.View(c, o).Opacity(a)
 }

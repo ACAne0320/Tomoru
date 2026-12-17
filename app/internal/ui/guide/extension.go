@@ -44,7 +44,7 @@ func (g *Guide) extensionStage(c *ui.Context) {
 	samples := subtitle.Samples(p)
 	ui.Column(c).Fill().AlignItems(ui.Center).Justify(ui.Center).Gap(kit.Space(3)).Padding(kit.Space(6)).Children(func() {
 		glass(c, ui.Row(c).Size(36, 36).Radius(kit.Pill(36)).Center()).Children(func() {
-			ui.Icon(c, assets.Lock).FontSize(kit.IconSizeSmall).TextColor(kit.Colors(c).Starlight.Alpha(.85))
+			kit.Icon(c, assets.Lock, kit.IconSizeSmall).TextColor(kit.Colors(c).Starlight.Alpha(.85))
 		})
 		ui.Column(c).Width(340).Gap(kit.Space(2)).Children(func() {
 			subtitle.Draw(c, samples[max(0, len(samples)-1):], p, .62, 340, subtitle.NoBlock)

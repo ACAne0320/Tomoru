@@ -12,7 +12,7 @@ prepared for. Changing a dependency requires reviewing its notices and updating
 that inventory; recalculating a checksum alone is not a license review.
 
 The inventory includes the Go runtime, the app's Go dependencies, MyGo's
-Ebitengine-derived shader code, Lucide and Feather icons, sherpa-onnx and its
+Ebitengine-derived shader code, Kubai Icons, Lucide and Feather icons, sherpa-onnx and its
 identified native dependencies, ONNX Runtime's complete upstream third-party
 notices, Silero VAD, the FluidInference model declaration, llama.cpp's
 identified bundled libraries, the LLVM OpenMP runtime it ships on Windows, and the

@@ -58,7 +58,11 @@ The release check still rejects a local `replace` of MyGo.
   use the system's OpenSSL 3, GNU OpenMP and Vulkan loader, which are not copied. Review the upstream release's
   embedded web UI and other enabled build features for additional notices;
   this inventory is not an exhaustive SBOM of that upstream binary.
-- **Lucide:** the SVG files are from `lucide-static` 0.469.0, as each file's
+- **Kubai Icons:** the line icons come from the Go module
+  `github.com/kubai087/kubai-icons/packages/mygo`, version pinned in `app/go.mod`;
+  `kubai-icons.txt` and `kubai-icons-mygo.txt` are its two licences. Use the same
+  version's files when bumping it.
+- **Lucide:** the GitHub mark is from `lucide-static` 0.469.0, as its
   header says; its upstream LICENSE sits beside them and in `lucide.txt`, with
   the Feather MIT notice. Use the same version's notice when refreshing icons.
 

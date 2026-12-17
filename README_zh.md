@@ -98,6 +98,7 @@ Tomoru 是用来边看边翻译的。如果你要制作双语字幕视频，对�
 | 运行本机识别模型 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | [k2-fsa](https://github.com/k2-fsa) |
 | 运行本机翻译模型和 Qwen3-ASR | [llama.cpp](https://github.com/ggml-org/llama.cpp) | [ggml-org](https://github.com/ggml-org) |
 | 人声检测 | [Silero VAD](https://github.com/snakers4/silero-vad)，Core ML 版本由 [FluidInference](https://huggingface.co/FluidInference/silero-vad-coreml) 转换 | [Silero](https://silero.ai) |
+| 图标 | [Kubai Icons](https://icons.kubai.design) | [Kubai087](https://github.com/kubai087) |
 | 图标 | [Lucide](https://lucide.dev) | [Lucide 社区](https://github.com/lucide-icons) |
 
 默认的免费云端翻译模型由 Index-Translate 提供，喜欢的话去 [GitHub](https://github.com/bilibili/Index-Translate) 给它点个 Star 吧！

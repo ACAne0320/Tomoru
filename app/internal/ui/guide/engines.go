@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/kubai087/kubai-icons/packages/mygo/kubai"
 
 	"tomoru/internal/core"
 	"tomoru/internal/models"
@@ -108,7 +109,7 @@ func (g *Guide) modelsFolder(c *ui.Context) {
 	ui.Column(c).Gap(kit.Space(1)).Children(func() {
 		section(c, locales.ModelsFolder())
 		ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Padding(0, 0, 0, kit.Space(1)).Children(func() {
-			ui.Icon(c, assets.Folder).FontSize(kit.IconSizeSmall).TextColor(pal.InkMuted).Shrink(0)
+			kit.Icon(c, assets.Folder, kit.IconSizeSmall).TextColor(pal.InkMuted).Shrink(0)
 			kit.Caption(c, dir).Grow(1).MinWidth(0).MaxLines(1).TruncateMiddle().Tooltip(dir)
 			if !mv.Active && kit.Button(c, kit.Plain, kit.Small, nil, locales.ModelsFolderChange()).Clicked() {
 				shared.ChangeModelsFolder(k, dir)
@@ -138,7 +139,9 @@ func (g *Guide) systemOption(c *ui.Context) (kit.Option, func()) {
 	}
 	o := kit.Option{Key: "apple", On: on, Title: locales.EngineApple(), Tag: locales.TagBuiltIn(), Meta: desc}
 	if on {
-		o.Action = func() { mark(c, 20, asr == "ready", asr == "preparing" || asr == "", asr == "error") }
+		o.Action = func() {
+			mark(c, 20, asr == "ready", asr == "preparing" || asr == "", asr == "error").Margin(0, (kit.Small.IconSide()-20)/2)
+		}
 	}
 	return o, func() { k.Choose(core.ASR, "apple") }
 }
@@ -327,7 +330,13 @@ func node(c *ui.Context, key string, lit bool, flash float32, icon *ui.SVG, name
 	row.Background(row.AnimateColor("bg", bg, kit.Fade)).Border(1, edge)
 	label, mark = row.AnimateColor("label", label, kit.Fade), row.AnimateColor("mark", mark, kit.Fade)
 	row.Children(func() {
-		tint(c, tintSize, func() { ui.Icon(c, icon).FontSize(kit.IconSizeNav).TextColor(mark) })
+		tint(c, tintSize, func() {
+			if l := assets.Layered(icon); l != nil {
+				kit.LayeredIcon(c, l, kubai.Options{Size: kit.IconSizeSide, Color: mark, Still: true})
+			} else {
+				kit.Icon(c, icon, kit.IconSizeNav).TextColor(mark)
+			}
+		})
 		ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() {
 			ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
 				ui.Text(c.Key(name), name).NoWrap().FontSize(kit.TextCaption).FontWeight(kit.WeightBold).TextColor(label).Transition(kit.Rise(0))

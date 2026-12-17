@@ -6,6 +6,8 @@ import (
 	"image/png"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/kubai087/kubai-icons/packages/mygo/kubai"
+	"github.com/kubai087/kubai-icons/packages/mygo/line"
 )
 
 //go:embed samples/*.png
@@ -33,138 +35,60 @@ var (
 	//go:embed tray-on.png
 	TrayOn []byte
 
-	//go:embed icons/lock.svg
-	lockSVG []byte
-	//go:embed icons/settings.svg
-	settingsSVG []byte
-	//go:embed icons/pause.svg
-	pauseSVG []byte
-	//go:embed icons/play.svg
-	playSVG []byte
-	//go:embed icons/arrow-left-right.svg
-	swapSVG []byte
+	Lock, Settings    = lined(line.Lock()), lined(line.Settings())
+	Pause, Play, Swap = lined(line.Pause()), lined(line.Play()), lined(line.ArrowLeftRight())
 
-	Lock, Settings    = ui.MustParseSVG(lockSVG), ui.MustParseSVG(settingsSVG)
-	Pause, Play, Swap = ui.MustParseSVG(pauseSVG), ui.MustParseSVG(playSVG), ui.MustParseSVG(swapSVG)
+	Sound, Waves, Pointer = lined(line.Volume2()), layer(lined(line.AudioLines()), kubai.AudioLines()), lined(line.Cursor())
+	Cloud, Captions, Stop = layer(lined(line.Cloud()), kubai.Cloud()), layer(lined(line.ClosedCaption()), kubai.Subtitles()), lined(line.Square())
+	Keyboard              = lined(line.Keyboard())
 
-	//go:embed icons/volume-2.svg
-	soundSVG []byte
-	//go:embed icons/audio-lines.svg
-	wavesSVG []byte
-	//go:embed icons/mouse-pointer-2.svg
-	pointerSVG []byte
-	//go:embed icons/cloud.svg
-	cloudSVG []byte
-	//go:embed icons/captions.svg
-	captionsSVG []byte
-	//go:embed icons/square.svg
-	stopSVG []byte
-	//go:embed icons/keyboard.svg
-	keyboardSVG []byte
+	Plus, Arrow, Trash, Reset = lined(line.Plus()), lined(line.ArrowRight()), lined(line.Trash()), lined(line.RotateCcw())
+	Sparkles, Check, Download = lined(line.Sparkles()), lined(line.Check()), lined(line.Download())
+	Sliders, Pencil, More     = layer(lined(line.Sliders()), kubai.Sliders()), lined(line.Pencil()), lined(line.MoreHorizontal())
+	Folder                    = lined(line.FolderOpen())
 
-	Sound, Waves, Pointer = ui.MustParseSVG(soundSVG), ui.MustParseSVG(wavesSVG), ui.MustParseSVG(pointerSVG)
-	Cloud, Captions, Stop = ui.MustParseSVG(cloudSVG), ui.MustParseSVG(captionsSVG), ui.MustParseSVG(stopSVG)
-	Keyboard              = ui.MustParseSVG(keyboardSVG)
+	Home, Languages, Book = layer(lined(line.Home()), kubai.Home()), layer(lined(line.Languages()), kubai.Languages()), layer(lined(line.Book()), kubai.Book())
+	History, Info, Chart  = layer(lined(line.History()), kubai.History()), layer(lined(line.Info()), kubai.Info()), layer(lined(line.ChartBar()), kubai.ChartBar())
 
-	//go:embed icons/plus.svg
-	plusSVG []byte
-	//go:embed icons/arrow-right.svg
-	arrowSVG []byte
-	//go:embed icons/trash-2.svg
-	trashSVG []byte
-	//go:embed icons/rotate-ccw.svg
-	resetSVG []byte
-	//go:embed icons/sparkles.svg
-	sparklesSVG []byte
-	//go:embed icons/check.svg
-	checkSVG []byte
-	//go:embed icons/download.svg
-	downloadSVG []byte
-	//go:embed icons/sliders-horizontal.svg
-	slidersSVG []byte
-	//go:embed icons/pencil.svg
-	pencilSVG []byte
-	//go:embed icons/ellipsis.svg
-	moreSVG []byte
+	Chevron, Move, Minus = lined(line.ChevronDown()), lined(line.Move()), lined(line.Minus())
+	Zap                  = lined(line.Zap())
+	Scan, Unlock, Quit   = lined(line.ScanText()), lined(line.LockOpen()), lined(line.Power())
+	Close                = lined(line.X())
 
-	Plus, Arrow, Trash, Reset = ui.MustParseSVG(plusSVG), ui.MustParseSVG(arrowSVG), ui.MustParseSVG(trashSVG), ui.MustParseSVG(resetSVG)
-	Sparkles, Check, Download = ui.MustParseSVG(sparklesSVG), ui.MustParseSVG(checkSVG), ui.MustParseSVG(downloadSVG)
-	Sliders, Pencil, More     = ui.MustParseSVG(slidersSVG), ui.MustParseSVG(pencilSVG), ui.MustParseSVG(moreSVG)
-	//go:embed icons/folder-open.svg
-	folderSVG []byte
-	Folder    = ui.MustParseSVG(folderSVG)
+	Picture, Copy, NoPicture = lined(line.Image()), lined(line.Copy()), lined(line.ImageOff())
+	ZoomIn                   = lined(line.ZoomIn())
+	External, Opens          = lined(line.ArrowUpRight()), lined(line.ExternalLink())
 
-	//go:embed icons/house.svg
-	homeSVG []byte
-	//go:embed icons/languages.svg
-	languagesSVG []byte
-	//go:embed icons/book.svg
-	bookSVG []byte
-	//go:embed icons/history.svg
-	historySVG []byte
-	//go:embed icons/info.svg
-	infoSVG []byte
-	//go:embed icons/chart-column.svg
-	chartSVG []byte
-
-	Home, Languages, Book = ui.MustParseSVG(homeSVG), ui.MustParseSVG(languagesSVG), ui.MustParseSVG(bookSVG)
-	History, Info, Chart  = ui.MustParseSVG(historySVG), ui.MustParseSVG(infoSVG), ui.MustParseSVG(chartSVG)
-
-	//go:embed icons/chevron-down.svg
-	chevronSVG []byte
-	Chevron    = ui.MustParseSVG(chevronSVG)
-	//go:embed icons/move.svg
-	moveSVG []byte
-	//go:embed icons/minus.svg
-	minusSVG    []byte
-	Move, Minus = ui.MustParseSVG(moveSVG), ui.MustParseSVG(minusSVG)
-	//go:embed icons/zap.svg
-	zapSVG []byte
-	Zap    = ui.MustParseSVG(zapSVG)
-
-	//go:embed icons/scan-text.svg
-	scanSVG []byte
-	//go:embed icons/lock-open.svg
-	unlockSVG []byte
-	//go:embed icons/power.svg
-	quitSVG []byte
-
-	Scan, Unlock, Quit = ui.MustParseSVG(scanSVG), ui.MustParseSVG(unlockSVG), ui.MustParseSVG(quitSVG)
-
-	//go:embed icons/x.svg
-	closeSVG []byte
-	Close    = ui.MustParseSVG(closeSVG)
-
-	//go:embed icons/image.svg
-	imageSVG []byte
-	//go:embed icons/image-off.svg
-	imageOffSVG []byte
-	//go:embed icons/copy.svg
-	copySVG []byte
-	//go:embed icons/zoom-in.svg
-	zoomInSVG []byte
-
-	Picture, Copy = ui.MustParseSVG(imageSVG), ui.MustParseSVG(copySVG)
-	NoPicture     = ui.MustParseSVG(imageOffSVG)
-	ZoomIn        = ui.MustParseSVG(zoomInSVG)
-
-	//go:embed icons/arrow-up-right.svg
-	externalSVG []byte
-	External    = ui.MustParseSVG(externalSVG)
-
-	//go:embed icons/external-link.svg
-	opensSVG []byte
-	Opens    = ui.MustParseSVG(opensSVG)
-
-	//go:embed icons/globe.svg
-	globeSVG []byte
 	//go:embed icons/github.svg
 	gitHubSVG     []byte
-	Globe, GitHub = ui.MustParseSVG(globeSVG), ui.MustParseSVG(gitHubSVG)
+	Globe, GitHub = lined(line.Globe()), ui.MustParseSVG(gitHubSVG)
 
 	Tray, _      = ui.DecodeBitmap(TrayIdle)
 	TrayAwake, _ = ui.DecodeBitmap(TrayOn)
 )
+
+var moving = map[*ui.SVG]*line.Icon{}
+
+func lined(ic *line.Icon) *ui.SVG {
+	s := ic.SVG(line.Options{}, false)
+	moving[s] = ic
+	return s
+}
+
+func Moving(s *ui.SVG) *line.Icon {
+	return moving[s]
+}
+
+var layered = map[*ui.SVG]*kubai.Icon{}
+
+func layer(s *ui.SVG, ic *kubai.Icon) *ui.SVG {
+	layered[s] = ic
+	return s
+}
+
+func Layered(s *ui.SVG) *kubai.Icon {
+	return layered[s]
+}
 
 func aspect(b []byte) float32 {
 	cfg, err := png.DecodeConfig(bytes.NewReader(b))

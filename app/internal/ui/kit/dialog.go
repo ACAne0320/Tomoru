@@ -50,7 +50,7 @@ func ResultMark(c *ui.Context, icon *ui.SVG, s string, ok bool) ui.Element {
 		col = p.Ink
 	}
 	return ui.Row(c).Gap(Space(1)).AlignItems(ui.Center).Children(func() {
-		ui.Icon(c, icon).FontSize(TextCaption).TextColor(col)
+		Icon(c, icon, TextCaption).TextColor(col)
 		ui.Text(c, s).FontSize(TextCaption).FontWeight(WeightMedium).TextColor(col)
 	})
 }
