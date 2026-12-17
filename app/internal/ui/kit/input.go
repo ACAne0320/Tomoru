@@ -14,7 +14,7 @@ func TextField(c *ui.Context, v *string) ui.Element {
 
 func TextBox(c *ui.Context, v *string) ui.Element {
 	p := Colors(c)
-	in := ui.TextAreaBase(c, v).Padding(Space(3)).Radius(RadiusField).FontSize(TextBody).TextColor(p.Ink)
+	in := ui.TextAreaBase(c, v).Padding(Space(3), ScrollbarLane, Space(3), Space(3)).Radius(RadiusField).FontSize(TextBody).TextColor(p.Ink)
 	return fieldFace(c, in)
 }
 

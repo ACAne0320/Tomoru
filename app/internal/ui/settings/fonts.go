@@ -91,7 +91,7 @@ func (s *Settings) fontDialog(c *ui.Context) {
 				s.core.UpdatePrefs(func(p *prefs.Prefs) { p.Font = f })
 				d.open = false
 			}
-		}).Height(400).MinHeight(kit.Space(30)).Shrink(1).Margin(0, -kit.Space(3)).Children(func() {
+		}).Height(400).MinHeight(kit.Space(30)).Shrink(1).Margin(0, -kit.Space(6), 0, -kit.Space(3)).Padding(0, kit.Space(3), 0, 0).Children(func() {
 			if len(shown) == 0 {
 				ui.Text(c, locales.FontNoMatch()).FontSize(kit.TextBody).TextColor(p.InkMuted).Padding(kit.Space(4))
 			}

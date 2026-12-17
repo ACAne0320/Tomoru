@@ -38,7 +38,7 @@ func (d *Window) View(c *ui.Context) {
 		if d.scroll.Y >= d.scroll.MaxY {
 			d.scroll.Y = math.MaxFloat32
 		}
-		ui.Scroll(c).TrackScroll(&d.scroll).Grow(1).Basis(0).MinHeight(0).Children(func() {
+		kit.BesideScrollbar(ui.Scroll(c)).TrackScroll(&d.scroll).Grow(1).Basis(0).MinHeight(0).Children(func() {
 			ui.Column(c).Gap(kit.Space(3)).Children(func() {
 				d.source(c)
 				d.translation(c)

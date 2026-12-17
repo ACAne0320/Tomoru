@@ -175,7 +175,7 @@ func (d *Card) translation(c *ui.Context) {
 		if d.scroll.Y >= d.scroll.MaxY {
 			d.scroll.Y = math.MaxFloat32
 		}
-		ui.Scroll(c).TrackScroll(&d.scroll).Shrink(1).MinHeight(0).Children(func() {
+		kit.BesideScrollbar(ui.Scroll(c)).TrackScroll(&d.scroll).Shrink(1).MinHeight(0).Children(func() {
 			shared.Translated(c, im.Text, im.Running, kit.Colors(c).Ink, &d.md)
 		})
 	case im.Running:

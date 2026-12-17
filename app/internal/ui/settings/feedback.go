@@ -50,7 +50,7 @@ func (s *Settings) feedbackDialog(c *ui.Context) {
 		})
 		ui.Column(c).Gap(kit.Space(2)).MinHeight(0).Children(func() {
 			if kit.Disclosure(c, &d.textUnfolded, locales.FeedbackShow()) {
-				ui.Scroll(c).MaxHeight(200).MinHeight(kit.Space(16)).Padding(kit.Space(3)).Radius(kit.RadiusField).Border(1, p.Line).Children(func() {
+				ui.Scroll(c).MaxHeight(200).MinHeight(kit.Space(16)).Padding(kit.Space(3), kit.ScrollbarLane, kit.Space(3), kit.Space(3)).Radius(kit.RadiusField).Border(1, p.Line).Children(func() {
 					kit.Caption(c, k.Feedback(kind, d.what)).Selectable()
 				})
 			}

@@ -170,7 +170,7 @@ func (s *Settings) learnFound(c *ui.Context) {
 		})
 		return
 	}
-	ui.Scroll(c).MaxHeight(320).Children(func() {
+	kit.BesideScrollbar(ui.Scroll(c)).MaxHeight(320).Children(func() {
 		ui.Column(c).Radius(kit.RadiusField).Border(1, p.Line).Clip().Children(func() {
 			for i, sg := range l.Suggestions {
 				col := ui.Column(c.Key(sg.Src)).Gap(kit.Space(1)).Padding(kit.Space(3), kit.Space(4))

@@ -5,7 +5,7 @@ import "github.com/egoist/mygo/ui"
 var focusRingRoom = Space(1)
 
 func roomForFocusRings(clip ui.Element) ui.Element {
-	return clip.Padding(0, focusRingRoom).Margin(0, -focusRingRoom)
+	return clip.Padding(0, ScrollbarLane, 0, focusRingRoom).Margin(0, -ScrollbarLane, 0, -focusRingRoom)
 }
 
 func FadeScroll(c *ui.Context, s *ui.ScrollState, fn func()) ui.Element {
