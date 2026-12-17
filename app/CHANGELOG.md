@@ -14,6 +14,8 @@
   below it. ([#241](https://github.com/ACAne0320/Tomoru/pull/241))
 - Lines that are still translating no longer blank out and reappear from the start when they
   scroll back into view. ([#242](https://github.com/ACAne0320/Tomoru/pull/242))
+- A sentence running just past two lines no longer leaves its last word or two on a separate line
+  to be translated alone. ([#243](https://github.com/ACAne0320/Tomoru/pull/243))
 
 ## 0.2.10
 
