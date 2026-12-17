@@ -278,7 +278,8 @@ func Paper(c *ui.Context) {
 	t.Danger, t.Success = p.Danger, p.Ok
 	t.Focus = p.Lantern.Alpha(.6)
 	t.Selection = p.Lantern.Alpha(.3)
-	t.Scrollbar = p.Ink.Alpha(.22)
+	t.Scrollbar = p.Ink.Alpha(.4)
+	t.ScrollbarStyle = ui.ScrollbarStyle{TrackWidth: ScrollbarLane, ThumbWidth: 4, MinLength: 32, Hover: p.Ink.Alpha(.5), Active: p.Ink.Alpha(.6)}
 	c.SetTheme(&t)
 }
 
@@ -301,6 +302,12 @@ const (
 const Tabular = "tnum"
 
 func Space(n int) float32 { return 4 * float32(n) }
+
+var ScrollbarLane = Space(4)
+
+func BesideScrollbar(scroll ui.Element) ui.Element {
+	return scroll.Padding(0, ScrollbarLane, 0, 0).Margin(0, -ScrollbarLane, 0, 0)
+}
 
 const (
 	CardGap    = 16
