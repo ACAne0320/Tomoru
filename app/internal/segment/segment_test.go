@@ -93,7 +93,7 @@ func TestFinal(t *testing.T) {
 		}
 	})
 	t.Run("a long clause is cut at the last comma", func(t *testing.T) {
-		got := commits(zh(50).Final(chars("我们今天要玩的是一款新出的角色扮演游戏，听说剧情非常感人", 0)))
+		got := commits(zh(44).Final(chars("我们今天要玩的是一款新出的角色扮演游戏，听说剧情非常感人", 0)))
 		if !slices.Equal(texts(got), []string{"我们今天要玩的是一款新出的角色扮演游戏，"}) || got[0].Reason != "length" {
 			t.Errorf("%+v", got)
 		}
@@ -250,7 +250,7 @@ func TestFinalsEnd(t *testing.T) {
 }
 
 func TestLength(t *testing.T) {
-	long := "我们今天要玩的是一款新出的角色扮演游戏，听说剧情非常感人，画面也很漂亮，所以大家一起来看看吧然后"
+	long := "我们今天要玩的是一款新出的角色扮演游戏，听说剧情非常感人，画面也很漂亮，所以大家一起来看看吧然后我们马上就开始游戏了"
 	got := commits(New(Config{}).Final(chars(long, 0)))
 	if !slices.Equal(texts(got), []string{"我们今天要玩的是一款新出的角色扮演游戏，听说剧情非常感人，画面也很漂亮，"}) || got[0].Reason != "length" {
 		t.Errorf("%+v", got)
@@ -276,6 +276,22 @@ func TestLength(t *testing.T) {
 	got = commits(New(Config{FinalsEndUtterances: true}).Final(toks))
 	if !slices.Equal(texts(got), []string{"She was still struggling, often losing sleep in the middle of the night,", "feeling unfocused, unmotivated during the day."}) || got[0].Reason != "length" {
 		t.Errorf("%q", texts(got))
+	}
+}
+
+func TestLengthWaitsForANearSentenceEnd(t *testing.T) {
+	s := zhVol()
+	said := ""
+	var got []Segment
+	for i, w := range strings.Fields("Let's actually see if I put two hundred and fifty-five zero zero and put it somewhere in here .") {
+		if w != "." {
+			w = " " + w
+		}
+		said += w
+		got = append(got, commits(s.Volatile(vol(said, 0), float64(i+1)*.3, 0))...)
+	}
+	if !slices.Equal(texts(got), []string{"Let's actually see if I put two hundred and fifty-five zero zero and put it somewhere in here."}) || got[0].Reason != "sentence" {
+		t.Errorf("%+v", got)
 	}
 }
 

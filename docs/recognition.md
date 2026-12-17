@@ -221,8 +221,10 @@ The segmenter becomes the recognizer's follower:
 4. Volatile text commits a sentence only where the adapter says its volatile sentence ends hold:
    Qwen cloud through `steady` (as now), the batch runner by sending them as finals (above).
 5. One safety cut stays: a sentence wider than two lines (90, a CJK character two wide, as the
-   benchmark's Long % counts), pending or ended, is cut within them, at its last clause mark, else
-   between its last two words, as often as it takes. Ended ones came with OpenAI's stretches,
+   benchmark's Long % counts) by more than a quarter, pending or ended, is cut within the two lines,
+   at its last clause mark, else between its last two words, as often as it takes. A sentence
+   ending within that quarter stays whole, so its last word or two don't make a line of their own
+   ("…put it somewhere in" / "here."). Ended ones came with OpenAI's stretches,
    final at once, a sentence of 120 letters whole (step 5).
 
 Removed from the segmenter: `FinalPause`, `VolatilePause`, `ClausePause`, `MinClause`, `VoiceCuts`
