@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -1152,21 +1153,43 @@ func TestSizeOff(t *testing.T) {
 	}
 }
 
-func TestPreviewShowsNewestAtLargestSize(t *testing.T) {
+func TestPreviewShowsEveryNewestSampleWhole(t *testing.T) {
+	t.Run("ja to en", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "ja", "en", prefs.StyleImmersive, false) })
+	t.Run("en to ja, box, translation first", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "en", "ja", prefs.StyleBox, true) })
+}
+
+func previewShowsEveryNewestSampleWhole(t *testing.T, src, tgt string, style prefs.Style, tgtFirst bool) {
 	k := coretest.New()
-	k.Prefs.SrcSize, k.Prefs.TgtSize = 60, 60
+	k.Prefs.Src, k.Prefs.Tgt, k.Prefs.SrcSize, k.Prefs.TgtSize = src, tgt, 60, 60
+	k.Prefs.SetStyle(style)
+	k.Prefs.TgtFirst = tgtFirst
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
 	tt := ui.NewTester(s.View, Width, 1400)
 	tt.Advance(time.Second)
-	samples, _ := subtitle.Rolling(k.Prefs, tt.Now())
-	newest := samples[len(samples)-1]
-	line, ok := tt.Find(newest.Tgt)
-	if !ok {
-		t.Fatalf("no %q in %q", newest.Tgt, tt.Texts())
+	ref := k.Prefs
+	ref.Src, ref.Tgt = "ja", "en"
+	one := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Children(func() {
+			subtitle.Draw(c, []subtitle.Entry{{Src: "あ", Lang: "ja", Tgt: "A"}}, ref, .8, Width, subtitle.NoBlock)
+		})
+	}, Width, 1400)
+	line := map[string]float32{}
+	for _, text := range []string{"あ", "A"} {
+		r, _ := one.Find(text)
+		line[text] = r.H
 	}
-	if full := float32(k.Prefs.TgtSize) * .8; line.H < full {
-		t.Errorf("the preview shows %vpx of the newest line, want at least %v", line.H, full)
+	for range 10 {
+		samples, _ := subtitle.Rolling(k.Prefs, tt.Now())
+		newest := samples[len(samples)-1]
+		for text, h := range map[string]float32{newest.Src: line["あ"], newest.Tgt: line["A"]} {
+			got, ok := tt.Find(text)
+			lines := got.H / h
+			if whole := float32(math.Round(float64(lines))); !ok || whole < 1 || math.Abs(float64(lines-whole)) > .02 {
+				t.Errorf("the preview shows %.2f lines of %q", lines, text)
+			}
+		}
+		tt.Advance(subtitle.RollEvery)
 	}
 }
 
