@@ -33,8 +33,8 @@ func (s *Settings) subtitles(c *ui.Context) {
 	samples, next := subtitle.Rolling(*p, c.Now())
 	c.After(next)
 	w, _ := c.Size()
-	kit.Stage(c).Height(250).Padding(0, kit.Space(10), kit.Space(7)).Children(func() {
-		ui.Column(c).Gap(kit.Space(2)).AlignSelf(ui.Stretch).Children(func() {
+	kit.Stage(c).Height(250).Children(func() {
+		ui.Column(c).Absolute().Left(kit.Space(10)).Right(kit.Space(10)).Bottom(kit.Space(7)).Gap(kit.Space(2)).Children(func() {
 			subtitle.Draw(c, samples, *p, .8, max(320, w-s.navWidth-kit.Space(44)), subtitle.NoBlock)
 		})
 	})
@@ -92,8 +92,8 @@ func (s *Settings) styleText(c *ui.Context, p *prefs.Prefs, custom bool) {
 			kit.Control(c, func() { kit.Slider(c, v, lo, hi, unit, label).Grow(1) })
 		})
 	}
-	slider(0, locales.SrcSize(), tgtOnly, &p.SrcSize, 14, 36, "")
-	slider(1, locales.TgtSize(), srcOnly, &p.TgtSize, 18, 48, "")
+	slider(0, locales.SrcSize(), tgtOnly, &p.SrcSize, 14, 60, "")
+	slider(1, locales.TgtSize(), srcOnly, &p.TgtSize, 18, 60, "")
 	slider(2, locales.TextOpacity(), false, &p.TextOpacity, prefs.MinTextOpacity, 100, "%")
 	kit.SettingRowOff(c, 3, locales.OrderLabel(), "", tgtOnly || srcOnly, func() {
 		kit.Control(c, func() {
