@@ -18,7 +18,8 @@ two lines stays together when translated.
   ([#245](https://github.com/ACAne0320/Tomoru/pull/245))
 - Subtitles can be bigger: in Subtitle style, the original and the translation now both go up
   to 60. ([#239](https://github.com/ACAne0320/Tomoru/issues/239) by @JapanACGlover,
-  [#246](https://github.com/ACAne0320/Tomoru/pull/246), [#248](https://github.com/ACAne0320/Tomoru/pull/248))
+  [#246](https://github.com/ACAne0320/Tomoru/pull/246), [#248](https://github.com/ACAne0320/Tomoru/pull/248),
+  [#250](https://github.com/ACAne0320/Tomoru/pull/250))
 
 ### Fixed
 

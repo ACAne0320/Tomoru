@@ -215,6 +215,24 @@ func SlotHeight(p prefs.Prefs, k float32, boxed bool) float32 {
 	return h
 }
 
+func NewestHeight(c *ui.Context, p prefs.Prefs, k float32) float32 {
+	lines := func(code string, size float64, n int) float32 {
+		_, h := c.MeasureText(0, ui.Span{Text: "Ag" + measureSample(code), Font: family(p), Size: float32(size) * k, Weight: 700, Lang: code})
+		return float32(n) * h
+	}
+	h := lines(sampleSrc(p), p.SrcSize, 2) + 2*k + lines(p.Tgt, p.TgtSize, 3)
+	switch p.Display {
+	case prefs.DisplayTgt:
+		h = lines(p.Tgt, p.TgtSize, 3)
+	case prefs.DisplaySrc:
+		h = lines(sampleSrc(p), p.SrcSize, 3)
+	}
+	if p.Style == prefs.StyleBox {
+		h += 2 * bandPadY * k
+	}
+	return h
+}
+
 func Align(p prefs.Prefs) ui.Align {
 	if p.Align == prefs.AlignCenter {
 		return ui.Center
