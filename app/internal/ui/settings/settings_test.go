@@ -583,10 +583,7 @@ func TestOwnServerWithoutKey(t *testing.T) {
 	}
 }
 
-// A service in use whose key is gone shows its form on the page; setting up
-// another service of the same kind meanwhile keeps the dialog's form as
-// typed, rather than the two forms opening each other every frame.
-func TestServiceSetupBesideServiceWithoutKey(t *testing.T) {
+func TestSetupFormKeptBesideServiceMissingItsKey(t *testing.T) {
 	k, s, tt := enginesPage(t, nil)
 	k.UpdatePrefs(func(p *prefs.Prefs) { p.ASR = core.QwenCloud })
 	choose(t, tt, k, core.ASR, locales.EngineOpenAi())

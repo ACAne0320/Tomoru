@@ -116,7 +116,10 @@ func TestGallery(t *testing.T) {
 			k.Prefs.ASR = "apple"
 		}},
 		{"engines-service", 1900, func() { k.Prefs.ASR = "qwen3-asr-1.7b"; s.setUp(core.MT, core.HyMTCloud) }},
-		{"engines-service-set", 1900, func() { k.SaveAPI(prefs.Service{ID: core.HyMTCloud}, "sk"); *s.serviceEdit(core.HyMTCloud) = serviceEdit{} }},
+		{"engines-service-set", 1900, func() {
+			k.SaveAPI(prefs.Service{ID: core.HyMTCloud}, "sk")
+			*s.serviceEdit(core.HyMTCloud) = serviceEdit{}
+		}},
 		{"engines-api", 1900, func() {
 			id := k.SaveEndpoint(prefs.Endpoint{Name: "Qwen-VL", URL: "https://dashscope.aliyuncs.com/compatible-mode", Model: "qwen-vl-max"}, "sk")
 			s.closeSetup(core.MT)
