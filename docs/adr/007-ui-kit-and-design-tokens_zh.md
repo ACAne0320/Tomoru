@@ -33,5 +33,5 @@
 ## 证据
 
 - `app/internal/ui/kit/shortcut_test.go`：`TestAccelerator` 拒绝只带 Shift 的键。
-- `app/internal/ui/kit/choice_test.go`：`TestOptionOff`：`Off` 选项不能被选中。
+- `app/internal/ui/kit/option_test.go`：`TestOptionOff`、`TestOptionTiles`：`Off` 选项不管是行还是卡片都不能被选中。
 - `app/internal/ui/kit/heatmap_test.go`：热力图的布局和悬停。

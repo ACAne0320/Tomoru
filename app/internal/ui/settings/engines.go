@@ -24,9 +24,11 @@ func (s *Settings) engines(c *ui.Context) {
 	k := s.core
 	p := kit.Colors(c)
 	ui.Text(c, locales.TabEngines()).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink)
-	s.kind(c, core.ASR)
 	ui.Column(c).Gap(kit.GroupGap).Children(func() {
+		s.kind(c, core.ASR)
 		s.speakersCard(c)
+	})
+	ui.Column(c).Gap(kit.GroupGap).Children(func() {
 		s.kind(c, core.MT)
 		kit.RowsCard(c).Children(func() {
 			kit.SettingRow(c, 0, locales.DraftLabel(), locales.DraftDesc(), func() {
@@ -39,48 +41,57 @@ func (s *Settings) engines(c *ui.Context) {
 		})
 	})
 	s.pictures(c)
+	s.endpointDialog(c)
 	if dir := k.ModelsDir(); dir != "" {
 		kit.Group(c, locales.StorageTitle(), nil, kit.RowsCard, func() {
 			s.modelsFolder(c, dir)
+			s.unused(c)
 		})
 	}
 }
 
 type enginesEdit struct {
-	shown     map[core.Kind]string
-	addingAPI bool
-	api       endpointEdit
-	svc       map[core.Kind]*serviceEdit
+	setup map[core.Kind]string
+	api   endpointEdit
+	svc   map[string]*serviceEdit
 }
 
-func (s *Settings) serviceEdit(kind core.Kind) *serviceEdit {
+func (s *Settings) serviceEdit(id string) *serviceEdit {
 	if s.svc == nil {
-		s.svc = map[core.Kind]*serviceEdit{}
+		s.svc = map[string]*serviceEdit{}
 	}
-	if s.svc[kind] == nil {
-		s.svc[kind] = &serviceEdit{}
+	if s.svc[id] == nil {
+		s.svc[id] = &serviceEdit{}
 	}
-	return s.svc[kind]
-}
-
-func (s *Settings) shownFamily(kind core.Kind, fams [][]core.Engine) int {
-	if i := slices.IndexFunc(fams, func(f []core.Engine) bool { return f[0].Family() == s.shown[kind] }); i >= 0 {
-		return i
-	}
-	return max(0, slices.IndexFunc(fams, func(f []core.Engine) bool { return s.inUse(f) }))
+	return s.svc[id]
 }
 
 const progressRedraw = 250 * time.Millisecond
 
-func (s *Settings) show(kind core.Kind, family string) {
-	s.shown[kind] = family
+var formWidth = kit.Space(130)
+
+func (s *Settings) setUp(kind core.Kind, family string) {
+	if s.setup == nil {
+		s.setup = map[core.Kind]string{}
+	}
+	s.setup[kind] = family
+	s.closeService(kind)
+}
+
+func (s *Settings) closeSetup(kind core.Kind) {
+	delete(s.setup, kind)
+	s.closeService(kind)
+}
+
+func (s *Settings) closeService(kind core.Kind) {
 	if kind == core.MT {
-		s.addingAPI = false
 		s.closeAPI()
 	}
-	if d := s.serviceEdit(kind); d.open {
-		s.core.ForgetTest(d.test)
-		*d = serviceEdit{}
+	for id, d := range s.svc {
+		if _, ok := s.core.Engine(kind, id); ok && d.open {
+			s.core.ForgetTest(d.test)
+			*d = serviceEdit{}
+		}
 	}
 }
 
@@ -92,7 +103,7 @@ func (s *Settings) pictures(c *ui.Context) {
 		chosen.ID = id
 	}
 	kit.Group(c, locales.ImageTitle(), nil, kit.RowsCard, func() {
-		kit.SettingRow(c, 0, locales.ImageEngine(), "", func() {
+		kit.SettingRow(c, 0, locales.Engine(), "", func() {
 			kit.Control(c, func() {
 				kit.Picker(c, shared.EngineName(chosen), func(m *ui.Menu) {
 					all := k.ImageEngines()
@@ -121,7 +132,7 @@ func (s *Settings) pictures(c *ui.Context) {
 							}
 						}
 					}
-				}).Grow(1).Shrink(1).MinWidth(0).Label(locales.ImageEngine())
+				}).Grow(1).Shrink(1).MinWidth(0).Label(locales.Engine())
 			})
 		})
 		kit.SettingRow(c, 1, locales.ImageShortcutRow(), "", func() {
@@ -194,64 +205,177 @@ func (s *Settings) kind(c *ui.Context, kind core.Kind) {
 		title = locales.EnginesMt()
 	}
 	fams := k.Families(kind)
-	shown := s.shownFamily(kind, fams)
-	adding := kind == core.MT && s.addingAPI
-	rows := make([]kit.Choice, len(fams))
-	for i, f := range fams {
-		rows[i] = s.choice(c, f, i == shown && !adding)
-		if i == 0 || f[0].Cloud != fams[i-1][0].Cloud {
-			rows[i].Head = locales.TagLocal()
-			if f[0].Cloud {
-				rows[i].Head = locales.TagCloud()
-			}
-		}
+	if len(fams) == 0 {
+		return
 	}
-	kit.Group(c.Key(kind), title, nil, kit.SplitCard, func() {
-		kit.SplitList(c, func() {
-			if online, _ := k.Network(); kind == core.MT && !online {
-				kit.Warning(c, locales.OfflineNote()).Margin(kit.Space(2), kit.Space(3))
+	cur := max(0, slices.IndexFunc(fams, s.inUse))
+	f := fams[cur]
+	kit.Group(c.Key(kind), title, nil, kit.RowsCard, func() {
+		if online, _ := k.Network(); kind == core.MT && !online {
+			kit.Warning(c, locales.OfflineNote()).Margin(kit.Space(3), 0, kit.Space(1))
+		}
+		kit.SettingRow(c, 0, locales.Engine(), shared.FamilyNote(f), func() {
+			kit.Control(c, func() {
+				kit.Picker(c, shared.FamilyName(f), s.familyMenu(kind, fams)).Grow(1).Shrink(1).MinWidth(0).Label(title)
+			})
+		})
+		i := s.detail(c, kind, f, 1)
+		s.elsewhere(c, fams, cur, i)
+	})
+	s.setupDialog(c, kind, fams)
+}
+
+func (s *Settings) familyMenu(kind core.Kind, fams [][]core.Engine) func(m *ui.Menu) {
+	k := s.core
+	return func(m *ui.Menu) {
+		for i, f := range fams {
+			if i == 0 || f[0].Cloud != fams[i-1][0].Cloud {
+				if i > 0 {
+					m.Separator()
+				}
+				head := locales.TagLocal()
+				if f[0].Cloud {
+					head = locales.TagCloud()
+				}
+				m.Item(head).Disabled(true)
 			}
-			show, use := kit.ChoiceList(c, title, rows)
-			if show >= 0 {
-				s.show(kind, fams[show][0].Family())
+			tag, meta := s.state(f)
+			item := m.Item(shared.FamilyName(f)).Checked(s.inUse(f))
+			if tag != "" {
+				item = item.Trailing(tag)
 			}
-			if use >= 0 {
-				if e, ok := k.Pick(fams[use]); ok {
+			if len(meta) > 0 {
+				item = item.Subtitle(strings.Join(meta, locales.ListSeparator()))
+			}
+			if item.Chosen() {
+				e, ok := k.Pick(f)
+				if ok && (kind != core.ASR || k.SpokenWith(f[0]) == k.Preferences().Src) {
 					k.Use(kind, e.ID)
+				} else {
+					s.setUp(kind, f[0].Family())
 				}
 			}
-			if kind == core.MT && kit.AddRow(c, locales.AddApi()).Clicked() {
-				s.show(kind, "")
-				s.addingAPI = true
-				s.editAPI(&s.api, prefs.Endpoint{})
+		}
+		if kind != core.MT {
+			return
+		}
+		m.Separator()
+		if m.Item(locales.AddApi() + "…").Chosen() {
+			s.editAPI(&s.learnAPI, prefs.Endpoint{})
+		}
+	}
+}
+
+func (s *Settings) homeLink(c *ui.Context, f []core.Engine) {
+	if label, url := home(f[0].Family()); url != "" {
+		if kit.Button(c, kit.Quiet, kit.Small, assets.External, label).Clicked() {
+			c.OpenURL(url)
+		}
+	}
+}
+
+func (s *Settings) setupDialog(c *ui.Context, kind core.Kind, fams [][]core.Engine) {
+	k := s.core
+	family, ok := s.setup[kind]
+	if !ok {
+		return
+	}
+	i := slices.IndexFunc(fams, func(f []core.Engine) bool { return f[0].Family() == family })
+	if i < 0 || s.inUse(fams[i]) {
+		s.closeSetup(kind)
+		return
+	}
+	f := fams[i]
+	open := true
+	kit.Dialog(c.Key([2]any{"setup", kind}), &open, shared.FamilyName(f), shared.FamilyNote(f), func() {
+		if src := k.Preferences().Src; kind == core.ASR {
+			switch then := k.SpokenWith(f[0]); {
+			case then == src:
+			case src == lang.Auto:
+				kit.Warning(c, locales.CantDetectSwitch(shared.LangName(then)))
+			default:
+				kit.Warning(c, locales.DoesntHearSwitch(shared.LangName(src), shared.LangName(then)))
 			}
-		})
-		kit.SplitDetail(c, func() {
-			switch {
-			case adding:
-				s.apiPane(c)
-			case len(fams) > 0:
-				s.detail(c, kind, fams[shown])
+		}
+		ui.Column(c).Children(func() { s.detail(c, kind, f, 0) })
+		kit.DialogActions(c, func() {
+			ui.Box(c).Grow(1)
+			if kit.Button(c, kit.Plain, kit.Medium, nil, locales.Done()).Clicked() {
+				open = false
+			}
+			if e, ok := k.Pick(f); ok && kit.Button(c, kit.Primary, kit.Medium, nil, locales.Use()).Clicked() {
+				k.Use(kind, e.ID)
 			}
 		})
 	})
+	if !open {
+		s.closeSetup(kind)
+	}
+}
+
+func (s *Settings) elsewhere(c *ui.Context, fams [][]core.Engine, cur, i int) {
+	k := s.core
+	if k.ModelsMoving().Active {
+		return
+	}
+	for j, f := range fams {
+		if j == cur {
+			continue
+		}
+		for _, e := range f {
+			if e.Model == nil {
+				continue
+			}
+			st := k.ModelStatus(e.ID)
+			if st.State != models.Downloading {
+				continue
+			}
+			c.After(progressRedraw)
+			kit.SettingRowUnder(c.Key(e.ID), i, shared.EngineName(e), "", func() {
+				s.download(c, e, st, true)
+			}, func() {
+				kit.OptionProgress(c, float64(st.Done)/float64(max(st.Total, 1)), locales.Downloading(shared.Size(st.Done), shared.Size(st.Total)))
+			})
+			i++
+		}
+	}
+}
+
+func (s *Settings) unused(c *ui.Context) {
+	k := s.core
+	if k.ModelsMoving().Active {
+		return
+	}
+	i := 1
+	for _, kind := range []core.Kind{core.ASR, core.MT} {
+		for _, f := range k.Families(kind) {
+			if s.inUse(f) {
+				continue
+			}
+			for _, e := range f {
+				if e.Model == nil || k.ModelStatus(e.ID).State != models.Ready {
+					continue
+				}
+				kit.SettingRow(c.Key(e.ID), i, shared.EngineName(e), shared.Size(e.Model.Size), func() { s.deleteModel(c, e) })
+				i++
+			}
+		}
+	}
 }
 
 func (s *Settings) inUse(f []core.Engine) bool {
 	return slices.ContainsFunc(f, func(e core.Engine) bool { return e.ID == s.core.InUse(e.Kind) })
 }
 
-func (s *Settings) choice(c *ui.Context, f []core.Engine, shown bool) kit.Choice {
+func (s *Settings) state(f []core.Engine) (tag string, meta []string) {
 	k := s.core
-	name := shared.FamilyName(f)
-	r := kit.Choice{Key: f[0].Family(), Shown: shown, Title: name, Use: locales.UseEngine(name)}
 	_, usable := k.Pick(f)
-	r.On, r.Off = s.inUse(f), !usable
+	on := s.inUse(f)
 	switch {
 	case f[0].ID == "apple":
-		r.Tag = locales.TagBuiltIn()
+		tag = locales.TagBuiltIn()
 	case slices.ContainsFunc(f, k.Recommended):
-		r.Tag, r.Accent = locales.TagRecommended(), true
+		tag = locales.TagRecommended()
 	}
 	sizes := len(f) > 1 && (f[0].Model != nil || f[0].Family() == "cloud")
 	var loading *core.Engine
@@ -271,47 +395,46 @@ func (s *Settings) choice(c *ui.Context, f []core.Engine, shown bool) kit.Choice
 		}
 	}
 	switch {
-	case r.On && sizes:
+	case on && sizes:
 		for _, e := range f {
 			if e.ID == k.InUse(e.Kind) {
-				r.Meta = sizeLabel(e)
+				meta = []string{sizeLabel(e)}
 			}
 		}
 		if loading != nil {
-			r.Meta += " · " + locales.SizeDownloading(loading.Model.Label)
+			meta = append(meta, locales.SizeDownloading(loading.Model.Label))
 		}
-	case !r.On && f[0].Kind == core.ASR && k.SpokenWith(f[0]) != k.Preferences().Src:
-		r.Meta, r.Warn = locales.DoesntHear(shared.LangName(k.Preferences().Src)), true
+	case !on && f[0].Kind == core.ASR && k.SpokenWith(f[0]) != k.Preferences().Src:
+		meta = []string{locales.DoesntHear(shared.LangName(k.Preferences().Src))}
 		if k.Preferences().Src == lang.Auto {
-			r.Meta = locales.CantDetect()
+			meta = []string{locales.CantDetect()}
 		}
 	case loading != nil:
-		r.Meta = locales.Downloading(shared.Size(st.Done), shared.Size(st.Total))
+		meta = []string{locales.Downloading(shared.Size(st.Done), shared.Size(st.Total))}
 		if sizes {
-			r.Meta = locales.SizeDownloading(loading.Model.Label) + " · " + r.Meta
+			meta = []string{locales.SizeDownloading(loading.Model.Label), meta[0]}
 		}
 	case f[0].Cloud && !usable:
-		r.Meta = locales.NeedsKey()
+		meta = []string{locales.NeedsKey()}
 		if core.SelfHosted(f[0].ID) {
-			r.Meta = locales.NeedsKeyOrServer()
+			meta = []string{locales.NeedsKeyOrServer()}
 		}
 	case f[0].Model != nil && len(have) == 0:
-		r.Meta = locales.NotDownloaded(shared.Size(f[0].Model.Size))
+		meta = []string{locales.NotDownloaded(shared.Size(f[0].Model.Size))}
 		if sizes {
-			r.Meta = locales.SizesNotDownloaded(len(f))
+			meta = []string{locales.SizesNotDownloaded(len(f))}
 		}
 	case sizes && f[0].Model != nil:
-		r.Meta = locales.SizesDownloaded(len(f), strings.Join(have, locales.ListSeparator()))
+		meta = []string{locales.SizesDownloaded(len(f), strings.Join(have, locales.ListSeparator()))}
 	case f[0].Model != nil:
-		r.Meta = locales.Downloaded()
+		meta = []string{locales.Downloaded()}
 	default:
-		r.Meta = cmp.Or(summary(k, f[0]), shared.FamilyNote(f))
+		meta = summary(k, f[0])
+		if len(meta) == 0 {
+			meta = []string{shared.FamilyNote(f)}
+		}
 	}
-	if loading != nil && !shown {
-		c.After(progressRedraw)
-		r.Downloading, r.Progress = true, float64(st.Done)/float64(max(st.Total, 1))
-	}
-	return r
+	return tag, meta
 }
 
 func sizeLabel(e core.Engine) string {
@@ -322,85 +445,50 @@ func sizeLabel(e core.Engine) string {
 	return size.Label
 }
 
-func head(c *ui.Context, label string) {
-	ui.Text(c, label).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(kit.Colors(c).Ink).MaxLines(1).Margin(kit.Space(2), 0, 0)
-}
-
-func summary(k *core.Core, e core.Engine) string {
+func summary(k *core.Core, e core.Engine) []string {
 	switch {
 	case e.Endpoint != nil:
-		return e.Endpoint.Model + " · " + host(e.Endpoint.URL)
+		return []string{e.Endpoint.Model, host(e.Endpoint.URL)}
 	case e.Cloud && (k.API(e.ID).Key || k.API(e.ID).URL != "" && !core.NeedsKey(e.ID, k.API(e.ID).URL)):
 		a := k.API(e.ID)
 		info := core.ServiceOf(e.ID)
 		u, model := cmp.Or(a.URL, info.URL), cmp.Or(a.Model, info.Default())
 		if !a.Key {
-			return model + " · " + host(u)
+			return []string{model, host(u)}
 		}
-		return model + " · " + host(u) + " · " + locales.KeySaved()
+		return []string{model, host(u), locales.KeySaved()}
 	}
-	return ""
+	return nil
 }
 
-func (s *Settings) detail(c *ui.Context, kind core.Kind, f []core.Engine) {
+func (s *Settings) detail(c *ui.Context, kind core.Kind, f []core.Engine, i int) int {
 	k := s.core
-	p := kit.Colors(c)
-	inUse := s.inUse(f)
-	ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Start).Children(func() {
-		ui.Text(c, shared.FamilyName(f)).FontSize(kit.TextTitle).FontWeight(kit.WeightHeavy).TextColor(p.Ink).MaxLines(2).Grow(1)
-		if ep := f[0].Endpoint; ep != nil {
-			if kit.Button(c, kit.Destructive(kit.Quiet), kit.Small, assets.Trash, locales.Delete()).Clicked() {
-				s.deleteAPI(c, *ep)
-			}
-		} else if label, url := home(f[0].Family()); url != "" {
-			if kit.Button(c, kit.Quiet, kit.Small, assets.External, label).Clicked() {
-				c.OpenURL(url)
-			}
-		}
-	})
-	if note := shared.FamilyNote(f); note != "" {
-		kit.Caption(c, note).Margin(-kit.Space(2), 0, 0)
-	}
-	if src := k.Preferences().Src; kind == core.ASR && !inUse {
-		switch then := k.SpokenWith(f[0]); {
-		case then == src:
-		case src == lang.Auto:
-			kit.Warning(c, locales.CantDetectSwitch(shared.LangName(then)))
-		default:
-			kit.Warning(c, locales.DoesntHearSwitch(shared.LangName(src), shared.LangName(then)))
-		}
-	}
 	switch e := f[0]; e.Source() {
 	case core.SourceLocal:
 		label := locales.ModelSizes()
 		if len(f) == 1 {
 			label = locales.EndpointModel()
 		}
-		head(c, label)
-		s.sizes(c, kind, f)
+		kit.SettingRowUnder(c, i, label, "", func() { s.homeLink(c, f) }, func() { s.sizes(c, kind, f) })
+		i++
 	case core.SourceIndexCloud:
-		head(c, locales.ModelSizes())
-		s.cloudSizes(c, kind, f)
+		kit.SettingRowUnder(c, i, locales.ModelSizes(), "", func() { s.homeLink(c, f) }, func() { s.cloudSizes(c, kind, f) })
+		i++
 	case core.SourceService, core.SourceUserAPI:
-		s.service(c, e)
-	case core.SourceSystem:
-		head(c, locales.EndpointModel())
-		ui.Column(c).Children(func() {
-			if kit.Options(c, []kit.Option{{Key: e.ID, On: inUse, Title: locales.TagBuiltIn()}}) == 0 && !inUse {
-				k.Use(kind, e.ID)
-			}
-		})
+		i = s.service(c, e, i)
 	}
 	if kind == core.ASR {
 		if hears := k.Hears(f[0].ID); len(hears) > 0 {
-			head(c, locales.SupportedLanguages())
 			names := make([]string, len(hears))
 			for i, l := range hears {
 				names[i] = shared.LangName(l)
 			}
-			kit.Caption(c, strings.Join(names, locales.ListSeparator()))
+			all := strings.Join(names, locales.ListSeparator())
+			kit.SettingRowUnder(c, i, locales.SupportedLanguages(), "", nil, func() { kit.Caption(c, all).MaxLines(2).Tooltip(all) })
+			i++
 		}
 	}
+	return i
 }
 
 func (s *Settings) sizes(c *ui.Context, kind core.Kind, f []core.Engine) {
@@ -411,31 +499,29 @@ func (s *Settings) sizes(c *ui.Context, kind core.Kind, f []core.Engine) {
 	for i, e := range f {
 		m := *e.Model
 		st := k.ModelStatus(e.ID)
-		o := kit.Option{Key: e.ID, On: e.ID == k.InUse(kind), Off: !k.Usable(e), Title: m.Label, Meta: shared.ModelNote(m, st, k.Runs(m))}
+		note := shared.ModelNote(m, st, k.Runs(m))
+		o := kit.Option{Key: e.ID, On: e.ID == k.InUse(kind), Off: !k.Usable(e), Title: m.Label, Amount: note[0], Meta: note[1:]}
 		if note := shared.SizeNote(m); note != "" {
-			o.Meta = note + " · " + o.Meta
+			o.Meta = append([]string{note}, o.Meta...)
 		}
 		if k.Recommended(e) {
 			o.Tag, o.Accent = locales.TagRecommended(), true
 		}
-		if st.State == models.Ready {
-			o.Done = locales.Downloaded()
-		}
 		short := k.Shortfall(m)
 		if short != (core.Shortfall{}) {
 			o.Warn = true
-			o.Meta = locales.TooLarge(int(short.NeedGB), int(short.HasGB))
+			o.Meta = []string{locales.TooLarge(int(short.NeedGB), int(short.HasGB))}
 			if short.GPU {
-				o.Meta = locales.TooLargeGpu(int(short.NeedGB), int(short.HasGB))
+				o.Meta = []string{locales.TooLargeGpu(int(short.NeedGB), int(short.HasGB))}
 			}
 		}
 		o.Action = func() { s.download(c, e, st, short == core.Shortfall{}) }
 		var below []func()
 		if st.State == models.Downloading && !moving {
 			c.After(progressRedraw)
-			below = append(below, func() {
-				kit.OptionProgress(c, float64(st.Done)/float64(max(st.Total, 1)), locales.Downloading(shared.Size(st.Done), shared.Size(st.Total))).Padding(0, kit.ProgressEnd(true), 0, 0)
-			})
+			o.Meter = func() ui.Element {
+				return kit.OptionProgress(c, float64(st.Done)/float64(max(st.Total, 1)), locales.Downloading(shared.Size(st.Done), shared.Size(st.Total)))
+			}
 		}
 		if why := shared.DownloadError(st.Err); why != "" && st.State == models.Missing {
 			below = append(below, func() { kit.Warning(c, why) })
@@ -452,11 +538,9 @@ func (s *Settings) sizes(c *ui.Context, kind core.Kind, f []core.Engine) {
 		}
 		rows[i] = o
 	}
-	ui.Column(c).Children(func() {
-		if i := kit.Options(c, rows); i >= 0 && !rows[i].On {
-			k.Use(kind, f[i].ID)
-		}
-	})
+	if i := kit.OptionTiles(c, rows); i >= 0 && !rows[i].On {
+		k.Use(kind, f[i].ID)
+	}
 }
 
 func (s *Settings) cloudSizes(c *ui.Context, kind core.Kind, f []core.Engine) {
@@ -468,11 +552,9 @@ func (s *Settings) cloudSizes(c *ui.Context, kind core.Kind, f []core.Engine) {
 			rows[i].Tag, rows[i].Accent = locales.TagRecommended(), true
 		}
 	}
-	ui.Column(c).Children(func() {
-		if i := kit.Options(c, rows); i >= 0 && !rows[i].On {
-			k.Use(kind, f[i].ID)
-		}
-	})
+	if i := kit.OptionTiles(c, rows); i >= 0 && !rows[i].On {
+		k.Use(kind, f[i].ID)
+	}
 }
 
 func home(family string) (label, url string) {
@@ -522,29 +604,35 @@ func (s *Settings) download(c *ui.Context, e core.Engine, st models.Status, runs
 	case models.Verifying:
 		kit.Caption(c, locales.Verifying())
 	case models.Ready:
-		del := kit.DeleteButton(c, kit.Small, locales.Delete())
-		question, detail := locales.AskDeleteModel(shared.EngineName(e)), locales.AskDeleteModelDetail(shared.Size(e.Model.Size))
-		if e.Model.Legacy {
-			detail = locales.AskDeleteLegacyModel()
+		kit.Caption(c, locales.Downloaded())
+		s.deleteModel(c, e)
+	}
+}
+
+func (s *Settings) deleteModel(c *ui.Context, e core.Engine) {
+	k := s.core
+	del := kit.DeleteButton(c, kit.Small, locales.Delete())
+	question, detail := locales.AskDeleteModel(shared.EngineName(e)), locales.AskDeleteModelDetail(shared.Size(e.Model.Size))
+	if e.Model.Legacy {
+		detail = locales.AskDeleteLegacyModel()
+	}
+	remove := func(c *ui.Context) {
+		k.DeleteModel(e.ID)
+		c.Toast(locales.ModelDeleted(shared.EngineName(e)))
+	}
+	if del.Clicked() {
+		if k.InUse(e.Kind) == e.ID {
+			s.ask(question, s.takingOver(e.Kind, *e.Model), remove)
+		} else {
+			s.confirmingDeleteModel = e.ID
 		}
-		remove := func(c *ui.Context) {
-			k.DeleteModel(e.ID)
-			c.Toast(locales.ModelDeleted(shared.EngineName(e)))
-		}
-		if del.Clicked() {
-			if k.InUse(e.Kind) == e.ID {
-				s.ask(question, s.takingOver(e.Kind, *e.Model), remove)
-			} else {
-				s.confirmingDeleteModel = e.ID
-			}
-		}
-		open := s.confirmingDeleteModel == e.ID
-		if kit.Popconfirm(c, del, &open, question, detail, locales.Delete()) {
-			remove(c)
-		}
-		if !open && s.confirmingDeleteModel == e.ID {
-			s.confirmingDeleteModel = ""
-		}
+	}
+	open := s.confirmingDeleteModel == e.ID
+	if kit.Popconfirm(c, del, &open, question, detail, locales.Delete()) {
+		remove(c)
+	}
+	if !open && s.confirmingDeleteModel == e.ID {
+		s.confirmingDeleteModel = ""
 	}
 }
 
@@ -560,45 +648,55 @@ func (s *Settings) takingOver(k core.Kind, m models.Model) string {
 	return locales.AskDeleteModelInUse(shared.EngineName(next), size)
 }
 
-func (s *Settings) service(c *ui.Context, e core.Engine) {
+func (s *Settings) service(c *ui.Context, e core.Engine, i int) int {
 	k := s.core
 	usable := k.Usable(e)
 	var editing bool
 	var edit func()
-	d := s.serviceEdit(e.Kind)
+	d := s.serviceEdit(e.ID)
 	switch e.Source() {
 	case core.SourceUserAPI:
 		editing = s.api.open && s.api.e.ID == e.Endpoint.ID
 		ep := *e.Endpoint
 		edit = func() { s.editAPI(&s.api, ep) }
 	case core.SourceService:
-		if !usable && !(d.open && d.service.ID == e.ID) {
+		if !usable && !d.open {
 			d.Open(k, e.ID)
 		}
-		editing = d.open && d.service.ID == e.ID
+		editing = d.open
 		edit = func() { d.Open(k, e.ID) }
 	}
+	form := func(fn func()) {
+		ui.Column(c).MaxWidth(formWidth).Gap(kit.Space(3)).Children(fn)
+	}
+	link := func() { s.homeLink(c, []core.Engine{e}) }
 	switch {
 	case !usable:
-		s.serviceForm(c, d, false)
+		kit.SettingRowUnder(c, i, locales.Service(), "", link, func() {
+			form(func() { s.serviceForm(c, d, false) })
+		})
 	case !editing:
-		head(c, locales.Service())
-		ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, summary(k, e)).FontSize(kit.TextBody).TextColor(kit.Colors(c).Ink).MaxLines(2).Grow(1)
-			if e.ID != k.InUse(e.Kind) && kit.Button(c, kit.Plain, kit.Small, nil, locales.Use()).Clicked() {
-				k.Use(e.Kind, e.ID)
-			}
+		kit.SettingRowUnder(c, i, locales.Service(), "", func() {
+			link()
 			if kit.Button(c, kit.Quiet, kit.Small, assets.Pencil, locales.Edit()).Clicked() {
 				edit()
 			}
+			if ep := e.Endpoint; ep != nil && kit.DeleteButton(c, kit.Small, locales.Delete()).Clicked() {
+				s.deleteAPI(c, *ep)
+			}
+		}, func() {
+			kit.Notes(c, summary(k, e), kit.TextBody, kit.Colors(c).Ink)
 		})
 	case e.Source() == core.SourceUserAPI:
-		head(c, locales.Service())
-		s.apiForm(c, &s.api, func() { s.closeAPI() })
+		kit.SettingRowUnder(c, i, locales.Service(), "", nil, func() {
+			form(func() { s.apiForm(c, &s.api, func() { s.closeAPI() }) })
+		})
 	default:
-		head(c, locales.Service())
-		s.serviceForm(c, d, true)
+		kit.SettingRowUnder(c, i, locales.Service(), "", link, func() {
+			form(func() { s.serviceForm(c, d, true) })
+		})
 	}
+	return i + 1
 }
 
 func host(u string) string {

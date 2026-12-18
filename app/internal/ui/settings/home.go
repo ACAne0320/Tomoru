@@ -114,7 +114,7 @@ func homeActivity(c *ui.Context, s *Settings) {
 		n := lines[i]
 		days[i].Value = n
 		total += int(n)
-		days[i].Tip = i18n.FormatDate(locale, from.AddDate(0, 0, i), i18n.DateOptions{Skeleton: "yMMMEd"}) + " · " + locales.HistoryLines(int(n))
+		days[i].Tip = i18n.FormatDate(locale, from.AddDate(0, 0, i), i18n.DateOptions{Skeleton: "yMMMEd"}) + "\n" + locales.HistoryLines(int(n))
 	}
 	kit.Group(c, locales.StatsActivity(), func() {
 		kit.Caption(c, locales.HistoryLines(total)).SingleLine()
@@ -195,7 +195,7 @@ func homeRecent(c *ui.Context, s *Settings) {
 			}
 			items[i] = s.recordItem(c, r, false, at)
 			items[i].Trail = func() {
-				if kit.Button(c, kit.Quiet, kit.Small, assets.Sparkles, locales.LearnNames()).Clicked() {
+				if kit.IconButton(c, kit.Quiet, kit.Small, assets.Sparkles, locales.LearnNames()).Clicked() {
 					s.learnFrom([]string{r.Path}, r.Head.Scene)
 				}
 			}

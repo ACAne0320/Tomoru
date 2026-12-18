@@ -51,14 +51,13 @@ func (s *Settings) history(c *ui.Context) {
 			shown = append(shown, r)
 		}
 	}
-	ui.Text(c, locales.TabHistory()).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink).MaxLines(1)
-	kit.RowsCard(c).Children(func() {
-		kit.SettingRow(c, 0, locales.KeepHistory(), "", func() {
-			on := k.Preferences().History
-			if kit.Switch(c, &on, locales.KeepHistory()).Changed() {
-				k.UpdatePrefs(func(p *prefs.Prefs) { p.History = on })
-			}
-		})
+	ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, locales.TabHistory()).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink).Grow(1).MaxLines(1)
+		ui.Text(c, locales.KeepHistory()).FontSize(kit.TextBody).TextColor(p.Ink).MaxLines(1)
+		on := k.Preferences().History
+		if kit.Switch(c, &on, locales.KeepHistory()).Changed() {
+			k.UpdatePrefs(func(p *prefs.Prefs) { p.History = on })
+		}
 	})
 	if len(k.History.Records) > 0 {
 		ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
@@ -86,9 +85,13 @@ func (s *Settings) history(c *ui.Context) {
 		switch {
 		case !k.History.Loaded:
 		case len(k.History.Records) > 0:
-			kit.EmptyCard(c).Children(func() { kit.Caption(c, locales.HistorySceneEmpty()) })
+			kit.Empty(c, kit.ArtHistory, locales.HistorySceneEmpty(), nil)
 		case !k.Preferences().History:
-			kit.Empty(c, kit.ArtHistoryOff, locales.HistoryOff(), nil)
+			kit.Empty(c, kit.ArtHistoryOff, locales.HistoryOff(), func() {
+				if kit.Button(c, kit.Primary, kit.Medium, nil, locales.KeepHistory()).Clicked() {
+					k.UpdatePrefs(func(p *prefs.Prefs) { p.History = true })
+				}
+			})
 		default:
 			kit.Empty(c, kit.ArtHistory, locales.NoHistory(), nil)
 		}
@@ -104,7 +107,7 @@ func (s *Settings) history(c *ui.Context) {
 		if k.History.Shown != e.recordPath {
 			k.ShowHistory(e.recordPath)
 		}
-		ui.Row(c).Gap(kit.CardGap).AlignItems(ui.Stretch).Children(func() {
+		ui.Row(c).Gap(kit.CardGap).AlignItems(ui.Start).Children(func() {
 			s.records(c, shown)
 			kit.Card(c).Grow(3).Basis(0).MinWidth(0).Children(func() {
 				s.record(c, shown[at])
@@ -125,8 +128,8 @@ func (s *Settings) records(c *ui.Context, shown []history.Record) {
 			items[i].Head, last = d, d
 		}
 	}
-	kit.OptionsCard(c).Grow(2).Basis(0).MinWidth(0).MaxWidth(320).Children(func() {
-		if i := kit.List(c, items); i >= 0 {
+	ui.Column(c).Grow(2).Basis(0).MinWidth(0).MaxWidth(320).Children(func() {
+		if i := kit.PageList(c, items); i >= 0 {
 			e.recordPath = shown[i].Path
 		}
 	})
@@ -155,14 +158,13 @@ func (s *Settings) record(c *ui.Context, r history.Record) {
 	if n := len(lines); n > 0 && !lines[n-1].KeptAt.IsZero() {
 		hours += " – " + lines[n-1].KeptAt.Format("15:04")
 	}
-	from := ""
+	var from []string
 	if r.Head.App != "" {
-		from = " · " + locales.RecordSource(r.Head.App)
+		from = []string{locales.RecordSource(r.Head.App)}
 	}
-	span := day(r.Head.Start) + " " + hours + from
 	ui.Column(c).Gap(kit.Space(1)).Children(func() {
 		ui.Text(c, s.recordScene(r)).FontSize(kit.TextTitle).FontWeight(kit.WeightHeavy).TextColor(p.Ink).MaxLines(2)
-		kit.Caption(c, span)
+		kit.Notes(c, append([]string{day(r.Head.Start) + " " + hours}, from...), kit.TextCaption, p.InkMuted)
 	})
 	ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Children(func() {
 		if kit.Off(c, kit.Button(c, kit.Soft, kit.Small, assets.Sparkles, locales.LearnNames()), r.Lines == 0).Clicked() {
@@ -172,7 +174,8 @@ func (s *Settings) record(c *ui.Context, r history.Record) {
 		kit.Off(c, kit.Button(c, kit.Plain, kit.Small, assets.Download, locales.ExportRecord()), len(lines) == 0).Menu(func(m *ui.Menu) {
 			text := func() string {
 				date := i18n.FormatDate(i18n.Locale(), r.Head.Start, i18n.DateOptions{Date: i18n.MediumStyle})
-				return history.Text(s.recordScene(r)+" · "+date+" "+hours+from+" · "+recordLangs(r), r.Head, lines, speakersOf(lines))
+				head := append(append([]string{s.recordScene(r), date + " " + hours}, from...), recordLangs(r))
+				return history.Text(strings.Join(head, "\n"), r.Head, lines, speakersOf(lines))
 			}
 			name := fileName(s.recordScene(r) + " " + r.Head.Start.Format("2006-01-02 15-04"))
 			if m.Item(locales.ExportText()).Chosen() {

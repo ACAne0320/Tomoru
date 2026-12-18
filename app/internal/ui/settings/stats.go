@@ -179,7 +179,7 @@ func (s *Settings) stats(c *ui.Context) {
 					each = append(each, ens[j].name+"  "+kind.tip(v))
 				}
 			}
-			bar.Tip = b.label + " · " + kind.tip(bar.Value)
+			bar.Tip = b.label + "\n" + kind.tip(bar.Value)
 			if len(each) > 1 {
 				bar.Tip += "\n" + strings.Join(each, "\n")
 			}
@@ -253,8 +253,8 @@ func statsTotal(c *ui.Context, kind int, total usage.Counts, days int, was *usag
 	if was != nil {
 		then = was.RunSeconds
 	}
-	note := locales.StatsPerDay(locales.Hours(hours(total.RunSeconds/float64(days)))) + " · " +
-		locales.StatSpeech() + " " + locales.Minutes(kit.Count(int(total.SpeechSeconds/60)))
+	note := []string{locales.StatsPerDay(locales.Hours(hours(total.RunSeconds / float64(days)))),
+		locales.StatSpeech() + " " + locales.Minutes(kit.Count(int(total.SpeechSeconds/60)))}
 	switch kind {
 	case kindTranslation:
 		label, value, unit = locales.StatLines(), kit.Count(total.Lines), locales.UnitLines()
@@ -262,23 +262,23 @@ func statsTotal(c *ui.Context, kind int, total usage.Counts, days int, was *usag
 		if was != nil {
 			then = float64(was.Lines)
 		}
-		note = locales.StatsPerDay(locales.HistoryLines(int(math.Round(float64(total.Lines)/float64(days))))) + " · " +
-			locales.StatChars() + " " + locales.UseChars(kit.Count(total.Chars))
+		note = []string{locales.StatsPerDay(locales.HistoryLines(int(math.Round(float64(total.Lines) / float64(days))))),
+			locales.StatChars() + " " + locales.UseChars(kit.Count(total.Chars))}
 	case kindPictures:
 		label, value, unit = locales.StatTranslations(), kit.Count(total.Images), locales.UnitPictures(total.Images)
 		now, then = float64(total.Images), 0
 		if was != nil {
 			then = float64(was.Images)
 		}
-		note = locales.StatsPerDay(locales.UseImages(int(math.Round(float64(total.Images) / float64(days)))))
+		note = []string{locales.StatsPerDay(locales.UseImages(int(math.Round(float64(total.Images) / float64(days)))))}
 	case kindSelections:
 		label, value, unit = locales.StatTranslations(), kit.Count(total.Selections), locales.UnitTimes(total.Selections)
 		now, then = float64(total.Selections), 0
 		if was != nil {
 			then = float64(was.Selections)
 		}
-		note = locales.StatsPerDay(locales.UseTimes(int(math.Round(float64(total.Selections)/float64(days))))) + " · " +
-			locales.FactSelectionChars() + " " + locales.UseChars(kit.Count(total.SelectedChars))
+		note = []string{locales.StatsPerDay(locales.UseTimes(int(math.Round(float64(total.Selections) / float64(days))))),
+			locales.FactSelectionChars() + " " + locales.UseChars(kit.Count(total.SelectedChars))}
 	}
 	return ui.Column(c).MinWidth(0).Gap(kit.Space(1)).Children(func() {
 		kit.Caption(c, label).SingleLine()
@@ -286,7 +286,7 @@ func statsTotal(c *ui.Context, kind int, total usage.Counts, days int, was *usag
 			ui.Text(c, value).FontSize(kit.TextStat).FontWeight(kit.WeightHeavy).FontFeatures(kit.Tabular).TextColor(p.Ink).SingleLine()
 			ui.Text(c, unit).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(p.InkMuted).SingleLine()
 		})
-		kit.Caption(c, note).FontFeatures(kit.Tabular).MaxLines(2)
+		kit.Notes(c, note, kit.TextCaption, p.InkMuted).FontFeatures(kit.Tabular)
 		if then > 0 {
 			kit.Caption(c, locales.StatsVsBefore(span, change(now, then))).FontFeatures(kit.Tabular).SingleLine()
 		}
@@ -566,7 +566,7 @@ func latencyBins(h usage.Hist, p90 time.Duration) []kit.Bin {
 		}
 		share := float64(h.B[i]) / float64(max(n, 1))
 		bins = append(bins, kit.Bin{Lo: lo, Hi: hi, Share: share,
-			Tip: locales.Seconds(kit.SecondsValue(seconds(lo))+"–"+kit.SecondsValue(seconds(hi))) + fmt.Sprintf(" · %.0f%%", 100*share)})
+			Tip: locales.Seconds(kit.SecondsValue(seconds(lo))+"–"+kit.SecondsValue(seconds(hi))) + fmt.Sprintf("\n%.0f%%", 100*share)})
 		lo = hi
 	}
 	return bins
@@ -580,11 +580,11 @@ func latencyDays(buckets []bucket, l latency) []kit.Whisker {
 			sum.Add(d.Total())
 		}
 		h := l.hist(sum.Latency)
-		ws[i] = kit.Whisker{Label: b.label, Empty: true, Tip: b.label + " · —"}
+		ws[i] = kit.Whisker{Label: b.label, Empty: true, Tip: b.label + "\n—"}
 		if mid, ok := h.Quantile(.5); ok {
 			p90, _ := h.Quantile(.9)
 			ws[i].Mid, ws[i].Hi, ws[i].Empty = mid.Seconds(), p90.Seconds(), false
-			ws[i].Tip = b.label + " · " + kit.Seconds(mid) + " · " + locales.LatP90(kit.Seconds(p90))
+			ws[i].Tip = b.label + "\n" + kit.Seconds(mid) + "\n" + locales.LatP90(kit.Seconds(p90))
 		}
 	}
 	return ws

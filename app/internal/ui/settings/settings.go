@@ -37,7 +37,7 @@ type Settings struct {
 
 func New(k *core.Core, nav shared.Nav) *Settings {
 	k.TakeFinished()
-	return &Settings{core: k, nav: nav, Tab: shared.PageHome, enginesEdit: enginesEdit{shown: map[core.Kind]string{}}, sceneEdit: sceneEdit{scene: k.Preferences().Scene},
+	return &Settings{core: k, nav: nav, Tab: shared.PageHome, sceneEdit: sceneEdit{scene: k.Preferences().Scene},
 		statsEdit: statsEdit{kind: kindTranslation, bar: kit.NoPick, latBar: kit.NoPick}}
 }
 

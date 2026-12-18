@@ -214,7 +214,7 @@ func TestPanelScene(t *testing.T) {
 	if err := tt.Click(locales.Scene()); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("FF7 · " + shared.Langs("ja", "zh")); err != nil {
+	if err := tt.ChooseMenuItem("FF7"); err != nil {
 		t.Fatalf("%v: menu %q", err, tt.Menu())
 	}
 	if k.Prefs.Scene != id {

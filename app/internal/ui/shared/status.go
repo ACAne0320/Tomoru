@@ -96,13 +96,13 @@ func SceneMenu(k *core.Core, languages bool, manage func()) func(m *ui.Menu) {
 	return func(m *ui.Menu) {
 		p := k.Preferences()
 		for _, sc := range k.SceneList() {
-			label := SceneName(sc)
+			langs := ""
 			if sc.ID == p.Scene {
-				label += " · " + LangsOf(p)
+				langs = LangsOf(p)
 			} else if sc.Src != "" && sc.Tgt != "" {
-				label += " · " + Langs(sc.Src, sc.Tgt)
+				langs = Langs(sc.Src, sc.Tgt)
 			}
-			if m.Item(label).Checked(sc.ID == p.Scene).Chosen() && sc.ID != p.Scene {
+			if m.Item(SceneName(sc)).Subtitle(langs).Checked(sc.ID == p.Scene).Chosen() && sc.ID != p.Scene {
 				k.SetScene(sc.ID)
 			}
 		}

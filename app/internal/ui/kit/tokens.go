@@ -35,7 +35,7 @@ type Palette struct {
 	LanternTint                           ui.Color
 	LanternText                           ui.Color
 	Amber                                 [6]ui.Color
-	Band, Shown, DotRing, SwitchOff       ui.Color
+	Band, DotRing, SwitchOff              ui.Color
 
 	Strong, StrongInk ui.Color
 
@@ -80,7 +80,7 @@ var Light = Palette{
 	Lantern: ui.Hex("#f5a524"), LanternHover: ui.Hex("#f8b445"), LanternPressed: ui.Hex("#e0931a"),
 	LanternInk: ui.Hex("#232057"), LanternTint: ui.Hex("#fff0d1"), LanternText: ui.Hex("#8a5200"),
 	Amber: [6]ui.Color{ui.Hex("#f3ead8"), ui.Hex("#fbefd6"), ui.Hex("#fadda9"), ui.Hex("#fcc771"), ui.Hex("#f5a524"), ui.Hex("#d27908")},
-	Band:  ui.Hex("#fff3d9"), Shown: ui.Hex("#f4ead6"), DotRing: ui.Hex("#c9b997"), SwitchOff: ui.Hex("#d1c3a6"),
+	Band:  ui.Hex("#fff3d9"), DotRing: ui.Hex("#c9b997"), SwitchOff: ui.Hex("#d1c3a6"),
 
 	Strong: ui.Hex("#232057"), StrongInk: ui.Hex("#fbf6ec"),
 
@@ -120,7 +120,7 @@ var Dark = Palette{
 	Lantern: ui.Hex("#f5a524"), LanternHover: ui.Hex("#f8b445"), LanternPressed: ui.Hex("#e0931a"),
 	LanternInk: ui.Hex("#232057"), LanternTint: ui.Hex("#603d6b"), LanternText: ui.Hex("#ffc760"),
 	Amber: [6]ui.Color{ui.RGBA(255, 255, 255, .06), ui.Hex("#53355c"), ui.Hex("#874463"), ui.Hex("#b95a4f"), ui.Hex("#de8035"), ui.Hex("#f5a524")},
-	Band:  ui.Hex("#46447f"), Shown: ui.Hex("#3c3c65"), DotRing: ui.Hex("#626396"), SwitchOff: ui.Hex("#555681"),
+	Band:  ui.Hex("#46447f"), DotRing: ui.Hex("#626396"), SwitchOff: ui.Hex("#555681"),
 
 	Strong: ui.Hex("#5455b6"), StrongInk: ui.Hex("#fbf3e2"),
 
@@ -244,7 +244,7 @@ func mixPalette(a, b *Palette, surface, ink float32) Palette {
 
 		Lantern: ms(a.Lantern, b.Lantern), LanternHover: ms(a.LanternHover, b.LanternHover), LanternPressed: ms(a.LanternPressed, b.LanternPressed),
 		LanternInk: mi(a.LanternInk, b.LanternInk), LanternTint: ms(a.LanternTint, b.LanternTint), LanternText: mi(a.LanternText, b.LanternText),
-		Band: md(a.Band, b.Band), Shown: md(a.Shown, b.Shown), DotRing: ms(a.DotRing, b.DotRing), SwitchOff: ms(a.SwitchOff, b.SwitchOff),
+		Band: md(a.Band, b.Band), DotRing: ms(a.DotRing, b.DotRing), SwitchOff: ms(a.SwitchOff, b.SwitchOff),
 
 		Strong: ms(a.Strong, b.Strong), StrongInk: mi(a.StrongInk, b.StrongInk),
 

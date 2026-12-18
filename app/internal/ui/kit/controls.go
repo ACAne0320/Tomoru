@@ -74,11 +74,6 @@ func AccentTag(c *ui.Context, s string) ui.Element {
 	return ui.Text(c, s).FontSize(TextMicro).FontWeight(WeightBold).TextColor(p.LanternText).Background(p.LanternTint).Radius(99).Padding(1, Space(2))
 }
 
-func OkTag(c *ui.Context, s string) ui.Element {
-	p := Colors(c)
-	return ui.Text(c, s).FontSize(TextMicro).FontWeight(WeightBold).TextColor(p.OkText).Background(p.OkTint).Radius(99).Padding(1, Space(2))
-}
-
 func Progress(c *ui.Context, value float64) ui.Element {
 	box := ui.Box(c)
 	v := box.AnimateTo("value", float32(value), ui.Animation{Duration: 400 * time.Millisecond, Ease: ui.Linear})

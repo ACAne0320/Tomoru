@@ -21,11 +21,11 @@ import (
 func TestModelNote(t *testing.T) {
 	note := func(id string) string {
 		m, _ := models.ByID(id)
-		return ModelNote(m, models.Status{}, false)
+		return strings.Join(ModelNote(m, models.Status{}, false), " ")
 	}
 	sv, _ := models.ByID("sensevoice-small")
 	for id, want := range map[string]string{
-		"sensevoice-small": Size(sv.Size) + " · " + locales.ModelRunsOnCpu(),
+		"sensevoice-small": Size(sv.Size) + " " + locales.ModelRunsOnCpu(),
 		"qwen3-asr-1.7b":   MacOr(locales.AsrNeedsMemory(4), locales.AsrNeedsVram(3)),
 		"local-2b":         MacOr(locales.NeedsMemory(8), locales.NeedsVram(4)),
 	} {
@@ -35,7 +35,7 @@ func TestModelNote(t *testing.T) {
 	}
 	for id, want := range map[string]string{"sensevoice-small": locales.ModelRunsOnCpu(), "local-9b": locales.RunsHere()} {
 		m, _ := models.ByID(id)
-		if got := ModelNote(m, models.Status{}, true); !strings.HasSuffix(got, want) {
+		if got := strings.Join(ModelNote(m, models.Status{}, true), " "); !strings.HasSuffix(got, want) {
 			t.Errorf("%s run: %q, want it to end with %q", id, got, want)
 		}
 	}

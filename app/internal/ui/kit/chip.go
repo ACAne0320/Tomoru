@@ -7,10 +7,18 @@ import (
 )
 
 func Chip(c *ui.Context, label string, on bool, count int) ui.Element {
+	var trail func()
+	if count > 0 {
+		trail = func() { CountBadge(c, count) }
+	}
+	return MarkedChip(c, label, on, trail)
+}
+
+func MarkedChip(c *ui.Context, label string, on bool, trail func()) ui.Element {
 	p := Colors(c)
 	h := Small.height() + 2
 	b := ui.ButtonBase(c).Height(h).Padding(0, Space(4)).Gap(Space(2)).Radius(Pill(h)).FontSize(TextControl).Selected(on).Shrink(0)
-	if count > 0 {
+	if trail != nil {
 		b = b.Padding(0, Space(2), 0, Space(4))
 	}
 	if on {
@@ -20,8 +28,8 @@ func Chip(c *ui.Context, label string, on bool, count int) ui.Element {
 	}
 	return b.Children(func() {
 		ui.Text(c, label).SingleLine()
-		if count > 0 {
-			CountBadge(c, count)
+		if trail != nil {
+			trail()
 		}
 	})
 }

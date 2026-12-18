@@ -278,8 +278,7 @@ func TestSceneMenu(t *testing.T) {
 		}
 	}
 	open()
-	vtube := "Vtube · " + shared.LangName("en") + " → " + shared.LangName("zh")
-	if err := tt.ChooseMenuItem(vtube); err != nil {
+	if err := tt.ChooseMenuItem("Vtube"); err != nil {
 		t.Fatalf("%v: %q", err, tt.Menu())
 	}
 	if k.Prefs.Scene != id || k.Prefs.Src != "en" {

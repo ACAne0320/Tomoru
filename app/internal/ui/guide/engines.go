@@ -78,7 +78,7 @@ func (g *Guide) translationChoices(c *ui.Context) {
 		cloud, _ := k.Engine(core.MT, "cloud")
 		on := k.Chosen(core.MT) == cloud.ID
 		kit.OptionsCard(c).Children(func() {
-			o := kit.Option{Key: cloud.ID, On: on, Title: shared.CloudName, Meta: locales.EngineCloudThanks()}
+			o := kit.Option{Key: cloud.ID, On: on, Title: shared.CloudName, Meta: []string{locales.EngineCloudThanks()}}
 			if k.Recommended(cloud) {
 				o.Tag, o.Accent = locales.TagRecommended(), true
 			}
@@ -137,7 +137,7 @@ func (g *Guide) systemOption(c *ui.Context) (kit.Option, func()) {
 	default:
 		desc = locales.AsrFirstDownload()
 	}
-	o := kit.Option{Key: "apple", On: on, Title: locales.EngineApple(), Tag: locales.TagBuiltIn(), Meta: desc}
+	o := kit.Option{Key: "apple", On: on, Title: locales.EngineApple(), Tag: locales.TagBuiltIn(), Meta: []string{desc}}
 	if on {
 		o.Action = func() {
 			mark(c, 20, asr == "ready", asr == "preparing" || asr == "", asr == "error").Margin(0, (kit.Small.IconSide()-20)/2)
@@ -164,7 +164,7 @@ func (g *Guide) modelOption(c *ui.Context, f []core.Engine) (kit.Option, func())
 			k.Download(m.ID)
 		}
 	}
-	o := kit.Option{Key: m.Family, On: k.Chosen(kind) == m.ID, Title: m.Family, Meta: m.Label + " · " + shared.ModelNote(m, st, k.Runs(m))}
+	o := kit.Option{Key: m.Family, On: k.Chosen(kind) == m.ID, Title: m.Family, Meta: append([]string{m.Label}, shared.ModelNote(m, st, k.Runs(m))...)}
 	if k.Recommended(e) {
 		o.Tag, o.Accent = locales.TagRecommended(), true
 	}

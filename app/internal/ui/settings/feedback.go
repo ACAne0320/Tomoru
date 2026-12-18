@@ -38,7 +38,7 @@ func (s *Settings) feedbackDialog(c *ui.Context) {
 			pr := k.Preferences()
 			engines := engineName(k, core.ASR, pr.ASR) + " → " + engineName(k, core.MT, pr.MT)
 			if !pr.Translates() {
-				engines = engineName(k, core.ASR, pr.ASR) + " · " + locales.DisplaySrc()
+				engines = engineName(k, core.ASR, pr.ASR) + locales.ListSeparator() + locales.DisplaySrc()
 			}
 			feedbackFacts(c, locales.FeedbackSummary(), []kit.Fact{
 				{Label: locales.FeedbackVersion(), Value: "Tomoru " + app},

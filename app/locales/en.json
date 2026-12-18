@@ -537,7 +537,7 @@
   "@dragHint": {
     "description": "On the hovered subtitle area, while it is empty."
   },
-  "adjustHint": "The subtitles go here · point here to drag them",
+  "adjustHint": "The subtitles go here. Point here to drag them",
   "@adjustHint": {
     "description": "On the subtitle area's frame, shown to find it."
   },
@@ -573,7 +573,7 @@
   "@lockTooltip": {
     "description": "Tooltip of the subtitles' toolbar."
   },
-  "noticeRetry": "{error} · press {keys} to try again",
+  "noticeRetry": "{error} Press {keys} to try again",
   "@noticeRetry": {
     "description": "Where the subtitles show, after an error stopped translating.",
     "placeholders": {
@@ -613,11 +613,11 @@
   "@noticeReady": {
     "description": "Where the subtitles show, beside Tomoru's eyes, for a few seconds after the app opens without translating."
   },
-  "sampleNoteRunning": "Sample subtitles · when someone speaks, subtitles show here",
+  "sampleNoteRunning": "Sample subtitles. When someone speaks, subtitles show here",
   "@sampleNoteRunning": {
     "description": "Over sample subtitles, after the first-run guide, while listening."
   },
-  "sampleNoteIdle": "Sample subtitles · press {keys} to translate",
+  "sampleNoteIdle": "Sample subtitles. Press {keys} to translate",
   "@sampleNoteIdle": {
     "description": "Over sample subtitles, while not translating.",
     "placeholders": {
@@ -627,7 +627,7 @@
       }
     }
   },
-  "sampleNoteIdleSubtitles": "Sample subtitles · press {keys} to start",
+  "sampleNoteIdleSubtitles": "Sample subtitles. Press {keys} to start",
   "@sampleNoteIdleSubtitles": {
     "description": "sampleNoteIdle, while the subtitles show the original only.",
     "placeholders": {
@@ -901,7 +901,7 @@
   "@testing": {
     "description": "While the test runs."
   },
-  "testSucceeded": "Worked · {ms} ms",
+  "testSucceeded": "Worked in {ms} ms",
   "@testSucceeded": {
     "description": "The test translated the sample, in so many milliseconds. Its translation shows under it.",
     "placeholders": {
@@ -919,7 +919,7 @@
   "@readsNoPictures": {
     "description": "Under a translation API's test result: the API refused a picture sent with the sample, so it is not offered for pictures."
   },
-  "testFailed": "Failed · {ms} ms",
+  "testFailed": "Failed after {ms} ms",
   "@testFailed": {
     "description": "The test failed, after so many milliseconds. Why shows under it.",
     "placeholders": {
@@ -1267,7 +1267,7 @@
   },
   "noScenes": "No scenes of your own yet. Make one for a show, game or meeting you watch often, with its own languages and names.",
   "@noScenes": {
-    "description": "Under the scenes' list while it has only the general scene: what a scene is for. The New Scene button is in the page's header."
+    "description": "Under the scene chips while there is only the general scene: what a scene is for. The New Scene button is in the page's header."
   },
   "sceneName": "Name",
   "@sceneName": {
@@ -1573,21 +1573,11 @@
   },
   "addApi": "Add API",
   "@addApi": {
-    "description": "The last tile of the cloud translation: add an API of one's own."
-  },
-  "useEngine": "Use {name}",
-  "@useEngine": {
-    "description": "For assistive technology: the radio button beside an engine in the list, which uses it.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Qwen3-ASR"
-      }
-    }
+    "description": "The last item of the translation engine menu: add an API of one's own."
   },
   "use": "Use",
   "@use": {
-    "description": "The button of the toast saying a model downloaded: uses it."
+    "description": "Uses an engine: the button of the toast saying a model downloaded, of a service set up, and of the dialog getting an engine ready."
   },
   "sizeDownloading": "{size} downloading",
   "@sizeDownloading": {
@@ -1649,7 +1639,7 @@
   "@needsKeyOrServer": {
     "description": "Under the OpenAI-compatible service in the list, before it is set up: it takes an API key, or the address of a server of the user's own that needs none."
   },
-  "notDownloaded": "Not downloaded · {size}",
+  "notDownloaded": "{size}, not downloaded",
   "@notDownloaded": {
     "description": "Under a model of one size in the list, before it is downloaded: its size.",
     "placeholders": {
@@ -1659,7 +1649,7 @@
       }
     }
   },
-  "sizesNotDownloaded": "{n} sizes · not downloaded",
+  "sizesNotDownloaded": "{n} sizes, not downloaded",
   "@sizesNotDownloaded": {
     "description": "Under a model of a few sizes in the list, none downloaded.",
     "placeholders": {
@@ -1669,7 +1659,7 @@
       }
     }
   },
-  "sizesDownloaded": "{n} sizes · {sizes} downloaded",
+  "sizesDownloaded": "{n} sizes, {sizes} downloaded",
   "@sizesDownloaded": {
     "description": "Under a model of a few sizes in the list, not in use: the sizes downloaded.",
     "placeholders": {
@@ -1811,10 +1801,6 @@
   "@sceneLangs": {
     "description": "A scene's languages, spoken and translated into."
   },
-  "sceneEngines": "Speech & translation",
-  "@sceneEngines": {
-    "description": "A scene's own speech recognition and translation, chosen apart from the defaults."
-  },
   "sceneEngineDefault": "Default ({name})",
   "@sceneEngineDefault": {
     "description": "First choice of a scene's recognition or translation picker: use the one chosen in Speech & translation, named in the brackets.",
@@ -1842,10 +1828,6 @@
   "deleteScene": "Delete scene",
   "@deleteScene": {
     "description": "Menu item of a scene."
-  },
-  "moreActions": "More",
-  "@moreActions": {
-    "description": "Button opening a menu of more actions."
   },
   "newTerm": "Add a name",
   "@newTerm": {
@@ -2109,9 +2091,9 @@
   "@screenSelectAsking": {
     "description": "The button while the system asks the user for Screen Recording."
   },
-  "imageEngine": "Engine",
-  "@imageEngine": {
-    "description": "Speech & translation, the Picture Translation group: the row choosing the engine that translates pictures, from a menu of those that read them."
+  "engine": "Engine",
+  "@engine": {
+    "description": "Speech & translation: the row choosing an engine from a menu, in the Speech recognition, Translation and Picture Translation groups."
   },
   "imageShortcutRow": "Shortcut",
   "@imageShortcutRow": {

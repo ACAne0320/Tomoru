@@ -84,7 +84,7 @@ func FontName(font prefs.Font) string {
 
 const CloudName = "Index-Translate 35B"
 
-func ModelNote(m models.Model, st models.Status, runs bool) string {
+func ModelNote(m models.Model, st models.Status, runs bool) []string {
 	var needs string
 	switch mem, vram := int(m.Needs.Memory>>30), int(m.Needs.VRAM>>30); {
 	case m.Needs.Memory == 0:
@@ -100,7 +100,7 @@ func ModelNote(m models.Model, st models.Status, runs bool) string {
 	if st.State == models.Missing && st.Done > 0 {
 		size = locales.Downloading(Size(st.Done), size)
 	}
-	return size + " · " + needs
+	return []string{size, needs}
 }
 
 func SizeNote(m models.Model) string {

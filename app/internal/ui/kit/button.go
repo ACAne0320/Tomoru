@@ -3,6 +3,7 @@ package kit
 import (
 	"time"
 
+	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 	"github.com/kubai087/kubai-icons/packages/mygo/line"
 
@@ -179,6 +180,22 @@ func Button(c *ui.Context, kind Kind, size ControlSize, icon *ui.SVG, label stri
 	return b.Children(func() {
 		if icon != nil {
 			Glyph(c, icon, glyph, ink, moving)
+		}
+		if label != "" {
+			ui.Text(c, label).SingleLine()
+		}
+	})
+}
+
+func GlassButton(c *ui.Context, size ControlSize, icon *ui.SVG, label string) ui.Element {
+	h := size.height()
+	ink := Colors(c).Ink
+	b := ui.ButtonBase(c).Height(h).Padding(0, Pill(h)*.8).Gap(Space(2)).Radius(Pill(h)).FontSize(TextControl).FontWeight(WeightBold).Shrink(0).
+		Material(glass.Glass{Interactive: true}).TextColor(ink).Cursor(ui.CursorPointer)
+	hovered := b.Hovered()
+	return b.Children(func() {
+		if icon != nil {
+			Glyph(c, icon, IconSizeSmall, ink, hovered)
 		}
 		if label != "" {
 			ui.Text(c, label).SingleLine()

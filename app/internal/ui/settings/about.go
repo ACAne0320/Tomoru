@@ -17,19 +17,21 @@ import (
 func (s *Settings) about(c *ui.Context) {
 	p := kit.Colors(c)
 	site := core.SitePage(shownLanguage())
-	ui.Row(c).Gap(kit.Space(5)).AlignItems(ui.Center).Children(func() {
-		ui.Image(c, assets.AppIcon).Size(104, 104).Margin(-8)
-		ui.Column(c).Gap(kit.Space(1)).Grow(1).Children(func() {
-			ui.Link(c, "Tomoru", site).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink).AlignSelf(ui.Start)
-			ui.Text(c, locales.Tagline()).FontSize(kit.TextBody).TextColor(p.InkMuted)
-		})
-		ui.Row(c).Gap(kit.Space(2)).Children(func() {
-			if kit.Button(c, kit.Plain, kit.Small, assets.Globe, locales.AboutWebsite()).Clicked() {
-				c.OpenURL(site)
-			}
-			if kit.Button(c, kit.Plain, kit.Small, assets.GitHub, "GitHub").Clicked() {
-				c.OpenURL(core.Repo)
-			}
+	kit.Sky(c, kit.RadiusCard).Padding(kit.Space(6), kit.Space(6)).Children(func() {
+		ui.Row(c).Gap(kit.Space(5)).AlignItems(ui.Center).Wrap().Children(func() {
+			ui.Image(c, assets.AppIcon).Size(104, 104).Margin(-8)
+			ui.Column(c).Gap(kit.Space(1)).Grow(1).Basis(0).MinWidth(kit.Space(50)).Children(func() {
+				ui.Link(c, "Tomoru", site).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink).AlignSelf(ui.Start)
+				ui.Text(c, locales.Tagline()).FontSize(kit.TextBody).TextColor(p.InkMuted)
+			})
+			ui.Row(c).Gap(kit.Space(2)).Children(func() {
+				if kit.GlassButton(c, kit.Small, assets.Globe, locales.AboutWebsite()).Clicked() {
+					c.OpenURL(site)
+				}
+				if kit.GlassButton(c, kit.Small, assets.GitHub, "GitHub").Clicked() {
+					c.OpenURL(core.Repo)
+				}
+			})
 		})
 	})
 	kit.RowsCard(c).Children(func() {
@@ -58,40 +60,35 @@ func (s *Settings) about(c *ui.Context) {
 		})
 	})
 	s.feedbackDialog(c)
-	kit.Card(c).Children(func() {
-		ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
-			kit.Linked(c, locales.AboutLicense(), "GPL-3.0", core.Repo+"/blob/main/LICENSE", kit.TextBody, p.Ink).
-				FontWeight(kit.WeightMedium).Grow(1)
-			if dir := s.core.LicensesDir(); dir != "" {
-				if kit.Button(c, kit.Plain, kit.Small, nil, locales.AboutLicenses()).Clicked() {
-					mygo.Shell.OpenPath(dir)
-				}
+	licenses := func() {
+		if dir := s.core.LicensesDir(); dir != "" {
+			if kit.Button(c, kit.Plain, kit.Small, nil, locales.AboutLicenses()).Clicked() {
+				mygo.Shell.OpenPath(dir)
 			}
+		}
+	}
+	kit.GroupHead(c, func() {
+		kit.Linked(c, locales.AboutLicense(), "GPL-3.0", core.Repo+"/blob/main/LICENSE", kit.TextGroup, p.Ink).
+			FontWeight(kit.WeightHeavy).Grow(1)
+	}, licenses, kit.Card, func() {
+		list := credits()
+		kit.TileGrid(c, len(list), creditWidth, 4, func(i int) { creditTile(c.Key(i), list[i]) })
+	})
+}
+
+const creditWidth = 150
+
+func creditTile(c *ui.Context, w credit) {
+	p := kit.Colors(c)
+	ui.Column(c).MinWidth(0).Padding(kit.Space(3)).Gap(kit.Space(1)).Radius(kit.RadiusField).Background(p.Paper).Children(func() {
+		ui.Text(c, w.role).FontSize(kit.TextCaption).TextColor(p.InkMuted).MaxLines(1)
+		ui.Row(c).Gap(kit.Space(1)).AlignItems(ui.Center).MinWidth(0).Children(func() {
+			ui.Link(c, w.name, w.url).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(p.Ink).MaxLines(1).MinWidth(0)
+			kit.Icon(c, assets.Opens, kit.TextCaption).TextColor(p.InkMuted).Cursor(ui.CursorPointer).OnClick(func() { c.OpenURL(w.url) })
 		})
-		ui.Grid(c).ColumnTracks(ui.FitContent(), ui.Fr(1), ui.Fr(1), ui.FitContent()).Children(func() {
-			for i, w := range credits() {
-				cell := func(body func()) ui.Element {
-					e := ui.Row(c).AlignItems(ui.Center).Padding(kit.Space(2), kit.Space(6), kit.Space(2), 0)
-					if i > 0 {
-						e = e.BorderWidth(1, 0, 0).BorderColor(p.Line)
-					}
-					return e.Children(body)
-				}
-				text := func(s string) func() {
-					return func() { ui.Text(c, s).FontSize(kit.TextBody).TextColor(p.InkMuted) }
-				}
-				cell(text(w.role))
-				cell(func() {
-					ui.Row(c).Gap(kit.Space(1)).AlignItems(ui.Center).Children(func() {
-						ui.Link(c, w.name, w.url).FontSize(kit.TextBody).FontWeight(kit.WeightMedium).TextColor(p.Ink)
-						kit.Icon(c, assets.Opens, kit.TextCaption).TextColor(p.InkMuted).Cursor(ui.CursorPointer).OnClick(func() { c.OpenURL(w.url) })
-					})
-				})
-				cell(func() {
-					ui.Link(c, w.owner, "https://github.com/"+w.owner).FontSize(kit.TextBody).TextColor(p.InkMuted)
-				})
-				cell(text(w.license)).Padding(kit.Space(2), 0).Justify(ui.End)
-			}
+		ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Baseline).MinWidth(0).Children(func() {
+			ui.Link(c, w.owner, "https://github.com/"+w.owner).FontSize(kit.TextCaption).TextColor(p.InkMuted).MaxLines(1).MinWidth(0).Grow(1)
+			ui.Text(c, w.license).FontSize(kit.TextCaption).TextColor(p.InkMuted).NoWrap()
 		})
 	})
 }

@@ -55,36 +55,27 @@ func (s *Settings) scenes(c *ui.Context) {
 			s.afterFrame(func() { e.scene, e.adding = k.AddScene(""), false })
 		}
 	})
-	ui.Row(c).Gap(kit.CardGap).AlignItems(ui.Stretch).Children(func() {
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).MaxWidth(280).Gap(kit.CardGap).Children(func() {
-			list := k.SceneList()
-			items := make([]kit.ListItem, len(list))
-			for i, sc := range list {
-				src, tgt := k.SceneLangs(sc.ID)
-				inUse := sc.ID == k.Preferences().Scene
-				items[i] = kit.ListItem{Key: sc.ID, Shown: sc.ID == e.scene, Title: shared.SceneName(sc),
-					Meta: []string{shared.LangName(src) + " → " + shared.LangName(tgt), locales.TermCount(len(sc.Terms))}}
-				if inUse {
-					items[i].Trail = func() { kit.InUse(c).Label(locales.SceneInUse()) }
-				}
+	list := k.SceneList()
+	ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).Wrap().Role(ui.RoleTabList).Label(locales.TabScenes()).Children(func() {
+		for _, sc := range list {
+			var mark func()
+			if sc.ID == k.Preferences().Scene {
+				mark = func() { kit.InUse(c).Label(locales.SceneInUse()) }
 			}
-			grow := float32(1)
-			if len(list) == 1 {
-				grow = 0
+			src, tgt := k.SceneLangs(sc.ID)
+			chip := kit.MarkedChip(c.Key(sc.ID), shared.SceneName(sc), sc.ID == e.scene, mark).Role(ui.RoleTab).
+				Tooltip(shared.LangName(src) + " → " + shared.LangName(tgt) + "\n" + locales.TermCount(len(sc.Terms)))
+			if chip.Clicked() && sc.ID != e.scene {
+				e.scene, e.adding, e.heardDraft = sc.ID, false, heardDraft{}
 			}
-			kit.OptionsCard(c).Grow(grow).Children(func() {
-				if i := kit.List(c, items); i >= 0 && list[i].ID != e.scene {
-					e.scene, e.adding, e.heardDraft = list[i].ID, false, heardDraft{}
-				}
-			})
-			if len(list) == 1 {
-				kit.Empty(c, kit.ArtScenes, locales.NoScenes(), nil)
-			}
-		})
-		sc, _ := k.SceneByID(e.scene)
-		kit.Card(c).Grow(2).Basis(0).MinWidth(0).Gap(kit.Space(4)).Children(func() {
-			s.sceneDetail(c, sc)
-		})
+		}
+	})
+	if len(list) == 1 {
+		kit.Empty(c, kit.ArtScenes, locales.NoScenes(), nil)
+	}
+	sc, _ := k.SceneByID(e.scene)
+	kit.Card(c).Gap(kit.Space(4)).Children(func() {
+		s.sceneDetail(c, sc)
 	})
 	s.learnDialog(c)
 	s.endpointDialog(c)
@@ -124,29 +115,27 @@ func (s *Settings) sceneDetail(c *ui.Context, sc *scene.Scene) {
 			k.SetScene(id)
 		}
 		if id != "" {
-			kit.IconButton(c, kit.Plain, kit.Small, assets.More, locales.MoreActions()).Menu(func(m *ui.Menu) {
-				if m.Item(locales.DeleteScene()).Chosen() {
-					name := shared.SceneName(*sc)
-					s.afterFrame(func() {
-						c.ToastAction(locales.DeletedItem(name), locales.Undo(), k.DeleteScene(id))
-						e.scene, e.adding = k.Preferences().Scene, false
-					})
-				}
-			})
+			if kit.DeleteButton(c, kit.Small, locales.DeleteScene()).Clicked() {
+				name := shared.SceneName(*sc)
+				s.afterFrame(func() {
+					c.ToastAction(locales.DeletedItem(name), locales.Undo(), k.DeleteScene(id))
+					e.scene, e.adding = k.Preferences().Scene, false
+				})
+			}
 		}
 	})
-	section(c, locales.SceneLangs(), nil, func() {
+	fields(c, func(stack bool) {
 		src, tgt := k.SceneLangs(id)
 		setSrc := func(l string) { k.SetSceneSrc(id, l) }
 		setTgt := func(l string) { k.SetSceneTgt(id, l) }
-		kit.Picker(c, shared.LangName(src), kit.Choices(src, shared.LangChoices(k.SceneSourceLangs(id)), shared.LangName, setSrc)).Label(locales.SpokenLanguage()).Shrink(1)
-		kit.Icon(c, assets.Arrow, kit.TextBody).TextColor(p.InkWarm)
-		kit.Picker(c, shared.LangName(tgt), kit.Choices(tgt, shared.LangChoices(k.TargetLangs()), shared.LangName, setTgt)).Label(locales.TranslateInto()).Shrink(1)
-	})
-	ui.Column(c).Gap(kit.Space(2)).Children(func() {
-		section(c, locales.SceneEngines(), nil, nil)
-		s.sceneEngine(c, id, core.ASR, locales.EnginesAsr())
-		s.sceneEngine(c, id, core.MT, locales.EnginesMt())
+		fieldLabel(c, locales.SceneLangs())
+		ui.Row(c).Gap(kit.Space(2)).AlignItems(ui.Center).MinWidth(0).Wrap().Children(func() {
+			kit.Picker(c, shared.LangName(src), kit.Choices(src, shared.LangChoices(k.SceneSourceLangs(id)), shared.LangName, setSrc)).Label(locales.SpokenLanguage()).Shrink(1)
+			kit.Icon(c, assets.Arrow, kit.TextBody).TextColor(p.InkWarm)
+			kit.Picker(c, shared.LangName(tgt), kit.Choices(tgt, shared.LangChoices(k.TargetLangs()), shared.LangName, setTgt)).Label(locales.TranslateInto()).Shrink(1)
+		})
+		s.sceneEngine(c, id, core.ASR, locales.EnginesAsr(), stack)
+		s.sceneEngine(c, id, core.MT, locales.EnginesMt(), stack)
 	})
 	if id != "" {
 		ui.Column(c).Gap(kit.Space(2)).Children(func() {
@@ -158,7 +147,7 @@ func (s *Settings) sceneDetail(c *ui.Context, sc *scene.Scene) {
 	s.glossary(c, sc)
 }
 
-func (s *Settings) sceneEngine(c *ui.Context, id string, kind core.Kind, label string) {
+func (s *Settings) sceneEngine(c *ui.Context, id string, kind core.Kind, label string, stack bool) {
 	k := s.core
 	name := func(engine string) string {
 		e, ok := k.Engine(kind, engine)
@@ -174,8 +163,8 @@ func (s *Settings) sceneEngine(c *ui.Context, id string, kind core.Kind, label s
 	if !follows {
 		value = name(chosen)
 	}
-	ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(kit.TextBody).TextColor(kit.Colors(c).Ink).Grow(1).MaxLines(1)
+	fieldLabel(c, label)
+	ui.Row(c).MinWidth(0).Children(func() {
 		kit.Picker(c, value, func(m *ui.Menu) {
 			if m.Item(auto).Checked(follows).Chosen() && chosen != "" {
 				k.SetSceneEngine(id, kind, "")
@@ -189,8 +178,34 @@ func (s *Settings) sceneEngine(c *ui.Context, id string, kind core.Kind, label s
 		}).Label(label).Shrink(1)
 	})
 	if chosen != "" && follows {
-		kit.Caption(c, locales.SceneEngineUnavailable(name(chosen)))
+		col := 2
+		if stack {
+			col = 1
+		}
+		kit.Caption(c, locales.SceneEngineUnavailable(name(chosen))).ColumnStart(col).Margin(-kit.Space(1), 0, 0)
 	}
+}
+
+const fieldsStackBelow = 440
+
+func fields(c *ui.Context, fn func(stack bool)) ui.Element {
+	grid := ui.Grid(c)
+	room, was := grid.LayoutBounds().W, ui.Local(grid, "room", func() float32 { return -1 })
+	if room != *was {
+		*was = room
+		c.After(0)
+	}
+	stack := room > 0 && room < fieldsStackBelow
+	if stack {
+		grid = grid.Columns(1).GapY(kit.Space(2))
+	} else {
+		grid = grid.ColumnTracks(ui.FitContent(), ui.Fr(1)).GapX(kit.Space(6)).GapY(kit.Space(3))
+	}
+	return grid.AlignItems(ui.Center).Children(func() { fn(stack) })
+}
+
+func fieldLabel(c *ui.Context, label string) ui.Element {
+	return ui.Text(c, label).FontSize(kit.TextBody).TextColor(kit.Colors(c).InkMuted).MaxLines(2)
 }
 
 func section(c *ui.Context, label string, after, end func()) {
@@ -251,8 +266,8 @@ func (s *Settings) glossary(c *ui.Context, sc *scene.Scene) {
 			action()
 		})
 	}
-	ui.Column(c).Radius(kit.RadiusField).Border(1, p.Line).Clip().Children(func() {
-		ui.Box(c).Background(p.Paper).Padding(kit.Space(2), kit.Space(1)).Children(func() {
+	ui.Column(c).Children(func() {
+		ui.Box(c).Background(p.Paper).Radius(kit.RadiusInner).Padding(kit.Space(2), kit.Space(1)).Children(func() {
 			head := func(s string) func() {
 				return func() {
 					ui.Text(c, s).FontSize(kit.TextCaption).FontWeight(kit.WeightBold).TextColor(p.InkMuted).Padding(0, kit.Space(2)).MaxLines(1)

@@ -41,10 +41,13 @@ func (s *Settings) subtitles(c *ui.Context) {
 	custom := s.customColorsOpen || schemeOf(p) == ""
 	basis := kit.ControlCardWidth(c, locales.StyleLabel(), locales.BoxOpacity(), locales.EdgeLabel(), locales.AlignLabel(), locales.FontLabel(),
 		locales.SrcSize(), locales.TgtSize(), locales.TextOpacity(), locales.OrderLabel(), locales.ColorScheme())
-	kit.Groups(c, func() {
-		kit.Group(c, locales.StyleLook(), nil, kit.RowsCard, func() { s.styleLook(c, p) }).Grow(1).Basis(basis)
-		kit.Group(c, locales.StyleText(), nil, kit.RowsCard, func() { s.styleText(c, p, custom) }).Grow(1).Basis(basis)
-	})
+	kit.Columns(c, basis,
+		kit.Placed{Column: 0, Build: func() ui.Element {
+			return kit.Group(c, locales.StyleLook(), nil, kit.RowsCard, func() { s.styleLook(c, p) })
+		}},
+		kit.Placed{Column: 1, Build: func() ui.Element {
+			return kit.Group(c, locales.StyleText(), nil, kit.RowsCard, func() { s.styleText(c, p, custom) })
+		}})
 	if custom {
 		kit.Group(c, locales.SchemeCustom(), nil, kit.RowsCard, func() { styleColors(c, p) })
 	}

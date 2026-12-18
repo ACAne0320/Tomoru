@@ -31,7 +31,7 @@ func ControlCardWidth(c *ui.Context, labels ...string) float32 {
 		lw, _ := c.MeasureText(0, ui.Span{Text: l, Size: TextBody})
 		w = max(w, lw)
 	}
-	return float32(math.Ceil(float64(2*cardPadX + 2*cardBorder + w + rowGap + ControlWidth)))
+	return float32(math.Ceil(float64(2*cardPadX + w + rowGap + ControlWidth)))
 }
 
 func Control(c *ui.Context, fn func()) ui.Element {
@@ -65,13 +65,13 @@ func settingRow(c *ui.Context, i int, label, desc string, off bool, control, und
 		col = col.BorderWidth(1, 0, 0).BorderColor(p.LineSoft)
 	}
 	return col.Children(func() {
-		ui.Row(c).Height(h).Gap(rowGap).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).MinHeight(h).Padding(Space(2), 0).Gap(rowGap).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(Space(1)).Children(func() {
 				if label != "" {
 					ui.Text(c, label).FontSize(TextBody).TextColor(ink).MaxLines(1)
 				}
 				if desc != "" {
-					ui.Text(c, desc).FontSize(TextCaption).TextColor(p.InkMuted).MaxLines(1).Tooltip(desc)
+					ui.Text(c, desc).FontSize(TextCaption).TextColor(p.InkMuted).MaxLines(3)
 				}
 			})
 			if control != nil {

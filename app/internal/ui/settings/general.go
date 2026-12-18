@@ -23,8 +23,8 @@ func (s *Settings) general(c *ui.Context) {
 	p := kit.Colors(c)
 	ui.Text(c, locales.TabGeneral()).FontSize(kit.TextDisplay).FontWeight(kit.WeightHeavy).TextColor(p.Ink)
 	basis := kit.ControlCardWidth(c, locales.Appearance(), locales.UiLanguage(), locales.Shortcut(), locales.ImageShortcut())
-	kit.Groups(c, func() {
-		kit.Group(c, locales.PrefsLook(), nil, kit.RowsCard, func() {
+	look := func() ui.Element {
+		return kit.Group(c, locales.PrefsLook(), nil, kit.RowsCard, func() {
 			kit.SettingRow(c, 0, locales.Appearance(), "", func() {
 				at := max(0, slices.Index(prefs.Appearances, draft.Appearance))
 				if kit.Segmented(c, &at, locales.AppearanceSystem(), locales.AppearanceLight(), locales.AppearanceDark()).Label(locales.Appearance()).Changed() {
@@ -33,8 +33,10 @@ func (s *Settings) general(c *ui.Context) {
 				}
 			})
 			kit.SettingRow(c, 1, locales.UiLanguage(), "", func() { s.uiLanguage(c) })
-		}).Grow(1).Basis(basis)
-		kit.Group(c, locales.PrefsStart(), nil, kit.RowsCard, func() {
+		})
+	}
+	start := func() ui.Element {
+		return kit.Group(c, locales.PrefsStart(), nil, kit.RowsCard, func() {
 			label := locales.AutoStart()
 			if !draft.Translates() {
 				label = locales.AutoStartSubtitles()
@@ -65,16 +67,19 @@ func (s *Settings) general(c *ui.Context) {
 			kit.SettingRow(c, i+2, locales.ImageShortcut(), "", func() {
 				kit.Control(c, func() { shared.ShortcutField(c, k, s.nav, core.PictureShortcut, locales.ImageShortcut(), &s.imageKeys) })
 			})
-		}).Grow(1).Basis(basis)
-		s.network(c, &draft)
-	})
+		})
+	}
+	kit.Columns(c, basis,
+		kit.Placed{Column: 0, Build: look},
+		kit.Placed{Column: 1, Build: start},
+		kit.Placed{Column: 0, Build: func() ui.Element { return s.network(c, &draft) }})
 }
 
-func (s *Settings) network(c *ui.Context, draft *prefs.Prefs) {
+func (s *Settings) network(c *ui.Context, draft *prefs.Prefs) ui.Element {
 	k := s.core
 	k.RefreshSystemProxy()
 	c.After(core.RefreshEvery)
-	kit.Group(c, locales.PrefsNetwork(), nil, kit.RowsCard, func() {
+	return kit.Group(c, locales.PrefsNetwork(), nil, kit.RowsCard, func() {
 		kit.SettingRow(c, 0, locales.UseProxy(), locales.UseProxyDesc(), func() {
 			on := !draft.NoProxy
 			if kit.Switch(c, &on, locales.UseProxy()).Changed() {
@@ -94,7 +99,7 @@ func (s *Settings) network(c *ui.Context, draft *prefs.Prefs) {
 		kit.SettingRow(c, 1, locales.ProxyAddress(), desc, func() {
 			kit.TextField(c, &draft.ProxyURL).Placeholder(placeholder).Width(kit.Space(52)).Label(locales.ProxyAddress())
 		})
-	}).Grow(1).Basis(360)
+	})
 }
 
 func (s *Settings) uiLanguage(c *ui.Context) {

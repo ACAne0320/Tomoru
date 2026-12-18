@@ -14,11 +14,12 @@ import (
 )
 
 type Shell struct {
-	core      *core.Core
-	tray      *mygo.Tray
-	trayOn    bool
-	trayItems []trayEntry
-	overlay   *overlay.Overlay
+	core        *core.Core
+	tray        *mygo.Tray
+	panelHeight int
+	trayOn      bool
+	trayItems   []trayEntry
+	overlay     *overlay.Overlay
 
 	shortcut      string
 	imageShortcut string

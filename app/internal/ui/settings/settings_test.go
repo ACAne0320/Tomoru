@@ -192,18 +192,44 @@ func enginesPage(t *testing.T, m *coretest.Models) (*core.Core, *Settings, *ui.T
 	return k, s, ui.NewTester(s.View, Width, 1800)
 }
 
+func inUseName(k *core.Core, kind core.Kind) string {
+	for _, f := range k.Families(kind) {
+		if slices.ContainsFunc(f, func(e core.Engine) bool { return e.ID == k.InUse(kind) }) {
+			return shared.FamilyName(f)
+		}
+	}
+	return ""
+}
+
+func pictureEngine(k *core.Core) string {
+	id := k.Preferences().ImageMT
+	e, ok := k.Engine(core.MT, id)
+	if !ok {
+		e.ID = id
+	}
+	return shared.EngineName(e)
+}
+
+func choose(t *testing.T, tt *ui.Tester, k *core.Core, kind core.Kind, name string) {
+	t.Helper()
+	tt.Frame()
+	if err := tt.Click(inUseName(k, kind)); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(name); err != nil {
+		t.Fatalf("%v: menu %q", err, tt.Menu())
+	}
+	tt.Frame()
+}
+
 func TestAddEndpoint(t *testing.T) {
 	k, _, tt := enginesPage(t, nil)
-	wants := []string{locales.EngineIndexCloud(), "Index-Translate", "Hy-MT", locales.TagLocal(), locales.TagCloud(), locales.EngineCloudThanks()}
-	if prefs.SystemASR() != "" {
-		wants = append(wants, locales.EngineApple())
-	}
-	for _, want := range wants {
+	for _, want := range []string{locales.EngineIndexCloud(), locales.EngineCloudThanks(), "2B", "9B", "35B"} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
-	for _, gone := range []string{locales.CloudSendsText(), "Index-Translate 2B"} {
+	for _, gone := range []string{locales.CloudSendsText(), "Index-Translate 2B", "Hy-MT", locales.TagLocal()} {
 		if tt.HasText(gone) {
 			t.Errorf("%q shows: %q", gone, tt.Texts())
 		}
@@ -214,7 +240,14 @@ func TestAddEndpoint(t *testing.T) {
 	if got := tt.OpenedURLs(); len(got) != 1 || got[0] != core.CloudRepo {
 		t.Errorf("opened %q", got)
 	}
-	if err := tt.Click(locales.AddApi()); err != nil {
+	if err := tt.Click(locales.EngineIndexCloud()); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{locales.TagLocal(), "Index-Translate", "Hy-MT", "-", locales.TagCloud(), locales.EngineIndexCloud(), locales.EngineHyMtCloud(), "-", locales.AddApi() + "…"}
+	if got := tt.Menu(); !slices.Equal(got, want) {
+		t.Errorf("menu %q, want %q", got, want)
+	}
+	if err := tt.ChooseMenuItem(locales.AddApi() + "…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -237,17 +270,14 @@ func TestAddEndpoint(t *testing.T) {
 	if len(k.Prefs.Endpoints) != 1 || k.Prefs.Endpoints[0].URL != "http://localhost:11434" || k.Prefs.Endpoints[0].Model != "qwen3" {
 		t.Fatalf("endpoints %+v", k.Prefs.Endpoints)
 	}
-	if k.Prefs.MT != "cloud" || !tt.HasText("qwen3 · localhost:11434") || tt.HasText(locales.EndpointIntro()) {
+	if k.Prefs.MT != "cloud" || tt.HasText(locales.EndpointIntro()) {
 		t.Errorf("saved: in use %q, texts %q", k.Prefs.MT, tt.Texts())
 	}
-	if err := tt.Click(locales.UseEngine("Mine")); err != nil {
-		t.Fatal(err)
-	}
-	if k.Prefs.MT != "custom:"+k.Prefs.Endpoints[0].ID {
+	choose(t, tt, k, core.MT, "Mine")
+	if k.Prefs.MT != "custom:"+k.Prefs.Endpoints[0].ID || !tt.HasText("qwen3") || !tt.HasText("localhost:11434") {
 		t.Errorf("engine %q, texts %q", k.Prefs.MT, tt.Texts())
 	}
 
-	tt.Frame()
 	if err := tt.Click(locales.Delete()); err != nil {
 		t.Fatal(err)
 	}
@@ -265,18 +295,18 @@ func TestAddEndpoint(t *testing.T) {
 
 func TestDownloadThenUse(t *testing.T) {
 	m := &coretest.Models{St: map[string]models.Status{}}
-	k, _, tt := enginesPage(t, m)
-	if err := tt.Click("Index-Translate"); err != nil {
-		t.Fatal(err)
+	k, s, tt := enginesPage(t, m)
+	if got := metaOf(s, core.MT, "Index-Translate"); got != locales.SizesNotDownloaded(2) {
+		t.Errorf("state %q", got)
 	}
-	tt.Frame()
-	for _, want := range []string{locales.SizesNotDownloaded(2), locales.ModelSizes(), "2B", "9B", shared.SizeNote(models.All[0]) + " · " + shared.ModelNote(models.All[0], models.Status{}, k.Runs(models.All[0]))} {
+	choose(t, tt, k, core.MT, "Index-Translate")
+	for _, want := range []string{locales.ModelSizes(), "2B", "9B", shared.SizeNote(models.All[0]), shared.ModelNote(models.All[0], models.Status{}, k.Runs(models.All[0]))[1]} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
-	if err := tt.Click(locales.UseEngine("Index-Translate")); err != nil {
-		t.Fatal(err)
+	if k.Prefs.MT != "cloud" {
+		t.Fatalf("not downloaded, used: %q", k.Prefs.MT)
 	}
 	if err := tt.Click("2B"); err != nil {
 		t.Fatal(err)
@@ -296,6 +326,13 @@ func TestDownloadThenUse(t *testing.T) {
 	if !tt.HasText(locales.Downloading(shared.Size(400<<20), shared.Size(models.All[0].Size))) {
 		t.Fatalf("no progress: %q", tt.Texts())
 	}
+	if err := tt.Click(locales.Done()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if tt.HasText(shared.SizeNote(models.All[0])) || !tt.HasText("Index-Translate 2B") || !tt.HasText(locales.Downloading(shared.Size(400<<20), shared.Size(models.All[0].Size))) {
+		t.Fatalf("the download off the dialog: %q", tt.Texts())
+	}
 	if err := tt.Click(locales.Cancel()); err != nil {
 		t.Fatal(err)
 	}
@@ -305,24 +342,23 @@ func TestDownloadThenUse(t *testing.T) {
 	m.St["local-2b"] = models.Status{State: models.Ready}
 	k.Changed()
 	tt.Frame()
-	if k.Prefs.MT != "cloud" || !tt.HasText(locales.ModelDownloaded("Index-Translate 2B")) || !tt.HasText(locales.Downloaded()) {
+	if k.Prefs.MT != "cloud" || !tt.HasText(locales.ModelDownloaded("Index-Translate 2B")) {
 		t.Fatalf("downloaded: in use %q, texts %q", k.Prefs.MT, tt.Texts())
 	}
 	if err := tt.Click(locales.Use()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if k.Prefs.MT != "local-2b" {
+	if k.Prefs.MT != "local-2b" || !tt.HasText(locales.Downloaded()) {
 		t.Errorf("used: in use %q, texts %q", k.Prefs.MT, tt.Texts())
 	}
-	if err := tt.Click(locales.UseEngine(locales.EngineIndexCloud())); err != nil {
-		t.Fatal(err)
+	choose(t, tt, k, core.MT, locales.EngineIndexCloud())
+	if !strings.HasPrefix(k.Prefs.MT, "cloud") {
+		t.Fatalf("the cloud chosen, in use %q", k.Prefs.MT)
 	}
-	if err := tt.Click(locales.UseEngine("Index-Translate")); err != nil {
-		t.Fatal(err)
-	}
+	choose(t, tt, k, core.MT, "Index-Translate")
 	if k.Prefs.MT != "local-2b" {
-		t.Errorf("the family's radio: in use %q", k.Prefs.MT)
+		t.Errorf("the family chosen again: in use %q", k.Prefs.MT)
 	}
 }
 
@@ -334,10 +370,7 @@ func TestTooLarge(t *testing.T) {
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
 	tt := ui.NewTester(s.View, Width, 1800)
-	if err := tt.Click("Index-Translate"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	choose(t, tt, k, core.MT, "Index-Translate")
 	if !tt.HasText(locales.TooLarge(16, 8)) {
 		t.Errorf("not said: %q", tt.Texts())
 	}
@@ -355,10 +388,9 @@ func TestTooLarge(t *testing.T) {
 func TestDeleteModel(t *testing.T) {
 	m := &coretest.Models{St: map[string]models.Status{"local-2b": {State: models.Ready}}}
 	k, _, tt := enginesPage(t, m)
-	if err := tt.Click("Index-Translate"); err != nil {
-		t.Fatal(err)
+	if _, ok := tt.Find("Index-Translate 2B"); !ok {
+		t.Fatalf("not under Storage: %q", tt.Texts())
 	}
-	tt.Frame()
 	e, _ := k.Engine(core.MT, "local-2b")
 	question, size := locales.AskDeleteModel(shared.EngineName(e)), shared.Size(e.Model.Size)
 
@@ -450,15 +482,15 @@ func TestDiscardChanges(t *testing.T) {
 
 func TestRecognitionCloud(t *testing.T) {
 	k, s, tt := enginesPage(t, nil)
-	if err := tt.Click(locales.EngineQwenAsr()); err != nil {
-		t.Fatal(err)
+	if got := metaOf(s, core.ASR, locales.EngineQwenAsr()); got != locales.NeedsKey() {
+		t.Errorf("state %q", got)
 	}
-	tt.Frame()
-	if !tt.HasText(locales.EngineQwenAsrDescription()) || !tt.HasText(locales.AsrCloudIntro()) || !tt.HasText(locales.NeedsKey()) || !tt.HasText(locales.NeedsKeyOrServer()) {
+	if got := metaOf(s, core.ASR, locales.EngineOpenAi()); got != locales.NeedsKeyOrServer() {
+		t.Errorf("state %q", got)
+	}
+	choose(t, tt, k, core.ASR, locales.EngineQwenAsr())
+	if !tt.HasText(locales.EngineQwenAsrDescription()) || !tt.HasText(locales.AsrCloudIntro()) {
 		t.Fatalf("texts %q", tt.Texts())
-	}
-	if err := tt.Click(locales.UseEngine(locales.EngineQwenAsr())); err != nil {
-		t.Fatal(err)
 	}
 	if k.Prefs.ASR != prefs.SystemASR() {
 		t.Fatalf("not set up, used: %q", k.Prefs.ASR)
@@ -474,17 +506,16 @@ func TestRecognitionCloud(t *testing.T) {
 	if a := k.API(core.QwenCloud); k.Prefs.ASR != prefs.SystemASR() || !a.Key || a.Model != "qwen-audio-3.1-asr-flash-streaming" {
 		t.Errorf("after saving: in use %q, %+v", k.Prefs.ASR, a)
 	}
-	line := "qwen-audio-3.1-asr-flash-streaming · dashscope.aliyuncs.com · " + locales.KeySaved()
-	if !tt.HasText(line) || tt.HasText(locales.AsrCloudIntro()) {
+	if !tt.HasText("qwen-audio-3.1-asr-flash-streaming") || !tt.HasText("dashscope.aliyuncs.com") || !tt.HasText(locales.KeySaved()) || tt.HasText(locales.AsrCloudIntro()) {
 		t.Errorf("texts %q", tt.Texts())
 	}
-	if err := tt.Click(locales.UseEngine(locales.EngineQwenAsr())); err != nil {
+	if err := tt.Click(locales.Use()); err != nil {
 		t.Fatal(err)
 	}
-	if k.Prefs.ASR != core.QwenCloud {
-		t.Errorf("set up, not used: %q", k.Prefs.ASR)
-	}
 	tt.Frame()
+	if k.Prefs.ASR != core.QwenCloud || tt.HasText(locales.EngineQwenAsrDescription()) && tt.HasText(locales.Done()) {
+		t.Errorf("set up, not used: %q, texts %q", k.Prefs.ASR, tt.Texts())
+	}
 	if err := tt.Click(locales.Edit()); err != nil {
 		t.Fatal(err)
 	}
@@ -500,10 +531,7 @@ func TestRecognitionCloud(t *testing.T) {
 		t.Errorf("the form stays: %q", tt.Texts())
 	}
 
-	if err := tt.Click(locales.EngineOpenAi()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	choose(t, tt, k, core.ASR, locales.EngineOpenAi())
 	if tt.HasText(locales.AsrCloudHost()) {
 		t.Errorf("the address shows: %q", tt.Texts())
 	}
@@ -530,14 +558,15 @@ func TestRecognitionCloud(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if k.Prefs.ASR != core.QwenCloud || !k.API(core.OpenAI).Key || !tt.HasText("gpt-live-transcribe · api.groq.com · "+locales.KeySaved()) {
+	if k.Prefs.ASR != core.QwenCloud || !k.API(core.OpenAI).Key || !tt.HasText("gpt-live-transcribe") || !tt.HasText("api.groq.com") {
 		t.Errorf("in use %q, %+v, texts %q", k.Prefs.ASR, k.Prefs.ASRAPIs, tt.Texts())
 	}
 }
 
 func TestOwnServerWithoutKey(t *testing.T) {
 	k, _, tt := enginesPage(t, nil)
-	for _, step := range []string{locales.EngineOpenAi(), locales.ModelAndAddress(), locales.AsrCloudHost()} {
+	choose(t, tt, k, core.ASR, locales.EngineOpenAi())
+	for _, step := range []string{locales.ModelAndAddress(), locales.AsrCloudHost()} {
 		if err := tt.Click(step); err != nil {
 			t.Fatal(err)
 		}
@@ -549,17 +578,31 @@ func TestOwnServerWithoutKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a := k.API(core.OpenAI); a.URL != "http://192.168.1.8:8080" || a.Key || !k.Usable(core.Engine{ID: core.OpenAI, Kind: core.ASR, Cloud: true}) || !tt.HasText("gpt-live-transcribe · 192.168.1.8:8080") {
+	if a := k.API(core.OpenAI); a.URL != "http://192.168.1.8:8080" || a.Key || !k.Usable(core.Engine{ID: core.OpenAI, Kind: core.ASR, Cloud: true}) || !tt.HasText("gpt-live-transcribe") || !tt.HasText("192.168.1.8:8080") {
 		t.Errorf("saved %+v, texts %q", a, tt.Texts())
+	}
+}
+
+func TestSetupFormKeptBesideServiceMissingItsKey(t *testing.T) {
+	k, s, tt := enginesPage(t, nil)
+	k.UpdatePrefs(func(p *prefs.Prefs) { p.ASR = core.QwenCloud })
+	choose(t, tt, k, core.ASR, locales.EngineOpenAi())
+	tested := 0
+	for _, d := range s.svc {
+		if d.open && d.service.ID == core.OpenAI {
+			k.Tests[d.test] = core.TestResult{Took: 420 * time.Millisecond, Redecodes: true}
+			tested++
+		}
+	}
+	tt.Frame()
+	tt.Frame()
+	if tested != 1 || !tt.HasText(locales.TestSucceeded("420")) {
+		t.Errorf("%d forms tested, texts %q", tested, tt.Texts())
 	}
 }
 
 func TestCloudSizes(t *testing.T) {
 	k, _, tt := enginesPage(t, nil)
-	if err := tt.Click(locales.EngineIndexCloud()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
 	for _, want := range []string{"2B", "9B", "35B"} {
 		if !tt.HasText(want) {
 			t.Fatalf("no %q in %q", want, tt.Texts())
@@ -576,16 +619,9 @@ func TestCloudSizes(t *testing.T) {
 
 func TestTranslationCloud(t *testing.T) {
 	k, _, tt := enginesPage(t, nil)
-	name := locales.EngineHyMtCloud()
-	if err := tt.Click(name); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !tt.HasText(locales.EngineHyMtCloudDescription()) || !tt.HasText(locales.MtHyMtIntro()) || !tt.HasText(locales.NeedsKey()) {
+	choose(t, tt, k, core.MT, locales.EngineHyMtCloud())
+	if !tt.HasText(locales.EngineHyMtCloudDescription()) || !tt.HasText(locales.MtHyMtIntro()) {
 		t.Fatalf("texts %q", tt.Texts())
-	}
-	if err := tt.Click(locales.UseEngine(name)); err != nil {
-		t.Fatal(err)
 	}
 	if k.Prefs.MT == core.HyMTCloud {
 		t.Fatal("not set up, used")
@@ -608,7 +644,7 @@ func TestTranslationCloud(t *testing.T) {
 	if a := k.API(core.HyMTCloud); k.Prefs.MT == core.HyMTCloud || !a.Key || a.Model != "hy-mt3-pro" || len(k.Prefs.ASRAPIs) != 0 {
 		t.Errorf("after saving: in use %q, %+v", k.Prefs.MT, k.Prefs.MTAPIs)
 	}
-	if !tt.HasText("hy-mt3-pro · tokenhub.tencentmaas.com · " + locales.KeySaved()) {
+	if !tt.HasText("hy-mt3-pro") || !tt.HasText("tokenhub.tencentmaas.com") {
 		t.Errorf("texts %q", tt.Texts())
 	}
 	if err := tt.Click(locales.Use()); err != nil {
@@ -621,27 +657,32 @@ func TestTranslationCloud(t *testing.T) {
 
 func TestDeafRecognizer(t *testing.T) {
 	m := &coretest.Models{St: map[string]models.Status{"sensevoice-small": {State: models.Ready}}}
-	k, _, tt := enginesPage(t, m)
+	k, s, tt := enginesPage(t, m)
 	k.Prefs.Src, k.Prefs.Tgt = "fr", "zh"
 	if prefs.SystemASR() == "" {
 		k.Prefs.ASR = core.OpenAI
 	}
-	tt.Frame()
-	if err := tt.Click("SenseVoice"); err != nil {
+	fr, en := shared.LangName("fr"), shared.LangName("en")
+	if got := metaOf(s, core.ASR, "SenseVoice"); got != locales.DoesntHear(fr) {
+		t.Errorf("state %q", got)
+	}
+	choose(t, tt, k, core.ASR, "SenseVoice")
+	if k.Prefs.ASR == "sensevoice-small" || !tt.HasText(locales.DoesntHearSwitch(fr, en)) || !tt.HasText(locales.SupportedLanguages()) {
+		t.Fatalf("used without asking: %q, texts %q", k.Prefs.ASR, tt.Texts())
+	}
+	if err := tt.Click(locales.Use()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	fr, en := shared.LangName("fr"), shared.LangName("en")
-	if !tt.HasText(locales.DoesntHear(fr)) || !tt.HasText(locales.DoesntHearSwitch(fr, en)) || !tt.HasText(locales.SupportedLanguages()) {
-		t.Errorf("texts %q", tt.Texts())
+	if k.Prefs.ASR != "sensevoice-small" || k.Prefs.Src != "en" || tt.HasText(locales.DoesntHearSwitch(fr, en)) {
+		t.Errorf("in use %q, hears %q, texts %q", k.Prefs.ASR, k.Prefs.Src, tt.Texts())
 	}
 }
 
 func TestEndpointTest(t *testing.T) {
 	_, s, tt := enginesPage(t, nil)
 	k := s.core
-	s.addingAPI = true
-	s.editAPI(&s.api, prefs.Endpoint{Name: "DeepSeek", URL: "https://api.deepseek.com", Model: "m"})
+	s.editAPI(&s.learnAPI, prefs.Endpoint{Name: "DeepSeek", URL: "https://api.deepseek.com", Model: "m"})
 	tt.Frame()
 	if !tt.HasText(locales.EndpointIntro()) {
 		t.Errorf("says not which APIs work: %q", tt.Texts())
@@ -656,7 +697,7 @@ func TestEndpointTest(t *testing.T) {
 		{core.TestResult{Text: "大家晚上好。", Vision: prefs.VisionYes}, []string{"大家晚上好。", locales.ReadsPictures()}},
 		{core.TestResult{Text: "大家晚上好。", Vision: prefs.VisionNo}, []string{"大家晚上好。", locales.ReadsNoPictures()}},
 	} {
-		k.Tests[s.api.test] = c.r
+		k.Tests[s.learnAPI.test] = c.r
 		tt.Frame()
 		for _, want := range c.want {
 			if !tt.HasText(want) {
@@ -668,8 +709,7 @@ func TestEndpointTest(t *testing.T) {
 
 func TestEndpointFormat(t *testing.T) {
 	_, s, tt := enginesPage(t, nil)
-	s.addingAPI = true
-	s.editAPI(&s.api, prefs.Endpoint{Name: "Mine", URL: "http://127.0.0.1:8080", Model: "m"})
+	s.editAPI(&s.learnAPI, prefs.Endpoint{Name: "Mine", URL: "http://127.0.0.1:8080", Model: "m"})
 	tt.Frame()
 	if err := tt.Click(locales.EndpointFormatChat()); err != nil {
 		t.Fatal(err)
@@ -682,8 +722,8 @@ func TestEndpointFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if s.api.e.Format != "hy-mt" {
-		t.Errorf("format %q", s.api.e.Format)
+	if s.learnAPI.e.Format != "hy-mt" {
+		t.Errorf("format %q", s.learnAPI.e.Format)
 	}
 }
 
@@ -697,16 +737,14 @@ func TestImageEngine(t *testing.T) {
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
 	tt := ui.NewTester(s.View, Width, 1800)
-	for _, want := range []string{locales.ImageTitle(), locales.ImageEngine(), locales.ImageShortcutRow()} {
+	for _, want := range []string{locales.ImageTitle(), locales.Engine(), locales.ImageShortcutRow()} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
 	}
-	row, ok := tt.Find(locales.ImageEngine())
-	if !ok {
-		t.Fatalf("no picture's engine: %q", tt.Texts())
+	if err := tt.Click(pictureEngine(k)); err != nil {
+		t.Fatalf("no picture's engine: %v, %q", err, tt.Texts())
 	}
-	tt.ClickAt(Width-kit.Space(8)-kit.Space(5)-kit.Space(10), row.Y+row.H/2)
 	if got, want := tt.Menu(), []string{locales.TagCloud(), "Index-Translate 2B", "Index-Translate 9B", "Index-Translate 35B", "Qwen-VL", "-", locales.TagLocal(), "Index-Translate 2B"}; !slices.Equal(got, want) {
 		t.Fatalf("menu %q, want %q", got, want)
 	}
@@ -788,11 +826,8 @@ func TestScenes(t *testing.T) {
 		t.Fatalf("terms %+v, texts %q", k.Scenes[1].Terms, tt.Texts())
 	}
 	name := shared.SceneName(k.Scenes[1])
-	if err := tt.Click(locales.MoreActions()); err != nil {
+	if err := tt.Click(locales.DeleteScene()); err != nil {
 		t.Fatal(err)
-	}
-	if err := tt.ChooseMenuItem(locales.DeleteScene()); err != nil {
-		t.Fatalf("%v: menu %q", err, tt.Menu())
 	}
 	tt.Frame()
 	if len(k.Scenes) != 1 || k.Prefs.Scene != "" || !tt.HasText(locales.SceneGeneral()) || !tt.HasText(locales.DeletedItem(name)) {
@@ -812,7 +847,7 @@ func TestHistory(t *testing.T) {
 	}}
 	s.Tab = "history"
 	tt := ui.NewTester(s.View, Width, 1000)
-	for _, want := range []string{locales.KeepHistory(), "FF7", shared.LangName("ja") + " → " + shared.LangName("zh") + " · " + locales.HistoryLines(2), "Old (" + locales.DeletedScene() + ")", shared.LangName("en") + " → " + shared.LangName("zh") + " · " + locales.HistoryLines(5)} {
+	for _, want := range []string{locales.KeepHistory(), "FF7", shared.LangName("ja") + " → " + shared.LangName("zh"), locales.HistoryLines(2), "Old (" + locales.DeletedScene() + ")", shared.LangName("en") + " → " + shared.LangName("zh"), locales.HistoryLines(5)} {
 		if !hasTextContaining(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -827,7 +862,7 @@ func TestHistory(t *testing.T) {
 	if hasTextContaining(tt, "Old") || k.History.Shown != "/h/ff7.jsonl" {
 		t.Errorf("shown %q, texts %q", k.History.Shown, tt.Texts())
 	}
-	if !hasTextContaining(tt, " · "+locales.RecordSource("Safari")) {
+	if !tt.HasText(locales.RecordSource("Safari")) {
 		t.Errorf("no source app in %q", tt.Texts())
 	}
 	k.History.Lines = []history.Entry{{KeptAt: start, Src: "まずはクラウドの武器", BeforeGlossary: "まずは黒ウドの武器", Tgt: "先看克劳德的武器"},
@@ -862,7 +897,7 @@ func TestHistoryEmpty(t *testing.T) {
 		t.Fatalf("texts %q", tt.Texts())
 	}
 	r, _ := tt.Find(locales.KeepHistory())
-	tt.ClickAt(Width-kit.Space(2)-kit.Space(8)-kit.Space(5)-22, r.Y+r.H/2)
+	tt.ClickAt(r.X+r.W+kit.Space(3)+22, r.Y+r.H/2)
 	tt.Frame()
 	if !k.Prefs.History || !tt.HasText(locales.NoHistory()) {
 		t.Fatalf("kept %v, texts %q", k.Prefs.History, tt.Texts())
@@ -957,7 +992,7 @@ func TestLearn(t *testing.T) {
 		{Src: "卢伟冰", Tgt: "Lu Weibing", Heard: []string{"撸时辰"}, Count: 1, Example: "撸时辰说"},
 	}}
 	tt.Frame()
-	for _, want := range []string{"「在刘北赛道上驰骋」", locales.TermHeard() + ": 刘北, 刘备 · " + locales.HistoryLines(4)} {
+	for _, want := range []string{"「在刘北赛道上驰骋」", locales.TermHeard() + ": 刘北, 刘备", locales.HistoryLines(4)} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -1166,7 +1201,7 @@ func TestModelsFolder(t *testing.T) {
 	m := &coretest.Models{St: map[string]models.Status{"local-2b": {State: models.Ready}}}
 	k := coretest.NewWith(func(d *core.Deps) { d.Models = m })
 	s := New(k, &coretest.Nav{})
-	s.Tab, s.shown[core.MT] = "engines", "Index-Translate"
+	s.Tab = "engines"
 	tt := ui.NewTester(s.View, Width, 1800)
 	tt.Frame()
 	if !tt.HasText(locales.ModelsFolder()) || !tt.HasText("/models") {
@@ -1271,54 +1306,39 @@ func TestFeedback(t *testing.T) {
 func oddNames(tt *ui.Tester) []string {
 	var odd []string
 	for _, s := range tt.Texts() {
-		if strings.Contains(s, "Hy-MT Hy-MT") || strings.Contains(s, "· ·") || strings.Contains(s, "·  ·") {
+		if strings.Contains(s, "Hy-MT Hy-MT") {
 			odd = append(odd, s)
 		}
 	}
 	return odd
 }
 
-func metaOf(tt *ui.Tester, title string) string {
-	texts := tt.Texts()
-	if i := slices.Index(texts, title); i >= 0 && i+1 < len(texts) {
-		return texts[i+1]
+func metaOf(s *Settings, kind core.Kind, family string) string {
+	for _, f := range s.core.Families(kind) {
+		if shared.FamilyName(f) == family {
+			_, meta := s.state(f)
+			return strings.Join(meta, " ")
+		}
 	}
 	return ""
 }
 
-func below(t *testing.T, tt *ui.Tester, names ...string) {
-	t.Helper()
-	y := float32(-1)
-	for _, name := range names {
-		r, ok := tt.Find(name)
-		if !ok || r.Y <= y {
-			t.Fatalf("%q at %v, out of %q: %q", name, r, names, tt.Texts())
-		}
-		y = r.Y
-	}
-}
-
 func TestHyMTFamily(t *testing.T) {
-	_, _, tt := enginesPage(t, &coretest.Models{St: map[string]models.Status{}})
+	k, s, tt := enginesPage(t, &coretest.Models{St: map[string]models.Status{}})
 	if tt.HasText("Hy-MT3 1.8B") || tt.HasText("Hy-MT3 7B") || tt.HasText("Hy-MT2 1.8B") || tt.HasText("Hy-MT2 7B") {
 		t.Errorf("a size or generation listed: %q", tt.Texts())
 	}
-	if err := tt.Click("Hy-MT"); err != nil {
-		t.Fatal(err)
+	if got := metaOf(s, core.MT, "Hy-MT"); got != locales.SizesNotDownloaded(2) {
+		t.Errorf("none downloaded: %q", got)
 	}
-	tt.Frame()
-	below(t, tt, "Hy-MT3 1.8B", "Hy-MT3 7B")
-	if tt.HasText("Hy-MT2 1.8B") || tt.HasText("Hy-MT2 7B") || metaOf(tt, "Hy-MT") != locales.SizesNotDownloaded(2) {
+	choose(t, tt, k, core.MT, "Hy-MT")
+	for _, want := range []string{"Hy-MT3 1.8B", "Hy-MT3 7B"} {
+		if !tt.HasText(want) {
+			t.Errorf("no %q: %q", want, tt.Texts())
+		}
+	}
+	if tt.HasText("Hy-MT2 1.8B") || tt.HasText("Hy-MT2 7B") {
 		t.Errorf("none downloaded: %q", tt.Texts())
-	}
-	if _, ok := tt.Find(locales.EngineHyMtCloud()); !ok {
-		t.Errorf("no %q: %q", locales.EngineHyMtCloud(), tt.Texts())
-	}
-	if err := tt.Click("GitHub"); err != nil {
-		t.Fatal(err)
-	}
-	if got := tt.OpenedURLs(); len(got) != 1 || got[0] != "https://github.com/Tencent-Hunyuan/Hy-MT3" {
-		t.Errorf("opened %q", got)
 	}
 	if odd := oddNames(tt); odd != nil {
 		t.Errorf("%q", odd)
@@ -1327,21 +1347,21 @@ func TestHyMTFamily(t *testing.T) {
 
 func TestDownloadedHyMT2(t *testing.T) {
 	m := &coretest.Models{St: map[string]models.Status{"hy-mt2-7b": {State: models.Ready}}}
-	k, _, tt := enginesPage(t, m)
-	if err := tt.Click("Hy-MT"); err != nil {
-		t.Fatal(err)
+	k, s, tt := enginesPage(t, m)
+	if got := metaOf(s, core.MT, "Hy-MT"); got != locales.SizesDownloaded(3, "Hy-MT2 7B") {
+		t.Errorf("Hy-MT2 7B downloaded: %q", got)
 	}
-	tt.Frame()
-	below(t, tt, "Hy-MT3 1.8B", "Hy-MT3 7B", "Hy-MT2 7B")
-	if _, ok := tt.Find("Hy-MT2 1.8B"); ok || metaOf(tt, "Hy-MT") != locales.SizesDownloaded(3, "Hy-MT2 7B") {
-		t.Errorf("Hy-MT2 7B downloaded: %q", tt.Texts())
-	}
-	if err := tt.Click(locales.UseEngine("Hy-MT")); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if k.Prefs.MT != "hy-mt2-7b" || metaOf(tt, "Hy-MT") != "Hy-MT2 7B" {
+	choose(t, tt, k, core.MT, "Hy-MT")
+	if k.Prefs.MT != "hy-mt2-7b" || metaOf(s, core.MT, "Hy-MT") != "Hy-MT2 7B" {
 		t.Fatalf("in use %q: %q", k.Prefs.MT, tt.Texts())
+	}
+	for _, want := range []string{"Hy-MT3 1.8B", "Hy-MT3 7B", "Hy-MT2 7B"} {
+		if !tt.HasText(want) {
+			t.Errorf("no %q: %q", want, tt.Texts())
+		}
+	}
+	if tt.HasText("Hy-MT2 1.8B") {
+		t.Errorf("Hy-MT2 1.8B listed: %q", tt.Texts())
 	}
 	if odd := oddNames(tt); odd != nil {
 		t.Errorf("%q", odd)
@@ -1350,14 +1370,11 @@ func TestDownloadedHyMT2(t *testing.T) {
 
 func TestBothHyMTGenerations(t *testing.T) {
 	m := &coretest.Models{St: map[string]models.Status{"hy-mt3-7b": {State: models.Ready}, "hy-mt2-7b": {State: models.Ready}}}
-	k, _, tt := enginesPage(t, m)
-	if metaOf(tt, "Hy-MT") != locales.SizesDownloaded(3, "Hy-MT3 7B"+locales.ListSeparator()+"Hy-MT2 7B") {
-		t.Errorf("both downloaded: %q", tt.Texts())
+	k, s, tt := enginesPage(t, m)
+	if got := metaOf(s, core.MT, "Hy-MT"); got != locales.SizesDownloaded(3, "Hy-MT3 7B"+locales.ListSeparator()+"Hy-MT2 7B") {
+		t.Errorf("both downloaded: %q", got)
 	}
-	if err := tt.Click(locales.UseEngine("Hy-MT")); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	choose(t, tt, k, core.MT, "Hy-MT")
 	if k.Prefs.MT != "hy-mt3-7b" {
 		t.Errorf("in use %q", k.Prefs.MT)
 	}
@@ -1371,76 +1388,62 @@ func TestHyMT2TooLarge(t *testing.T) {
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
 	tt := ui.NewTester(s.View, Width, 1800)
-	if metaOf(tt, "Hy-MT") != locales.SizesDownloaded(3, "Hy-MT2 7B") {
-		t.Errorf("Hy-MT2 7B downloaded, too large: %q", tt.Texts())
+	if got := metaOf(s, core.MT, "Hy-MT"); got != locales.SizesDownloaded(3, "Hy-MT2 7B") {
+		t.Errorf("Hy-MT2 7B downloaded, too large: %q", got)
 	}
-	tt.Click(locales.UseEngine("Hy-MT"))
-	tt.Frame()
-	if k.Prefs.MT != "cloud" {
-		t.Errorf("in use %q", k.Prefs.MT)
+	choose(t, tt, k, core.MT, "Hy-MT")
+	if k.Prefs.MT != "cloud" || !tt.HasText(locales.TooLarge(16, 8)) {
+		t.Errorf("in use %q, texts %q", k.Prefs.MT, tt.Texts())
 	}
 }
 
 func TestDeleteHyMT2InUse(t *testing.T) {
-	for _, clicked := range []bool{true, false} {
-		m := &coretest.Models{St: map[string]models.Status{"hy-mt2-1.8b": {State: models.Ready}, "hy-mt2-7b": {State: models.Ready}}}
-		k, s, tt := enginesPage(t, m)
-		if err := tt.Click("Hy-MT"); err != nil {
-			t.Fatal(err)
-		}
-		tt.Frame()
-		small, _ := tt.Find("Hy-MT2 1.8B")
-		large, _ := tt.Find("Hy-MT2 7B")
-		del, ok := tt.Find(locales.Delete())
-		if !ok {
-			t.Fatalf("no delete: %q", tt.Texts())
-		}
-		k.Use(core.MT, "hy-mt2-7b")
-		if !clicked {
-			s.shown[core.MT] = ""
-		}
-		tt.Frame()
-		tt.ClickAt(del.X+del.W/2, large.Y+(del.Y-small.Y)+del.H/2)
-		tt.Frame()
-		if !tt.HasText(locales.AskDeleteModel("Hy-MT2 7B")) || !tt.HasText(locales.AskDeleteLegacyModelInUse(shared.CloudName)) {
-			t.Fatalf("clicked %v, not asked: %q", clicked, tt.Texts())
-		}
-		tt.Key(0, ui.KeyTab)
-		tt.Key(0, ui.KeyEnter)
-		tt.Frame()
-		tt.Frame()
-		if _, ok := m.St["hy-mt2-7b"]; ok || k.Prefs.MT != "cloud" || len(m.Downloads) != 0 {
-			t.Fatalf("clicked %v: models %v, in use %q, downloads %q", clicked, m.St, k.Prefs.MT, m.Downloads)
-		}
-		_, listed := tt.Find("Hy-MT2 7B")
-		if _, ok := k.Engine(core.MT, "hy-mt2-7b"); ok || listed || !tt.HasText(locales.ModelDeleted("Hy-MT2 7B")) {
-			t.Errorf("clicked %v, Hy-MT2 7B still listed: %q", clicked, tt.Texts())
-		}
-		_, kept := tt.Find("Hy-MT2 1.8B")
-		if thanks := tt.HasText(locales.EngineCloudThanks()); clicked != kept || clicked == thanks {
-			t.Errorf("clicked %v: Hy-MT shown %v, the cloud shown %v: %q", clicked, kept, thanks, tt.Texts())
-		}
-		if odd := oddNames(tt); odd != nil {
-			t.Errorf("%q", odd)
-		}
-		if !clicked {
-			continue
-		}
-		if err := tt.Click(locales.Delete()); err != nil {
-			t.Fatal(err)
-		}
-		tt.Frame()
-		if !tt.HasText(locales.AskDeleteModel("Hy-MT2 1.8B")) || !tt.HasText(locales.AskDeleteLegacyModel()) {
-			t.Fatalf("not asked: %q", tt.Texts())
-		}
-		tt.Key(0, ui.KeyEscape)
-		tt.Frame()
-		if !k.Use(core.MT, "hy-mt2-1.8b") {
-			t.Errorf("Hy-MT2 1.8B not used: %q", k.Prefs.MT)
-		}
+	m := &coretest.Models{St: map[string]models.Status{"hy-mt2-1.8b": {State: models.Ready}, "hy-mt2-7b": {State: models.Ready}}}
+	k, _, tt := enginesPage(t, m)
+	k.Use(core.MT, "hy-mt2-7b")
+	tt.Frame()
+	tt.Frame()
+	small, _ := tt.Find("Hy-MT2 1.8B")
+	large, ok := tt.Find("Hy-MT2 7B")
+	del, found := tt.Find(locales.Delete())
+	if !ok || !found {
+		t.Fatalf("no size or delete: %q", tt.Texts())
+	}
+	tt.ClickAt(del.X+(large.X-small.X)+del.W/2, large.Y+large.H+kit.Space(2)+del.H/2)
+	tt.Frame()
+	if !tt.HasText(locales.AskDeleteModel("Hy-MT2 7B")) || !tt.HasText(locales.AskDeleteLegacyModelInUse(shared.CloudName)) {
+		t.Fatalf("not asked: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	tt.Frame()
+	if _, ok := m.St["hy-mt2-7b"]; ok || k.Prefs.MT != "cloud" || len(m.Downloads) != 0 {
+		t.Fatalf("models %v, in use %q, downloads %q", m.St, k.Prefs.MT, m.Downloads)
+	}
+	_, listed := tt.Find("Hy-MT2 7B")
+	if _, ok := k.Engine(core.MT, "hy-mt2-7b"); ok || listed || !tt.HasText(locales.ModelDeleted("Hy-MT2 7B")) {
+		t.Errorf("Hy-MT2 7B still listed: %q", tt.Texts())
+	}
+	if !tt.HasText(locales.EngineCloudThanks()) || !tt.HasText("Hy-MT2 1.8B") {
+		t.Errorf("the cloud in use, Hy-MT2 1.8B under Storage: %q", tt.Texts())
+	}
+	if odd := oddNames(tt); odd != nil {
+		t.Errorf("%q", odd)
+	}
+	if err := tt.Click(locales.Delete()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText(locales.AskDeleteModel("Hy-MT2 1.8B")) || !tt.HasText(locales.AskDeleteLegacyModel()) {
+		t.Fatalf("not asked: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if !k.Use(core.MT, "hy-mt2-1.8b") {
+		t.Errorf("Hy-MT2 1.8B not used: %q", k.Prefs.MT)
 	}
 }
-
 func TestHyMTNotForPictures(t *testing.T) {
 	st := map[string]models.Status{"local-2b": {State: models.Ready}}
 	for _, m := range models.All {
@@ -1456,8 +1459,9 @@ func TestHyMTNotForPictures(t *testing.T) {
 	if _, ok := tt.Find("Hy-MT2 7B"); !ok {
 		t.Errorf("picture's engine: %q", tt.Texts())
 	}
-	row, _ := tt.Find(locales.ImageEngine())
-	tt.ClickAt(Width-kit.Space(8)-kit.Space(5)-kit.Space(10), row.Y+row.H/2)
+	if err := tt.Click(pictureEngine(k)); err != nil {
+		t.Fatal(err)
+	}
 	menu := tt.Menu()
 	if !slices.Contains(menu, "Index-Translate 2B") || slices.ContainsFunc(menu, func(s string) bool { return strings.Contains(s, "Hy-MT") }) {
 		t.Errorf("menu %q", menu)

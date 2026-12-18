@@ -188,7 +188,7 @@ func (s *Settings) learnFound(c *ui.Context) {
 							more = append(more, locales.TermHeard()+": "+strings.Join(sg.Heard, ", "))
 						}
 						more = append(more, locales.HistoryLines(sg.Count))
-						kit.Caption(c, strings.Join(more, " · "))
+						kit.Notes(c, more, kit.TextCaption, kit.Colors(c).InkMuted)
 						kit.Caption(c, "「"+sg.Example+"」").MaxLines(2)
 					})
 				})
