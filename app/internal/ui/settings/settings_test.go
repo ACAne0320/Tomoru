@@ -1152,6 +1152,24 @@ func TestSizeOff(t *testing.T) {
 	}
 }
 
+func TestPreviewShowsNewestAtLargestSize(t *testing.T) {
+	k := coretest.New()
+	k.Prefs.SrcSize, k.Prefs.TgtSize = 60, 60
+	s := New(k, &coretest.Nav{})
+	s.Tab = "subtitles"
+	tt := ui.NewTester(s.View, Width, 1400)
+	tt.Advance(time.Second)
+	samples, _ := subtitle.Rolling(k.Prefs, tt.Now())
+	newest := samples[len(samples)-1]
+	line, ok := tt.Find(newest.Tgt)
+	if !ok {
+		t.Fatalf("no %q in %q", newest.Tgt, tt.Texts())
+	}
+	if full := float32(k.Prefs.TgtSize) * .8; line.H < full {
+		t.Errorf("the preview shows %vpx of the newest line, want at least %v", line.H, full)
+	}
+}
+
 func TestRerunGuide(t *testing.T) {
 	k := coretest.New()
 	k.Prefs.Onboarded, k.Prefs.GuidePage = true, "translation"
