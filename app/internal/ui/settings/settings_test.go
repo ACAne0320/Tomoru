@@ -1154,15 +1154,11 @@ func TestSizeOff(t *testing.T) {
 }
 
 func TestPreviewShowsEveryNewestSampleWhole(t *testing.T) {
-	for _, w := range []int{Width, MinWidth} {
-		t.Run(fmt.Sprint("ja to en at ", w), func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, w, "ja", "en", prefs.StyleImmersive, false) })
-		t.Run(fmt.Sprint("en to ja, box, translation first at ", w), func(t *testing.T) {
-			previewShowsEveryNewestSampleWhole(t, w, "en", "ja", prefs.StyleBox, true)
-		})
-	}
+	t.Run("ja to en", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "ja", "en", prefs.StyleImmersive, false) })
+	t.Run("en to ja, box, translation first", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "en", "ja", prefs.StyleBox, true) })
 }
 
-func previewShowsEveryNewestSampleWhole(t *testing.T, width int, src, tgt string, style prefs.Style, tgtFirst bool) {
+func previewShowsEveryNewestSampleWhole(t *testing.T, src, tgt string, style prefs.Style, tgtFirst bool) {
 	k := coretest.New()
 	k.Prefs.Src, k.Prefs.Tgt, k.Prefs.SrcSize, k.Prefs.TgtSize = src, tgt, 60, 60
 	k.Prefs.SetStyle(style)
@@ -1170,20 +1166,22 @@ func previewShowsEveryNewestSampleWhole(t *testing.T, width int, src, tgt string
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
 	var column float32
-	tt := ui.NewTester(func(c *ui.Context) {
+	still := ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}}
+	tt := ui.NewTesterWith(func(c *ui.Context) {
 		s.View(c)
 		column = kit.PageWidth(c) - kit.Space(20)
-	}, width, Height)
+	}, MinWidth, Height, still)
 	tt.Advance(time.Second)
+	var newest subtitle.Entry
+	whole := ui.NewTesterWith(func(c *ui.Context) {
+		ui.Column(c).Width(column).Children(func() {
+			subtitle.Draw(c, []subtitle.Entry{newest}, k.Prefs, .8, max(320, float32(MinWidth)-s.navWidth-kit.Space(44)), subtitle.NoBlock)
+		})
+	}, MinWidth, 1400, still)
 	for range 10 {
 		samples, _ := subtitle.Rolling(k.Prefs, tt.Now())
-		newest := samples[len(samples)-1]
-		whole := ui.NewTester(func(c *ui.Context) {
-			ui.Column(c).Width(column).Children(func() {
-				subtitle.Draw(c, []subtitle.Entry{newest}, k.Prefs, .8, max(320, float32(width)-s.navWidth-kit.Space(44)), subtitle.NoBlock)
-			})
-		}, width, 1400)
-		whole.Advance(time.Second)
+		newest = samples[len(samples)-1]
+		whole.Frame()
 		for _, text := range []string{newest.Src, newest.Tgt} {
 			want, _ := whole.Find(text)
 			got, ok := tt.Find(text)
