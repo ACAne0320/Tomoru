@@ -53,17 +53,17 @@ func (s *Settings) engines(c *ui.Context) {
 type enginesEdit struct {
 	setup map[core.Kind]string
 	api   endpointEdit
-	svc   map[core.Kind]*serviceEdit
+	svc   map[string]*serviceEdit
 }
 
-func (s *Settings) serviceEdit(kind core.Kind) *serviceEdit {
+func (s *Settings) serviceEdit(id string) *serviceEdit {
 	if s.svc == nil {
-		s.svc = map[core.Kind]*serviceEdit{}
+		s.svc = map[string]*serviceEdit{}
 	}
-	if s.svc[kind] == nil {
-		s.svc[kind] = &serviceEdit{}
+	if s.svc[id] == nil {
+		s.svc[id] = &serviceEdit{}
 	}
-	return s.svc[kind]
+	return s.svc[id]
 }
 
 const progressRedraw = 250 * time.Millisecond
@@ -87,9 +87,11 @@ func (s *Settings) closeService(kind core.Kind) {
 	if kind == core.MT {
 		s.closeAPI()
 	}
-	if d := s.serviceEdit(kind); d.open {
-		s.core.ForgetTest(d.test)
-		*d = serviceEdit{}
+	for id, d := range s.svc {
+		if _, ok := s.core.Engine(kind, id); ok && d.open {
+			s.core.ForgetTest(d.test)
+			*d = serviceEdit{}
+		}
 	}
 }
 
@@ -651,17 +653,17 @@ func (s *Settings) service(c *ui.Context, e core.Engine, i int) int {
 	usable := k.Usable(e)
 	var editing bool
 	var edit func()
-	d := s.serviceEdit(e.Kind)
+	d := s.serviceEdit(e.ID)
 	switch e.Source() {
 	case core.SourceUserAPI:
 		editing = s.api.open && s.api.e.ID == e.Endpoint.ID
 		ep := *e.Endpoint
 		edit = func() { s.editAPI(&s.api, ep) }
 	case core.SourceService:
-		if !usable && !(d.open && d.service.ID == e.ID) {
+		if !usable && !d.open {
 			d.Open(k, e.ID)
 		}
-		editing = d.open && d.service.ID == e.ID
+		editing = d.open
 		edit = func() { d.Open(k, e.ID) }
 	}
 	form := func(fn func()) {

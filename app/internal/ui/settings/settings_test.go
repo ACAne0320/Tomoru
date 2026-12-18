@@ -583,6 +583,27 @@ func TestOwnServerWithoutKey(t *testing.T) {
 	}
 }
 
+// A service in use whose key is gone shows its form on the page; setting up
+// another service of the same kind meanwhile keeps the dialog's form as
+// typed, rather than the two forms opening each other every frame.
+func TestServiceSetupBesideServiceWithoutKey(t *testing.T) {
+	k, s, tt := enginesPage(t, nil)
+	k.UpdatePrefs(func(p *prefs.Prefs) { p.ASR = core.QwenCloud })
+	choose(t, tt, k, core.ASR, locales.EngineOpenAi())
+	tested := 0
+	for _, d := range s.svc {
+		if d.open && d.service.ID == core.OpenAI {
+			k.Tests[d.test] = core.TestResult{Took: 420 * time.Millisecond, Redecodes: true}
+			tested++
+		}
+	}
+	tt.Frame()
+	tt.Frame()
+	if tested != 1 || !tt.HasText(locales.TestSucceeded("420")) {
+		t.Errorf("%d forms tested, texts %q", tested, tt.Texts())
+	}
+}
+
 func TestCloudSizes(t *testing.T) {
 	k, _, tt := enginesPage(t, nil)
 	for _, want := range []string{"2B", "9B", "35B"} {
