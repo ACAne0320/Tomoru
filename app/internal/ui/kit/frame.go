@@ -81,7 +81,7 @@ func AppFrame(c *ui.Context, selected *string, top, bottom []NavEntry, page func
 				band = max(band, bar.Height)
 			}
 			ui.Box(c).Height(band).Shrink(0).DragWindow()
-			sc := ui.Scroll(c).Grow(1).ScrollbarInsets(0, Space(1), windowCornerClear)
+			sc := ui.Scroll(c.Key(*selected)).Grow(1).ScrollbarInsets(0, Space(1), windowCornerClear)
 			s := ui.Local(sc, "scroll", func() ui.ScrollState { return ui.ScrollState{} })
 			sc.TrackScroll(s).Children(func() {
 				ui.Column(c.Key(*selected)).Padding(pagePad).Gap(SectionGap).Children(page)

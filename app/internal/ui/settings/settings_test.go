@@ -1193,6 +1193,26 @@ func previewShowsEveryNewestSampleWhole(t *testing.T, src, tgt string, style pre
 	}
 }
 
+func TestPageOpensAtItsTop(t *testing.T) {
+	k := coretest.New()
+	s := New(k, &coretest.Nav{})
+	s.Tab = "scenes"
+	tt := ui.NewTester(s.View, Width, Height)
+	top, _ := tt.Find(locales.NewScene())
+	if err := tt.Click(locales.TabEngines()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Wheel(Width/2, Height/2, 0, 2000)
+	tt.Advance(time.Second)
+	if err := tt.Click(locales.TabScenes()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if r, ok := tt.Find(locales.NewScene()); !ok || r.Y != top.Y {
+		t.Errorf("New scene at y %v after scrolling another page, %v when Scenes opened first", r.Y, top.Y)
+	}
+}
+
 func TestRerunGuide(t *testing.T) {
 	k := coretest.New()
 	k.Prefs.Onboarded, k.Prefs.GuidePage = true, "translation"

@@ -30,6 +30,8 @@ two lines stays together when translated.
   to be translated alone. ([#243](https://github.com/ACAne0320/Tomoru/pull/243))
 - The menu bar panel no longer looks stretched for a moment as it opens.
   ([#245](https://github.com/ACAne0320/Tomoru/pull/245))
+- Each Settings page opens at its top, instead of scrolled as far as the page before it, which
+  could hide Scenes' New scene button. ([#249](https://github.com/ACAne0320/Tomoru/pull/249))
 
 ## 0.2.10
 
