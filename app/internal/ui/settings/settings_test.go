@@ -1154,22 +1154,24 @@ func TestSizeOff(t *testing.T) {
 }
 
 func TestPreviewShowsEveryNewestSampleWhole(t *testing.T) {
-	t.Run("immersive", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, prefs.StyleImmersive, false) })
-	t.Run("box, translation first", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, prefs.StyleBox, true) })
+	t.Run("ja to en", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "ja", "en", prefs.StyleImmersive, false) })
+	t.Run("en to ja, box, translation first", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "en", "ja", prefs.StyleBox, true) })
 }
 
-func previewShowsEveryNewestSampleWhole(t *testing.T, style prefs.Style, tgtFirst bool) {
+func previewShowsEveryNewestSampleWhole(t *testing.T, src, tgt string, style prefs.Style, tgtFirst bool) {
 	k := coretest.New()
-	k.Prefs.Src, k.Prefs.Tgt, k.Prefs.SrcSize, k.Prefs.TgtSize = "ja", "en", 60, 60
+	k.Prefs.Src, k.Prefs.Tgt, k.Prefs.SrcSize, k.Prefs.TgtSize = src, tgt, 60, 60
 	k.Prefs.SetStyle(style)
 	k.Prefs.TgtFirst = tgtFirst
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
 	tt := ui.NewTester(s.View, Width, 1400)
 	tt.Advance(time.Second)
+	ref := k.Prefs
+	ref.Src, ref.Tgt = "ja", "en"
 	one := ui.NewTester(func(c *ui.Context) {
 		ui.Column(c).Children(func() {
-			subtitle.Draw(c, []subtitle.Entry{{Src: "あ", Lang: "ja", Tgt: "A"}}, k.Prefs, .8, Width, subtitle.NoBlock)
+			subtitle.Draw(c, []subtitle.Entry{{Src: "あ", Lang: "ja", Tgt: "A"}}, ref, .8, Width, subtitle.NoBlock)
 		})
 	}, Width, 1400)
 	line := map[string]float32{}
