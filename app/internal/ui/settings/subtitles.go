@@ -33,7 +33,7 @@ func (s *Settings) subtitles(c *ui.Context) {
 	samples, next := subtitle.Rolling(*p, c.Now())
 	c.After(next)
 	w, _ := c.Size()
-	kit.Stage(c).Height(max(250, subtitle.SlotHeight(*p, .8, true)+kit.Space(7))).Children(func() {
+	kit.Stage(c).Height(max(250, subtitle.NewestHeight(c, *p, .8)+kit.Space(7))).Children(func() {
 		ui.Column(c).Absolute().Left(kit.Space(10)).Right(kit.Space(10)).Bottom(kit.Space(7)).Gap(kit.Space(2)).Children(func() {
 			subtitle.Draw(c, samples, *p, .8, max(320, w-s.navWidth-kit.Space(44)), subtitle.NoBlock)
 		})

@@ -1154,39 +1154,41 @@ func TestSizeOff(t *testing.T) {
 }
 
 func TestPreviewShowsEveryNewestSampleWhole(t *testing.T) {
-	t.Run("ja to en", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "ja", "en", prefs.StyleImmersive, false) })
-	t.Run("en to ja, box, translation first", func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, "en", "ja", prefs.StyleBox, true) })
+	for _, w := range []int{Width, MinWidth} {
+		t.Run(fmt.Sprint("ja to en at ", w), func(t *testing.T) { previewShowsEveryNewestSampleWhole(t, w, "ja", "en", prefs.StyleImmersive, false) })
+		t.Run(fmt.Sprint("en to ja, box, translation first at ", w), func(t *testing.T) {
+			previewShowsEveryNewestSampleWhole(t, w, "en", "ja", prefs.StyleBox, true)
+		})
+	}
 }
 
-func previewShowsEveryNewestSampleWhole(t *testing.T, src, tgt string, style prefs.Style, tgtFirst bool) {
+func previewShowsEveryNewestSampleWhole(t *testing.T, width int, src, tgt string, style prefs.Style, tgtFirst bool) {
 	k := coretest.New()
 	k.Prefs.Src, k.Prefs.Tgt, k.Prefs.SrcSize, k.Prefs.TgtSize = src, tgt, 60, 60
 	k.Prefs.SetStyle(style)
 	k.Prefs.TgtFirst = tgtFirst
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := ui.NewTester(s.View, Width, 1400)
+	var column float32
+	tt := ui.NewTester(func(c *ui.Context) {
+		s.View(c)
+		column = kit.PageWidth(c) - kit.Space(20)
+	}, width, Height)
 	tt.Advance(time.Second)
-	ref := k.Prefs
-	ref.Src, ref.Tgt = "ja", "en"
-	one := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Children(func() {
-			subtitle.Draw(c, []subtitle.Entry{{Src: "あ", Lang: "ja", Tgt: "A"}}, ref, .8, Width, subtitle.NoBlock)
-		})
-	}, Width, 1400)
-	line := map[string]float32{}
-	for _, text := range []string{"あ", "A"} {
-		r, _ := one.Find(text)
-		line[text] = r.H
-	}
 	for range 10 {
 		samples, _ := subtitle.Rolling(k.Prefs, tt.Now())
 		newest := samples[len(samples)-1]
-		for text, h := range map[string]float32{newest.Src: line["あ"], newest.Tgt: line["A"]} {
+		whole := ui.NewTester(func(c *ui.Context) {
+			ui.Column(c).Width(column).Children(func() {
+				subtitle.Draw(c, []subtitle.Entry{newest}, k.Prefs, .8, max(320, float32(width)-s.navWidth-kit.Space(44)), subtitle.NoBlock)
+			})
+		}, width, 1400)
+		whole.Advance(time.Second)
+		for _, text := range []string{newest.Src, newest.Tgt} {
+			want, _ := whole.Find(text)
 			got, ok := tt.Find(text)
-			lines := got.H / h
-			if whole := float32(math.Round(float64(lines))); !ok || whole < 1 || math.Abs(float64(lines-whole)) > .02 {
-				t.Errorf("the preview shows %.2f lines of %q", lines, text)
+			if !ok || math.Abs(float64(got.H-want.H)) > .5 {
+				t.Errorf("the preview shows %.0f of %.0f px of %q", got.H, want.H, text)
 			}
 		}
 		tt.Advance(subtitle.RollEvery)
