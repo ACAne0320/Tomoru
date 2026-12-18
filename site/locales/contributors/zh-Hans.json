@@ -16,6 +16,7 @@
   "next": "下一行，也许是你的：",
   "nextLink": "提一个 issue",
   "credits": {
+    "japanacglover-239": "提议提高原文字号上限，2560x1440 屏幕上 36 还是太小",
     "elviscai-234": "反馈腾讯云的 Hy-MT2 已升级为 Hy-MT3",
     "zhangnjsd-227": "让字幕在 Wayland 下拖动和调整大小时跟着指针走",
     "fisk26449-sketch-217": "提议让 llama.cpp 等自己搭的识别服务也能边说边出字幕",

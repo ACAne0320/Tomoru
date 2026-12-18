@@ -11,6 +11,9 @@
   History is a plain list with Keep subtitles beside its title and a button to turn it on, and
   About sits under a slowly glowing sky that follows your pointer.
   ([#245](https://github.com/ACAne0320/Tomoru/pull/245))
+- Subtitles can be bigger: in Subtitle style, the original and the translation now both go up to
+  60. ([#239](https://github.com/ACAne0320/Tomoru/issues/239) by @JapanACGlover,
+  [#246](https://github.com/ACAne0320/Tomoru/pull/246))
 
 ### Fixed
 
