@@ -8,7 +8,7 @@ const cardBorder = 1
 
 func Card(c *ui.Context) ui.Element {
 	p := Colors(c)
-	return p.CardShadow.Cast(ui.Column(c).Padding(Space(4), cardPadX).Gap(Space(3)).Radius(RadiusCard).Background(p.Card).Border(cardBorder, p.Line))
+	return p.CardShadow.Cast(ui.Column(c).Padding(Space(4), cardPadX).Gap(Space(3)).Radius(RadiusCard).Background(p.Card))
 }
 
 func RowsCard(c *ui.Context) ui.Element {
@@ -42,19 +42,63 @@ func notice(c *ui.Context, text string, padX, radius, size float32, action func(
 }
 
 func Group(c *ui.Context, title string, trailing func(), card func(*ui.Context) ui.Element, body func()) ui.Element {
+	return GroupHead(c, func() {
+		ui.Text(c, title).FontSize(TextGroup).FontWeight(WeightHeavy).TextColor(Colors(c).Ink).Grow(1).MaxLines(1)
+	}, trailing, card, body)
+}
+
+func GroupHead(c *ui.Context, head, trailing func(), card func(*ui.Context) ui.Element, body func()) ui.Element {
 	return ui.Column(c).Gap(GroupGap).MinWidth(0).Children(func() {
-		ui.Row(c).Gap(Space(3)).AlignItems(ui.Center).Height(groupTitle).Padding(0, Space(1)).Children(func() {
-			ui.Text(c, title).FontSize(TextGroup).FontWeight(WeightHeavy).TextColor(Colors(c).Ink).Grow(1).MaxLines(1)
-			if trailing != nil {
-				trailing()
-			}
+		ui.Row(c).AlignItems(ui.Center).Height(groupTitle).Padding(0, Space(1)).Children(func() {
+			ui.Row(c).Grow(1).MinWidth(0).Gap(Space(3)).AlignItems(ui.Baseline).Children(func() {
+				head()
+				if trailing != nil {
+					ui.Row(c).Gap(Space(3)).AlignItems(ui.Center).Children(trailing)
+				}
+			})
 		})
 		card(c).Grow(1).Children(body)
 	})
 }
 
-func Groups(c *ui.Context, fn func()) ui.Element {
-	return ui.Row(c).Gap(CardGap).AlignItems(ui.Stretch).Wrap().Children(fn)
+type Placed struct {
+	Column int
+	Build  func() ui.Element
+}
+
+func Columns(c *ui.Context, basis float32, items ...Placed) ui.Element {
+	grid := ui.Grid(c)
+	room := PageWidth(c)
+	if room <= 0 {
+		room = grid.LayoutBounds().W
+	}
+	two := room <= 0 || room >= 2*basis+CardGap
+	var rows [2]int
+	for _, it := range items {
+		rows[it.Column]++
+	}
+	depth := max(rows[0], rows[1])
+	if two {
+		grid = grid.ColumnTracks(ui.Fr(1), ui.Fr(1))
+	} else {
+		grid = grid.Columns(1)
+	}
+	return grid.GapX(CardGap).GapY(SectionGap).AlignItems(ui.Start).Children(func() {
+		var at [2]int
+		for i, it := range items {
+			e := it.Build()
+			if !two {
+				e.ColumnStart(1).RowStart(i + 1)
+				continue
+			}
+			at[it.Column]++
+			span := 1
+			if at[it.Column] == rows[it.Column] {
+				span = depth - rows[it.Column] + 1
+			}
+			e.ColumnStart(it.Column + 1).RowStart(at[it.Column]).RowSpan(span)
+		}
+	})
 }
 
 const groupTitle = trackHeight

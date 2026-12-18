@@ -90,11 +90,13 @@ func TestGallery(t *testing.T) {
 		{"subtitles-fonts-search", Height, func() { s.fonts.query = "song" }},
 		{"subtitles-font", 1500, func() { s.fonts.open, k.Prefs.Font = false, "Kaiti SC" }},
 		{"engines", 1900, func() {
-			s.Tab, s.shown[core.ASR], s.shown[core.MT] = "engines", "Qwen3-ASR", "Index-Translate"
+			s.Tab = "engines"
 			k.SetEngine("local-2b")
 		}},
+		{"engines-setup", 1900, func() { s.setUp(core.MT, "Hy-MT") }},
 		{"engines-cloud", 1900, func() {
-			s.shown[core.ASR], s.shown[core.MT] = core.QwenCloud, "cloud"
+			s.closeSetup(core.MT)
+			k.Use(core.MT, "cloud")
 			k.SetImageEngine("cloud")
 		}},
 		{"engines-speakers", 1900, func() {
@@ -112,25 +114,24 @@ func TestGallery(t *testing.T) {
 		{"engines-speakers-apple", 1900, func() {
 			st[models.DiarizerID] = models.Status{State: models.Missing, Total: 109 << 20}
 			k.Prefs.ASR = "apple"
-			s.shown[core.ASR] = "apple"
 		}},
-		{"engines-service", 1900, func() { k.Prefs.ASR, s.shown[core.MT] = "qwen3-asr-1.7b", core.HyMTCloud }},
+		{"engines-service", 1900, func() { k.Prefs.ASR = "qwen3-asr-1.7b"; s.setUp(core.MT, core.HyMTCloud) }},
 		{"engines-service-set", 1900, func() { k.SaveAPI(prefs.Service{ID: core.HyMTCloud}, "sk"); *s.serviceEdit(core.MT) = serviceEdit{} }},
 		{"engines-api", 1900, func() {
 			id := k.SaveEndpoint(prefs.Endpoint{Name: "Qwen-VL", URL: "https://dashscope.aliyuncs.com/compatible-mode", Model: "qwen-vl-max"}, "sk")
-			s.show(core.MT, prefs.EndpointEngine(id))
+			s.closeSetup(core.MT)
+			k.Use(core.MT, prefs.EndpointEngine(id))
 			p := k.Preferences()
 			ep, _ := p.Endpoint(id)
 			s.editAPI(&s.api, *ep)
 			k.Tests[s.api.test] = core.TestResult{Text: "大家晚上好。今天的直播会比平时长一点。", Took: 820 * time.Millisecond, Vision: prefs.VisionYes}
 		}},
 		{"engines-add", 1900, func() {
-			s.show(core.MT, "")
-			s.addingAPI = true
-			s.editAPI(&s.api, prefs.Endpoint{})
+			s.closeAPI()
+			s.editAPI(&s.learnAPI, prefs.Endpoint{})
 		}},
 		{"engines-add-narrow", 1900, func() {}},
-		{"scenes", Height, func() { s.closeAPI(); s.Tab = "scenes" }},
+		{"scenes", Height, func() { s.learnAPI = endpointEdit{}; s.Tab = "scenes" }},
 		{"scenes-narrow", MinHeight, func() {}},
 		{"history", Height, func() { s.Tab = "history" }},
 		{"history-narrow", MinHeight, func() {}},

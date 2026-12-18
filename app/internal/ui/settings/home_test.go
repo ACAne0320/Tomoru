@@ -142,7 +142,7 @@ func TestHomeScenes(t *testing.T) {
 	if err := tt.Click(locales.SceneGeneral()); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Vtube · " + shared.Langs("en", "zh")); err != nil {
+	if err := tt.ChooseMenuItem("Vtube"); err != nil {
 		t.Fatalf("%v: menu %q", err, tt.Menu())
 	}
 	if k.Prefs.Scene != id || !tt.HasText(shared.LangName("en")) {
@@ -188,7 +188,7 @@ func TestActivityTip(t *testing.T) {
 	s := New(statsCore(t, sampleLedger(time.Now())), &coretest.Nav{})
 	tt := ui.NewTester(s.View, Width, 1400)
 	tt.Frame()
-	none := " · " + locales.HistoryLines(0)
+	none := "\n" + locales.HistoryLines(0)
 	shown := func() int {
 		n := 0
 		for _, text := range tt.Texts() {

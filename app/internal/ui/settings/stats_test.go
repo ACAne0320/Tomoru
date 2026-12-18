@@ -92,7 +92,7 @@ func TestStats(t *testing.T) {
 	split := func() int {
 		n := 0
 		for _, text := range tt.Texts() {
-			if strings.Contains(text, "\n") {
+			if strings.Count(text, "\n") > 1 {
 				n++
 			}
 		}

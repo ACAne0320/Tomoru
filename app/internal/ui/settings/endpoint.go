@@ -41,16 +41,10 @@ func (s *Settings) closeAPI() {
 	if s.api.open {
 		s.core.ForgetTest(s.api.test)
 	}
-	s.api, s.addingAPI = endpointEdit{}, false
+	s.api = endpointEdit{}
 }
 
 func (d *endpointEdit) changed() bool { return d.e != d.was || !d.keepsKey() }
-
-func (s *Settings) apiPane(c *ui.Context) {
-	ui.Text(c, locales.AddApi()).FontSize(kit.TextTitle).FontWeight(kit.WeightHeavy).TextColor(kit.Colors(c).Ink).MaxLines(1)
-	kit.Caption(c, locales.EndpointIntro()).Margin(-kit.Space(2), 0, 0)
-	s.apiForm(c, &s.api, func() { s.closeAPI() })
-}
 
 func (s *Settings) apiForm(c *ui.Context, d *endpointEdit, close func()) {
 	endpointForm(c, d)
@@ -181,6 +175,5 @@ func (s *Settings) endpointActions(c *ui.Context, d *endpointEdit, close func())
 			d.saved(id)
 		}
 		close()
-		s.shown[core.MT] = prefs.EndpointEngine(id)
 	}
 }

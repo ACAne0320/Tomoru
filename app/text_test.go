@@ -273,6 +273,22 @@ func TestCatalogKeysUsed(t *testing.T) {
 	}
 }
 
+var dotSeparator = regexp.MustCompile(`\s·|·\s|•`)
+
+func TestNoDotSeparators(t *testing.T) {
+	files := tracked(t, "app/locales/*.json", "app/internal/ui/*.go")
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		for i, line := range strings.Split(readRepo(t, f), "\n") {
+			if dotSeparator.MatchString(line) {
+				t.Errorf("%s:%d: facts are set apart by space, a new line or the sentence's own punctuation, never by a dot: %s", f, i+1, strings.TrimSpace(line))
+			}
+		}
+	}
+}
+
 func TestTrackedFiles(t *testing.T) {
 	for _, f := range tracked(t) {
 		if slices.Contains(mediaExtensions, strings.ToLower(path.Ext(f))) && !hasPrefix(f, mediaAllowed) {

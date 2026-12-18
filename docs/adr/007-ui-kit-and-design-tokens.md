@@ -63,5 +63,5 @@ shortcut that works on one works on the others.
 ## Evidence
 
 - `app/internal/ui/kit/shortcut_test.go`: `TestAccelerator` refuses Shift alone.
-- `app/internal/ui/kit/choice_test.go`: `TestOptionOff`: an `Off` option can't be chosen.
+- `app/internal/ui/kit/option_test.go`: `TestOptionOff`, `TestOptionTiles`: an `Off` option, as a row or a tile, can't be chosen.
 - `app/internal/ui/kit/heatmap_test.go`: the heatmap's layout and hover.

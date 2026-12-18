@@ -1869,13 +1869,13 @@ func (msgs Messages) DragHint() string {
 	return Catalog.Format(msgs.locale, "dragHint", nil)
 }
 
-// AdjustHint says "The subtitles go here · point here to drag them"
+// AdjustHint says "The subtitles go here. Point here to drag them"
 // in the language the app shows.
 //
 // On the subtitle area's frame, shown to find it.
 func AdjustHint() string { return In(i18n.Locale()).AdjustHint() }
 
-// AdjustHint says "The subtitles go here · point here to drag them"
+// AdjustHint says "The subtitles go here. Point here to drag them"
 // in the language of msgs.
 //
 // On the subtitle area's frame, shown to find it.
@@ -1999,13 +1999,13 @@ func (msgs Messages) LockTooltip() string {
 	return Catalog.Format(msgs.locale, "lockTooltip", nil)
 }
 
-// NoticeRetry says "{error} · press {keys} to try again"
+// NoticeRetry says "{error} Press {keys} to try again"
 // in the language the app shows.
 //
 // Where the subtitles show, after an error stopped translating.
 func NoticeRetry(error string, keys string) string { return In(i18n.Locale()).NoticeRetry(error, keys) }
 
-// NoticeRetry says "{error} · press {keys} to try again"
+// NoticeRetry says "{error} Press {keys} to try again"
 // in the language of msgs.
 //
 // Where the subtitles show, after an error stopped translating.
@@ -2093,13 +2093,13 @@ func (msgs Messages) NoticeReady() string {
 	return Catalog.Format(msgs.locale, "noticeReady", nil)
 }
 
-// SampleNoteRunning says "Sample subtitles · when someone speaks, subtitles show here"
+// SampleNoteRunning says "Sample subtitles. When someone speaks, subtitles show here"
 // in the language the app shows.
 //
 // Over sample subtitles, after the first-run guide, while listening.
 func SampleNoteRunning() string { return In(i18n.Locale()).SampleNoteRunning() }
 
-// SampleNoteRunning says "Sample subtitles · when someone speaks, subtitles show here"
+// SampleNoteRunning says "Sample subtitles. When someone speaks, subtitles show here"
 // in the language of msgs.
 //
 // Over sample subtitles, after the first-run guide, while listening.
@@ -2107,13 +2107,13 @@ func (msgs Messages) SampleNoteRunning() string {
 	return Catalog.Format(msgs.locale, "sampleNoteRunning", nil)
 }
 
-// SampleNoteIdle says "Sample subtitles · press {keys} to translate"
+// SampleNoteIdle says "Sample subtitles. Press {keys} to translate"
 // in the language the app shows.
 //
 // Over sample subtitles, while not translating.
 func SampleNoteIdle(keys string) string { return In(i18n.Locale()).SampleNoteIdle(keys) }
 
-// SampleNoteIdle says "Sample subtitles · press {keys} to translate"
+// SampleNoteIdle says "Sample subtitles. Press {keys} to translate"
 // in the language of msgs.
 //
 // Over sample subtitles, while not translating.
@@ -2121,7 +2121,7 @@ func (msgs Messages) SampleNoteIdle(keys string) string {
 	return Catalog.Format(msgs.locale, "sampleNoteIdle", map[string]any{"keys": keys})
 }
 
-// SampleNoteIdleSubtitles says "Sample subtitles · press {keys} to start"
+// SampleNoteIdleSubtitles says "Sample subtitles. Press {keys} to start"
 // in the language the app shows.
 //
 // sampleNoteIdle, while the subtitles show the original only.
@@ -2129,7 +2129,7 @@ func SampleNoteIdleSubtitles(keys string) string {
 	return In(i18n.Locale()).SampleNoteIdleSubtitles(keys)
 }
 
-// SampleNoteIdleSubtitles says "Sample subtitles · press {keys} to start"
+// SampleNoteIdleSubtitles says "Sample subtitles. Press {keys} to start"
 // in the language of msgs.
 //
 // sampleNoteIdle, while the subtitles show the original only.
@@ -2901,14 +2901,14 @@ func (msgs Messages) Testing() string {
 	return Catalog.Format(msgs.locale, "testing", nil)
 }
 
-// TestSucceeded says "Worked · {ms} ms"
+// TestSucceeded says "Worked in {ms} ms"
 // in the language the app shows.
 //
 // The test translated the sample, in so many milliseconds. Its translation
 // shows under it.
 func TestSucceeded(ms string) string { return In(i18n.Locale()).TestSucceeded(ms) }
 
-// TestSucceeded says "Worked · {ms} ms"
+// TestSucceeded says "Worked in {ms} ms"
 // in the language of msgs.
 //
 // The test translated the sample, in so many milliseconds. Its translation
@@ -2949,13 +2949,13 @@ func (msgs Messages) ReadsNoPictures() string {
 	return Catalog.Format(msgs.locale, "readsNoPictures", nil)
 }
 
-// TestFailed says "Failed · {ms} ms"
+// TestFailed says "Failed after {ms} ms"
 // in the language the app shows.
 //
 // The test failed, after so many milliseconds. Why shows under it.
 func TestFailed(ms string) string { return In(i18n.Locale()).TestFailed(ms) }
 
-// TestFailed says "Failed · {ms} ms"
+// TestFailed says "Failed after {ms} ms"
 // in the language of msgs.
 //
 // The test failed, after so many milliseconds. Why shows under it.
@@ -3910,14 +3910,14 @@ func (msgs Messages) NewScene() string {
 // NoScenes says "No scenes of your own yet. Make one for a show, game or meeting you watch often, with its own languages and names."
 // in the language the app shows.
 //
-// Under the scenes' list while it has only the general scene: what a scene
+// Under the scene chips while there is only the general scene: what a scene
 // is for. The New Scene button is in the page's header.
 func NoScenes() string { return In(i18n.Locale()).NoScenes() }
 
 // NoScenes says "No scenes of your own yet. Make one for a show, game or meeting you watch often, with its own languages and names."
 // in the language of msgs.
 //
-// Under the scenes' list while it has only the general scene: what a scene
+// Under the scene chips while there is only the general scene: what a scene
 // is for. The New Scene button is in the page's header.
 func (msgs Messages) NoScenes() string {
 	return Catalog.Format(msgs.locale, "noScenes", nil)
@@ -4772,43 +4772,29 @@ func (msgs Messages) StyleShow() string {
 // AddApi says "Add API"
 // in the language the app shows.
 //
-// The last tile of the cloud translation: add an API of one's own.
+// The last item of the translation engine menu: add an API of one's own.
 func AddApi() string { return In(i18n.Locale()).AddApi() }
 
 // AddApi says "Add API"
 // in the language of msgs.
 //
-// The last tile of the cloud translation: add an API of one's own.
+// The last item of the translation engine menu: add an API of one's own.
 func (msgs Messages) AddApi() string {
 	return Catalog.Format(msgs.locale, "addApi", nil)
-}
-
-// UseEngine says "Use {name}"
-// in the language the app shows.
-//
-// For assistive technology: the radio button beside an engine in the list,
-// which uses it.
-func UseEngine(name string) string { return In(i18n.Locale()).UseEngine(name) }
-
-// UseEngine says "Use {name}"
-// in the language of msgs.
-//
-// For assistive technology: the radio button beside an engine in the list,
-// which uses it.
-func (msgs Messages) UseEngine(name string) string {
-	return Catalog.Format(msgs.locale, "useEngine", map[string]any{"name": name})
 }
 
 // Use says "Use"
 // in the language the app shows.
 //
-// The button of the toast saying a model downloaded: uses it.
+// Uses an engine: the button of the toast saying a model downloaded, of a
+// service set up, and of the dialog getting an engine ready.
 func Use() string { return In(i18n.Locale()).Use() }
 
 // Use says "Use"
 // in the language of msgs.
 //
-// The button of the toast saying a model downloaded: uses it.
+// Uses an engine: the button of the toast saying a model downloaded, of a
+// service set up, and of the dialog getting an engine ready.
 func (msgs Messages) Use() string {
 	return Catalog.Format(msgs.locale, "use", nil)
 }
@@ -4943,13 +4929,13 @@ func (msgs Messages) NeedsKeyOrServer() string {
 	return Catalog.Format(msgs.locale, "needsKeyOrServer", nil)
 }
 
-// NotDownloaded says "Not downloaded · {size}"
+// NotDownloaded says "{size}, not downloaded"
 // in the language the app shows.
 //
 // Under a model of one size in the list, before it is downloaded: its size.
 func NotDownloaded(size string) string { return In(i18n.Locale()).NotDownloaded(size) }
 
-// NotDownloaded says "Not downloaded · {size}"
+// NotDownloaded says "{size}, not downloaded"
 // in the language of msgs.
 //
 // Under a model of one size in the list, before it is downloaded: its size.
@@ -4957,13 +4943,13 @@ func (msgs Messages) NotDownloaded(size string) string {
 	return Catalog.Format(msgs.locale, "notDownloaded", map[string]any{"size": size})
 }
 
-// SizesNotDownloaded says "{n} sizes · not downloaded"
+// SizesNotDownloaded says "{n} sizes, not downloaded"
 // in the language the app shows.
 //
 // Under a model of a few sizes in the list, none downloaded.
 func SizesNotDownloaded(n int) string { return In(i18n.Locale()).SizesNotDownloaded(n) }
 
-// SizesNotDownloaded says "{n} sizes · not downloaded"
+// SizesNotDownloaded says "{n} sizes, not downloaded"
 // in the language of msgs.
 //
 // Under a model of a few sizes in the list, none downloaded.
@@ -4971,14 +4957,14 @@ func (msgs Messages) SizesNotDownloaded(n int) string {
 	return Catalog.Format(msgs.locale, "sizesNotDownloaded", map[string]any{"n": n})
 }
 
-// SizesDownloaded says "{n} sizes · {sizes} downloaded"
+// SizesDownloaded says "{n} sizes, {sizes} downloaded"
 // in the language the app shows.
 //
 // Under a model of a few sizes in the list, not in use: the sizes
 // downloaded.
 func SizesDownloaded(n int, sizes string) string { return In(i18n.Locale()).SizesDownloaded(n, sizes) }
 
-// SizesDownloaded says "{n} sizes · {sizes} downloaded"
+// SizesDownloaded says "{n} sizes, {sizes} downloaded"
 // in the language of msgs.
 //
 // Under a model of a few sizes in the list, not in use: the sizes
@@ -5345,22 +5331,6 @@ func (msgs Messages) SceneLangs() string {
 	return Catalog.Format(msgs.locale, "sceneLangs", nil)
 }
 
-// SceneEngines says "Speech & translation"
-// in the language the app shows.
-//
-// A scene's own speech recognition and translation, chosen apart from the
-// defaults.
-func SceneEngines() string { return In(i18n.Locale()).SceneEngines() }
-
-// SceneEngines says "Speech & translation"
-// in the language of msgs.
-//
-// A scene's own speech recognition and translation, chosen apart from the
-// defaults.
-func (msgs Messages) SceneEngines() string {
-	return Catalog.Format(msgs.locale, "sceneEngines", nil)
-}
-
 // SceneEngineDefault says "Default ({name})"
 // in the language the app shows.
 //
@@ -5421,20 +5391,6 @@ func DeleteScene() string { return In(i18n.Locale()).DeleteScene() }
 // Menu item of a scene.
 func (msgs Messages) DeleteScene() string {
 	return Catalog.Format(msgs.locale, "deleteScene", nil)
-}
-
-// MoreActions says "More"
-// in the language the app shows.
-//
-// Button opening a menu of more actions.
-func MoreActions() string { return In(i18n.Locale()).MoreActions() }
-
-// MoreActions says "More"
-// in the language of msgs.
-//
-// Button opening a menu of more actions.
-func (msgs Messages) MoreActions() string {
-	return Catalog.Format(msgs.locale, "moreActions", nil)
 }
 
 // NewTerm says "Add a name"
@@ -6155,20 +6111,20 @@ func (msgs Messages) ScreenSelectAsking() string {
 	return Catalog.Format(msgs.locale, "screenSelectAsking", nil)
 }
 
-// ImageEngine says "Engine"
+// Engine says "Engine"
 // in the language the app shows.
 //
-// Speech & translation, the Picture Translation group: the row choosing the
-// engine that translates pictures, from a menu of those that read them.
-func ImageEngine() string { return In(i18n.Locale()).ImageEngine() }
+// Speech & translation: the row choosing an engine from a menu, in the
+// Speech recognition, Translation and Picture Translation groups.
+func Engine() string { return In(i18n.Locale()).Engine() }
 
-// ImageEngine says "Engine"
+// Engine says "Engine"
 // in the language of msgs.
 //
-// Speech & translation, the Picture Translation group: the row choosing the
-// engine that translates pictures, from a menu of those that read them.
-func (msgs Messages) ImageEngine() string {
-	return Catalog.Format(msgs.locale, "imageEngine", nil)
+// Speech & translation: the row choosing an engine from a menu, in the
+// Speech recognition, Translation and Picture Translation groups.
+func (msgs Messages) Engine() string {
+	return Catalog.Format(msgs.locale, "engine", nil)
 }
 
 // ImageShortcutRow says "Shortcut"

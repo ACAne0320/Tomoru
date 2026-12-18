@@ -35,6 +35,14 @@ type NavEntry struct {
 
 const TitleBarHeight = 36
 
+var pagePad = Space(8)
+
+type pageWidthKey struct{}
+
+func PageWidth(c *ui.Context) float32 {
+	return *ui.Local(c.Root(), pageWidthKey{}, func() float32 { return 0 })
+}
+
 const navLine = 1
 
 var windowCornerClear = Space(3)
@@ -45,8 +53,11 @@ func AppFrame(c *ui.Context, selected *string, top, bottom []NavEntry, page func
 	bar := c.TitleBar()
 	c.Root().Background(p.Paper)
 	navTop := max(Space(12), bar.Bottom+Space(3))
+	navW := NavWidth(c, top, bottom)
+	w, _ := c.Size()
+	*ui.Local(c.Root(), pageWidthKey{}, func() float32 { return 0 }) = w - navW - Space(2) - 2*pagePad
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-		ui.Column(c).Width(NavWidth(c, top, bottom)).Shrink(0).Margin(Space(2), 0, Space(2), Space(2)).
+		ui.Column(c).Width(navW).Shrink(0).Margin(Space(2), 0, Space(2), Space(2)).
 			Radius(RadiusSidebar).Background(p.Sand).Border(navLine, p.NavLine).Children(func() {
 			ui.Box(c).Height(navTop - Space(2) - navLine).Shrink(0).DragWindow()
 			ui.Column(c).Grow(1).Padding(0, navPad, Space(3)).Gap(Space(6)).Children(func() {
@@ -73,7 +84,7 @@ func AppFrame(c *ui.Context, selected *string, top, bottom []NavEntry, page func
 			sc := ui.Scroll(c).Grow(1).ScrollbarInsets(0, Space(1), windowCornerClear)
 			s := ui.Local(sc, "scroll", func() ui.ScrollState { return ui.ScrollState{} })
 			sc.TrackScroll(s).Children(func() {
-				ui.Column(c.Key(*selected)).Padding(Space(8)).Gap(SectionGap).Children(page)
+				ui.Column(c.Key(*selected)).Padding(pagePad).Gap(SectionGap).Children(page)
 			})
 			scrolled := float32(0)
 			if s.Y > 1 {

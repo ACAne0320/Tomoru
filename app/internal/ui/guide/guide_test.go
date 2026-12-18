@@ -476,7 +476,7 @@ func TestFamilyRows(t *testing.T) {
 	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
 	large, _ := models.ByID("local-9b")
 	hy, _ := models.ByID("hy-mt3-7b")
-	for _, want := range []string{"Index-Translate", "Hy-MT", "9B · " + shared.ModelNote(large, models.Status{}, k.Runs(large)), "Hy-MT3 7B · " + shared.ModelNote(hy, models.Status{}, k.Runs(hy))} {
+	for _, want := range []string{"Index-Translate", "Hy-MT", shared.ModelNote(large, models.Status{}, k.Runs(large))[1], shared.ModelNote(hy, models.Status{}, k.Runs(hy))[1]} {
 		if _, ok := tt.Find(want); !ok {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -490,7 +490,7 @@ func TestFamilyRows(t *testing.T) {
 	mem = 8 << 30
 	tt.Frame()
 	small, _ := models.ByID("local-2b")
-	if !tt.HasText("2B · " + shared.ModelNote(small, models.Status{}, k.Runs(small))) {
+	if !tt.HasText(shared.ModelNote(small, models.Status{}, k.Runs(small))[1]) {
 		t.Errorf("8 GB: %q", tt.Texts())
 	}
 }
@@ -505,7 +505,7 @@ func TestHyMTRow(t *testing.T) {
 	g.Step, g.pendingStep = stepTranslation, stepTranslation
 	tt := ui.NewTester(g.View, ContentWidth, ContentHeight)
 	three, _ := models.ByID("hy-mt3-7b")
-	if _, ok := tt.Find("Hy-MT"); !ok || !tt.HasText("Hy-MT3 7B · "+shared.ModelNote(three, models.Status{}, k.Runs(three))) || tt.HasText("Hy-MT2") {
+	if _, ok := tt.Find("Hy-MT"); !ok || !tt.HasText(shared.ModelNote(three, models.Status{}, k.Runs(three))[1]) || tt.HasText("Hy-MT2") {
 		t.Errorf("Hy-MT2 downloaded: %q", tt.Texts())
 	}
 	if !k.Use(core.MT, "hy-mt2-7b") {
@@ -513,11 +513,11 @@ func TestHyMTRow(t *testing.T) {
 	}
 	tt.Frame()
 	two, _ := models.ByID("hy-mt2-7b")
-	if !tt.HasText("Hy-MT2 7B · "+shared.ModelNote(two, models.Status{State: models.Ready}, k.Runs(two))) || tt.HasText("Hy-MT3 7B") || k.Prefs.MT != "hy-mt2-7b" {
+	if !tt.HasText(shared.ModelNote(two, models.Status{State: models.Ready}, k.Runs(two))[1]) || tt.HasText("Hy-MT3 7B") || k.Prefs.MT != "hy-mt2-7b" {
 		t.Errorf("Hy-MT2 7B chosen: in use %q, %q", k.Prefs.MT, tt.Texts())
 	}
 	for _, s := range tt.Texts() {
-		if strings.Contains(s, "Hy-MT Hy-MT") || strings.Contains(s, "· ·") || strings.Contains(s, "·  ·") {
+		if strings.Contains(s, "Hy-MT Hy-MT") {
 			t.Errorf("%q", s)
 		}
 	}

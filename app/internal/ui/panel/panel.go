@@ -40,7 +40,7 @@ func (p *Panel) head(c *ui.Context) {
 	kit.Sticker(c, 56, 36, k.Running)
 	ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() {
 		ui.Text(c, shared.Title(k.Preferences(), k.Running)).FontSize(kit.TextSection).FontWeight(kit.WeightHeavy).TextColor(pal.NightTitle).MaxLines(1)
-		ui.Row(c).Wrap().GapX(kit.Space(1)).FontSize(kit.TextCaption).FontFeatures(kit.Tabular).TextColor(pal.NightText).Children(func() {
+		ui.Row(c).Wrap().GapX(kit.Space(3)).FontSize(kit.TextCaption).FontFeatures(kit.Tabular).TextColor(pal.NightText).Children(func() {
 			for _, part := range p.state() {
 				ui.Text(c, part).MaxLines(3)
 			}
@@ -73,7 +73,7 @@ func (p *Panel) state() []string {
 		today := k.TodayStats()
 		run, lines, label = time.Duration(today.RunSeconds*float64(time.Second)), today.Lines, locales.StatToday()
 	}
-	return []string{label + " " + kit.Clock(run) + " ·", locales.HistoryLines(lines)}
+	return []string{label + " " + kit.Clock(run), locales.HistoryLines(lines)}
 }
 
 func (p *Panel) body(c *ui.Context) {

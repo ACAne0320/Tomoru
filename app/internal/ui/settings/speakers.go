@@ -83,7 +83,7 @@ func (s *Settings) speakersControl(c *ui.Context, st models.Status, apple bool) 
 		case st.Err != nil:
 			label = locales.Retry()
 		}
-		if kit.Button(c, kit.Primary, kit.Small, assets.Download, label).Clicked() {
+		if kit.Button(c, kit.Plain, kit.Small, assets.Download, label).Clicked() {
 			k.SetSpeakers(true)
 			k.Download(models.DiarizerID)
 		}

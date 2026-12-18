@@ -70,7 +70,7 @@ func (g *Guide) readyStage(c *ui.Context) {
 					const period = 1800 * time.Millisecond
 					t := p.Now().Sub(g.shownAt.Add(wakeAt)).Milliseconds()
 					k = float32(t%period.Milliseconds()) / float32(period.Milliseconds())
-					p.After(slowFrame)
+					p.After(kit.SlowFrame)
 				}
 				grow := 2 + 8*k
 				p.Fill(ui.Rect{X: r.X - grow, Y: r.Y - grow, W: r.W + 2*grow, H: r.H + 2*grow}, pal.Lantern.Alpha(.45*(1-k)), r.W/2+grow)
