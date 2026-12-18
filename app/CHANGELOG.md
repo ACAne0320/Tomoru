@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.11
+
+Settings are less cluttered, and new icons move when you point at a button or Settings page.
+Subtitles and their translations can both be made bigger, up to 60. Lines still translating no
+longer blank out and restart when they scroll back into view, and a sentence that runs just past
+two lines stays together when translated.
 
 ### Improved
 
