@@ -34,7 +34,7 @@ func (s *Shell) openPanel(anchor *mygo.Rectangle) {
 		s.panel.Close()
 	}
 	opts := mygo.FlyoutOptions{Width: panel.Width, FitContent: true, MinWidth: panel.Width, MaxWidth: panel.Width,
-		Focusable: true, Shadow: true, Gap: 6, Content: ui.View(panel.New(s.core, s).View)}
+		Focusable: true, Shadow: true, Gap: 6, Height: s.panelHeight, Content: ui.View(panel.New(s.core, s).View)}
 	if anchor == nil {
 		opts.Tray, opts.Placement = s.tray, mygo.PlacementBottom
 	} else {
@@ -47,6 +47,7 @@ func (s *Shell) openPanel(anchor *mygo.Rectangle) {
 			s.panel = nil
 		}
 	})
+	p.OnResize(func() { _, s.panelHeight = p.ContentSize() })
 }
 
 func (s *Shell) TranslateImage() {
