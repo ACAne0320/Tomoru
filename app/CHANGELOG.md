@@ -7,6 +7,10 @@
 - New icons from Kubai Icons, which move when you point at a button or a Settings page. The
   Settings sidebar and the first-run guide's steps use their soft, layered look.
   ([#241](https://github.com/ACAne0320/Tomoru/pull/241))
+- Settings are calmer. Speech & translation picks each engine from a dropdown, Scenes are chips,
+  History is a plain list with Keep subtitles beside its title and a button to turn it on, and
+  About sits under a slowly glowing sky that follows your pointer.
+  ([#245](https://github.com/ACAne0320/Tomoru/pull/245))
 
 ### Fixed
 
@@ -16,6 +20,8 @@
   scroll back into view. ([#242](https://github.com/ACAne0320/Tomoru/pull/242))
 - A sentence running just past two lines no longer leaves its last word or two on a separate line
   to be translated alone. ([#243](https://github.com/ACAne0320/Tomoru/pull/243))
+- The menu bar panel no longer looks stretched for a moment as it opens.
+  ([#245](https://github.com/ACAne0320/Tomoru/pull/245))
 
 ## 0.2.10
 
