@@ -1,6 +1,7 @@
 package overlay
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"tomoru/internal/core/coretest"
 	"tomoru/internal/live"
 	"tomoru/internal/prefs"
+	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
 	"tomoru/locales"
 )
@@ -43,6 +45,22 @@ func TestMeetingPanel(t *testing.T) {
 	}
 	if strings.Count(strings.Join(tt.Texts(), "\n"), "10:0") != 2 {
 		t.Errorf("a divider for each five minutes, not each line: %q", tt.Texts())
+	}
+}
+
+func TestMeetingShowsFailureOverLines(t *testing.T) {
+	k := coretest.New()
+	m := &meeting{o: &Overlay{core: k, nav: &coretest.Nav{}}}
+	m.list.FollowEnd = true
+	m.list.Key = m.key
+	tt := ui.NewTester(m.View, meetingW, 500)
+	k.Transcript.Lines = []core.TranscriptLine{{Run: 1, Line: live.Line{ID: 1, Src: "では、始めます。", Tgt: "那我们开始。", Outcome: live.Translated}}}
+	k.Err = errors.New("DeepL: quota exceeded")
+	tt.Frame()
+	tt.Frame()
+	want := locales.NoticeRetry(shared.ErrorText(k.Err), kit.ShortcutText(k.Preferences().Shortcut))
+	if !tt.HasText(want) || !tt.HasText("那我们开始。") {
+		t.Errorf("no failure notice over the lines: %q", tt.Texts())
 	}
 }
 

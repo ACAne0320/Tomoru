@@ -236,6 +236,11 @@ func (m *meeting) View(c *ui.Context) {
 			if n := len(lines) - m.seen; n > 0 {
 				m.newPill(c, n)
 			}
+			if n := m.o.notice(c); n.title != "" {
+				ui.Row(c.Key("notice")).Absolute().Left(meetingPadX).Right(meetingPadX).Top(gripH).Justify(ui.Center).Children(func() {
+					m.o.notePill(c, n).MinWidth(0).Shrink(1)
+				})
+			}
 		})
 		m.resizeEdges(c)
 		m.toolbar(c, hovered)
