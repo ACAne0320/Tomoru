@@ -1,13 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+Meeting mode is new, for calls and talks where the last few sentences matter as much as the
+current one: one click turns the subtitles into a panel that keeps the whole conversation.
 
 ### New
 
 - Meeting mode: the subtitles grow into a panel that keeps every sentence with its translation,
   so you can scroll back to what was said a minute ago. Turn it on from the subtitles' toolbar or
   the menu bar panel. It stays on top unless you unpin it, remembers its place and size, and has
-  its own text size. ([#247](https://github.com/ACAne0320/Tomoru/issues/247) by @benisakura,
+  its own text size. In the menu bar panel, Move subtitles is now Find subtitles, which also
+  brings the panel to the front. ([#247](https://github.com/ACAne0320/Tomoru/issues/247) by @benisakura,
   [#252](https://github.com/ACAne0320/Tomoru/pull/252))
 
 ## 0.2.11
