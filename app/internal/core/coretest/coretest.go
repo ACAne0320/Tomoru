@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
 
 	"tomoru/internal/core"
@@ -76,7 +75,8 @@ type Nav struct {
 
 func (n *Nav) OpenPanel() { n.Went = append(n.Went, "panel") }
 
-func (n *Nav) OpenPanelAbove(mygo.Rectangle)    { n.Went = append(n.Went, "panel") }
+func (n *Nav) ClosePanel() { n.Went = append(n.Went, "close panel") }
+
 func (n *Nav) ShowSettings()                    { n.Went = append(n.Went, "settings") }
 func (n *Nav) ShowSettingsPage(p shared.Page)   { n.Went = append(n.Went, "settings "+string(p)) }
 func (n *Nav) ShowGuide()                       { n.Went = append(n.Went, "guide") }

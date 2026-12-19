@@ -17,6 +17,8 @@ func toolWindow(w *mygo.Window) {
 	setAcceptFocus(w.NativeHandle(), 0)
 }
 
+const panelFloats, nativeEdges, nativeInset = true, true, 5
+
 var pointerUnseen = os.Getenv("WAYLAND_DISPLAY") != ""
 
 func isWaylandWindow() bool {

@@ -351,7 +351,7 @@
   "prefsLook": "外观与语言",
   "prefsStart": "启动与快捷键",
   "appearanceSystem": "跟随系统",
-  "moveSubtitles": "调整字幕位置",
+  "findSubtitles": "定位字幕",
   "lockSubtitles": "锁定字幕",
   "unlockSubtitles": "解锁字幕",
   "translateScreen": "截图翻译",
@@ -568,5 +568,16 @@
   "speakersApple": "Apple 语音识别不把声音传给 Tomoru，换用其他语音识别后可用",
   "speakersFailed": "区分说话人没能运行：{reason}",
   "speakerName": "说话人 {n}",
-  "speakerLine": "说话人 {n}："
+  "speakerLine": "说话人 {n}：",
+  "meetingMode": "会议模式",
+  "movePanel": "移动面板",
+  "resizePanel": "调整面板大小",
+  "subtitleMode": "回到字幕",
+  "keepOnTop": "窗口置顶",
+  "textSize": "字号",
+  "smallerText": "缩小字号",
+  "largerText": "放大字号",
+  "resetSize": "恢复默认字号",
+  "meetingEmpty": "说的话会显示在这里并一直保留，可以往回翻。",
+  "newLines": "{n} 条新内容"
 }

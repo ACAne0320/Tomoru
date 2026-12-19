@@ -7,3 +7,5 @@ import "github.com/egoist/mygo"
 func hasGlass() bool { return false }
 
 func looksActive(*mygo.Window) {}
+
+func orderFront(*mygo.Window) {}

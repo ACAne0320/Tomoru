@@ -167,26 +167,48 @@ const toolbarH = 36
 
 func (o *Overlay) toolbar(c *ui.Context, bottom float32, shown bool) ui.Element {
 	k := o.core
-	divider := func() { ui.Box(c).Width(1).Height(16).Margin(0, 4).Background(ui.RGBA(255, 255, 255, .16)) }
 	return o.capsule(c, "toolbar", bottom, shown, func() {
-		if k.Running {
-			if barIcon(c, assets.Pause, shared.PauseText(k.Preferences())).Clicked() {
-				k.Stop()
-			}
-		} else if barIcon(c, assets.Play, shared.StartText(k.Preferences())).Clicked() {
-			k.Start()
+		o.barStart(c)
+		if barIcon(c, assets.Meeting, locales.MeetingMode()).Clicked() {
+			k.UpdatePrefs(func(p *prefs.Prefs) { p.Meeting = true })
 		}
-		divider()
-		o.sceneMenu(c)
-		divider()
 		if barIcon(c, assets.Lock, locales.LockTooltip()).Clicked() {
 			o.SetLocked(true)
 		}
-		if b := barIcon(c, assets.Settings, locales.Settings()); b.Clicked() {
-			r := b.Bounds()
-			o.nav.OpenPanelAbove(mygo.Rectangle{X: int(r.X), Y: int(r.Y), Width: int(r.W), Height: int(r.H)})
+		if barIcon(c, assets.Settings, locales.Settings()).Clicked() {
+			o.nav.ShowSettings()
 		}
 	})
+}
+
+func (o *Overlay) barStart(c *ui.Context) {
+	k := o.core
+	if k.Running {
+		if barIcon(c, assets.Pause, shared.PauseText(k.Preferences())).Clicked() {
+			k.Stop()
+		}
+	} else if barIcon(c, assets.Play, shared.StartText(k.Preferences())).Clicked() {
+		k.Start()
+	}
+	barDivider(c)
+	o.sceneMenu(c)
+	barDivider(c)
+}
+
+func barDivider(c *ui.Context) {
+	ui.Box(c).Width(1).Height(16).Shrink(0).Margin(0, 4).Background(ui.RGBA(255, 255, 255, .16))
+}
+
+func fade(bar ui.Element, shown bool) {
+	target := float32(0)
+	if shown {
+		target = 1
+	}
+	if op := bar.AnimateTo("shown", target, ui.Animation{Duration: fades.Duration}); op > 0 {
+		bar.Opacity(op)
+	} else {
+		bar.Invisible()
+	}
 }
 
 func (o *Overlay) unlock(c *ui.Context, bottom float32, shown bool) ui.Element {
@@ -199,15 +221,7 @@ func (o *Overlay) unlock(c *ui.Context, bottom float32, shown bool) ui.Element {
 
 func (o *Overlay) capsule(c *ui.Context, key string, bottom float32, shown bool, children func()) ui.Element {
 	bar := ui.Row(c.Key(key)).Absolute().Left(0).Right(0).Bottom(bottom).Justify(ui.Center)
-	target := float32(0)
-	if shown {
-		target = 1
-	}
-	if op := bar.AnimateTo("shown", target, ui.Animation{Duration: fades.Duration}); op > 0 {
-		bar.Opacity(op)
-	} else {
-		bar.Invisible()
-	}
+	fade(bar, shown)
 	return bar.Children(func() {
 		row := capsule(o.core.Preferences(), ui.Row(c).Height(toolbarH).Padding(0, 4).Gap(2).AlignItems(ui.Center).Radius(toolbarH/2))
 		o.barW = row.Bounds().W
@@ -219,16 +233,22 @@ func capsule(p prefs.Prefs, e ui.Element) ui.Element {
 	e = e.Border(1, ui.RGBA(255, 255, 255, .12))
 	if hasGlass() {
 		bg := hoverShade(p)
-		return e.Material(onGlass{ui.RGBA(bg.R, bg.G, bg.B, float32(bg.A)/255+.12)})
+		return e.Material(onGlass{shade: ui.RGBA(bg.R, bg.G, bg.B, float32(bg.A)/255+.12)})
 	}
 	return e.Background(ui.RGBA(24, 24, 28, .72)).Shadow(0, 6, 20, 0, ui.RGBA(0, 0, 0, .28))
 }
 
-type onGlass struct{ shade ui.Color }
+type onGlass struct {
+	shade   ui.Color
+	blurred bool
+}
 
-const clearGlass = 1
+const regularGlass, clearGlass = 0, 1
 
-func (onGlass) NativeGlass() (ui.NativeGlassSpec, bool) {
+func (g onGlass) NativeGlass() (ui.NativeGlassSpec, bool) {
+	if g.blurred {
+		return ui.NativeGlassSpec{Style: regularGlass}, true
+	}
 	return ui.NativeGlassSpec{Style: clearGlass}, true
 }
 
@@ -242,12 +262,16 @@ func (g onGlass) PaintMaterial(p *ui.Painter, box ui.Rect, radii [4]float32) {
 }
 
 func barIcon(c *ui.Context, svg *ui.SVG, label string) ui.Element {
-	b := ui.ButtonBase(c).Label(label).Tooltip(label).Size(28, 28).Radius(14).
+	return barButton(c, label).Children(func() { kit.Icon(c, svg, 16) })
+}
+
+func barButton(c *ui.Context, label string) ui.Element {
+	b := ui.ButtonBase(c).Label(label).Tooltip(label).Size(28, 28).Shrink(0).Radius(14).
 		Justify(ui.Center).AlignItems(ui.Center).TextColor(ui.RGBA(255, 255, 255, .78))
 	if b.Hovered() {
 		b = b.Background(ui.RGBA(255, 255, 255, .16)).TextColor(ui.RGBA(255, 255, 255, 1))
 	}
-	return b.Children(func() { kit.Icon(c, svg, 16) })
+	return b
 }
 
 func (o *Overlay) handles(c *ui.Context) {
@@ -275,14 +299,14 @@ func (o *Overlay) sceneMenu(c *ui.Context) {
 	pr := k.Preferences()
 	name := shared.CurrentSceneName(k)
 	b := ui.ButtonBase(c).Label(locales.Scene()+": "+name).Tooltip(locales.Scene()).Height(28).Padding(0, 10).Radius(14).
-		AlignItems(ui.Center).Gap(6).TextColor(ui.RGBA(255, 255, 255, .9))
+		AlignItems(ui.Center).Gap(6).MinWidth(0).Shrink(1).TextColor(ui.RGBA(255, 255, 255, .9))
 	if b.Hovered() {
 		b = b.Background(ui.RGBA(255, 255, 255, .16)).TextColor(ui.RGBA(255, 255, 255, 1))
 	}
 	b.Children(func() {
-		ui.Text(c, name).FontSize(13).Bold().MaxLines(1).MaxWidth(160)
-		ui.Text(c, shared.LangsOf(pr)).FontSize(13).TextColor(ui.RGBA(255, 255, 255, .62)).SingleLine()
-		ui.Box(c).Margin(0, 0, 0, -2).Children(func() { kit.Icon(c, assets.Chevron, 12).TextColor(ui.RGBA(255, 255, 255, .62)) })
+		ui.Text(c, name).FontSize(13).Bold().SingleLine().MaxWidth(160).MinWidth(0)
+		ui.Text(c, shared.LangsOf(pr)).FontSize(13).TextColor(ui.RGBA(255, 255, 255, .62)).SingleLine().MinWidth(0).Shrink(100)
+		ui.Box(c).Margin(0, 0, 0, -2).Shrink(0).Children(func() { kit.Icon(c, assets.Chevron, 12).TextColor(ui.RGBA(255, 255, 255, .62)) })
 	})
 	b.Menu(shared.SceneMenu(k, true, func() { o.nav.ShowSettingsPage(shared.PageScenes) }))
 }

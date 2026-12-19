@@ -75,6 +75,11 @@ that write an ordered record sort by ID and wait for the sentence before.
 the event, so a scene change during asynchronous dispatch can't reassign a sentence. Turning the
 history off revokes permission to write records not yet written.
 
+`Core.Transcript` keeps every sentence heard since Tomoru started, for meeting mode's panel, from
+the same events, kept apart by the session they came from: a pause, the pause after a long
+silence, or a restart for a changed language, source or scene adds to it, as a meeting goes on
+past a break. It stays in memory until Tomoru quits, whatever the history setting.
+
 A history file is opened only at the moment of appending a sentence, reading, rewriting or
 deleting, and these operations on one file are serialized by path (`history.lock`). So a session
 still recording can learn names or be retranslated, and a rewrite keeps the sentences added after

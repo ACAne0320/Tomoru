@@ -29,6 +29,7 @@ func (c *Core) Start() {
 	if c.closed || c.work.ctx.Err() != nil {
 		return
 	}
+	run := c.Transcript.begin()
 	c.stop()
 	c.EngineService.forgetKeys()
 	c.fitLangs()
@@ -86,6 +87,10 @@ func (c *Core) Start() {
 		c.work.Post(func() {
 			if c.HistoryService.recording == record {
 				c.HistoryService.drain()
+			}
+			c.Transcript.note(run, ev)
+			if ev.Kind == live.LineCompleted {
+				c.changed()
 			}
 		})
 	}

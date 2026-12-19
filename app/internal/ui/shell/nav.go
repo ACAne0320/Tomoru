@@ -25,21 +25,13 @@ func (s *Shell) togglePanel() {
 	s.OpenPanel()
 }
 
-func (s *Shell) OpenPanel() { s.openPanel(nil) }
-
-func (s *Shell) OpenPanelAbove(r mygo.Rectangle) { s.openPanel(&r) }
-
-func (s *Shell) openPanel(anchor *mygo.Rectangle) {
+func (s *Shell) OpenPanel() {
 	if s.panel != nil {
 		s.panel.Close()
 	}
 	opts := mygo.FlyoutOptions{Width: panel.Width, FitContent: true, MinWidth: panel.Width, MaxWidth: panel.Width,
-		Focusable: true, Shadow: true, Gap: 6, Height: s.panelHeight, Content: ui.View(panel.New(s.core, s).View)}
-	if anchor == nil {
-		opts.Tray, opts.Placement = s.tray, mygo.PlacementBottom
-	} else {
-		opts.Parent, opts.Anchor, opts.Placement = s.overlay.Window(), *anchor, mygo.PlacementTop
-	}
+		Focusable: true, Shadow: true, Gap: 6, Height: s.panelHeight, Content: ui.View(panel.New(s.core, s).View),
+		Tray: s.tray, Placement: mygo.PlacementBottom}
 	p := mygo.NewFlyout(opts)
 	s.panel = p
 	p.OnClosed(func() {
@@ -56,7 +48,7 @@ func (s *Shell) TranslateImage() {
 		if s.image != nil {
 			s.image.Close()
 		}
-		s.closePanel()
+		s.ClosePanel()
 		k.SelectImage(s.showImage)
 		return
 	}
@@ -64,7 +56,7 @@ func (s *Shell) TranslateImage() {
 	s.showImage()
 }
 
-func (s *Shell) closePanel() {
+func (s *Shell) ClosePanel() {
 	if s.panel != nil {
 		s.panel.Close()
 	}
@@ -75,7 +67,7 @@ func (s *Shell) ShowSettings() { s.openSettings(nil) }
 func (s *Shell) ShowSettingsPage(page shared.Page) { s.openSettings(&page) }
 
 func (s *Shell) openSettings(page *shared.Page) {
-	s.closePanel()
+	s.ClosePanel()
 	if s.guide != nil {
 		s.guide.Show()
 		return
@@ -155,13 +147,13 @@ func (s *Shell) FinishGuide() {
 }
 
 func (s *Shell) StartAdjust() {
-	s.closePanel()
+	s.ClosePanel()
 	s.overlay.StartAdjust()
 }
 
 func (s *Shell) SetLocked(locked bool) {
 	if !locked {
-		s.closePanel()
+		s.ClosePanel()
 	}
 	s.overlay.SetLocked(locked)
 	s.redraw()

@@ -22,6 +22,7 @@ import (
 
 var unstyled = []string{
 	"internal/ui/overlay/handles.go",
+	"internal/ui/overlay/meeting.go",
 	"internal/ui/overlay/overlay.go",
 	"internal/ui/subtitle/subtitle.go",
 }

@@ -119,7 +119,8 @@ type Core struct {
 	screenCheckedAt time.Time
 
 	*HistoryService
-	finished finishedLog
+	Transcript Transcript
+	finished   finishedLog
 
 	work     *tasks
 	closed   bool

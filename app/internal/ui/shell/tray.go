@@ -36,7 +36,7 @@ func (s *Shell) trayMenu() *mygo.Menu {
 }
 
 func (s *Shell) openTrayMenu() {
-	s.closePanel()
+	s.ClosePanel()
 	s.tray.SetMenu(s.trayMenu())
 	s.tray.PopUpMenu()
 	s.tray.SetMenu(nil)

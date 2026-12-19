@@ -1,14 +1,10 @@
 package shared
 
-import (
-	"github.com/egoist/mygo"
-
-	"tomoru/internal/prefs"
-)
+import "tomoru/internal/prefs"
 
 type Nav interface {
 	OpenPanel()
-	OpenPanelAbove(r mygo.Rectangle)
+	ClosePanel()
 	ShowSettings()
 	ShowSettingsPage(page Page)
 	ShowGuide()

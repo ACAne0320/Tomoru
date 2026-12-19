@@ -224,6 +224,58 @@ repeated here.
     window's corners there only when it is transparent and undecorated, while macOS and Windows 11
     round these panels themselves. On Linux they have no shadow.
 
+### Meeting mode
+
+47. Meeting mode (`Prefs.Meeting`) turns the floating subtitles into a tall panel
+    (`overlay/meeting.go`) for meetings, where one looks back a few sentences (#247). It is the
+    subtitles grown, not a new window to learn: the same glass, toolbar and subtitle text
+    (`subtitle.Record`, the user's font, colors and edge), and the overlay draws nothing while it is
+    on. The panel is a frameless window of its own that keeps its own place and size
+    (`StateKey` `meeting`), stays on top and never takes the focus, since it sits beside the
+    meeting's window: on Windows it is a no-activate tool window (`toolWindow`), as the overlay. Its glass is blurred, not the overlay's clear glass: a page of text over a
+    bright page needs a quiet backdrop.
+48. The panel's rows are a `ui.List` with `FollowEnd`: it builds only the rows in view, so a long
+    meeting stays cheap, and it follows the newest sentence until the user scrolls up, and again
+    once back at the end. While scrolled up, a pill counts the sentences since and goes back down.
+49. The panel's text is the subtitle sizes at 90% (`Prefs.MeetingText`), so a panel shows
+    several sentences and still reads like the subtitles; the subtitle sizes in Settings change
+    both. Its
+    toolbar is the subtitles' own, with no menu of its own: saving what was said goes through
+    History, as for the subtitles. On both toolbars the Settings button opens the Settings window,
+    not the menu bar panel: the panel would repeat what the toolbar already holds.
+50. The panel's toolbar adds two buttons of its own. Aa opens a bubble above it with a slider for
+    the panel's text, 60% to 120% of the subtitle sizes, by 1% as it drags and by 10% a click on
+    either A, and the percentage to go back to 90%: more room below, as one opens the panel to
+    see more; it is in the toolbar, not Settings, because one sets it while
+    looking at the panel, and the panel never takes the focus, so keys cannot do it. The pin keeps
+    the panel above other windows, on by default; turning it off (`Prefs.MeetingUnpinned`) lets the
+    meeting's window cover it. MyGo makes every `Panel` window float as it is made, so the panel
+    sets its level after; on Linux a `Panel` window floats whatever its level (a utility window
+    over the app's own keep-above overlay on GNOME, the layer shell's overlay layer on KDE), so
+    there the panel is a `Panel` only while pinned and is made again as the pin changes
+    (`panelFloats`). A native Wayland window can neither place itself nor show without taking the
+    focus, so there (KDE) the panel stays pinned and has no pin: an unpinned one opened in the
+    middle of the screen, took the meeting's focus and saved its place as 0,0 (2026-12-19). The panel resizes from its own edges and corners
+    (`resizeHandle`) on macOS and Windows, with the window's own resizing off: on Windows a
+    resizable frameless window gets an 8 px frame outside what it draws, which Windows 11 outlines
+    and which offsets its place and size. On Linux the window resizes from its own edges
+    (`nativeEdges`), where MyGo hands the drag to mutter or moves the layer surface on each
+    pointer event, and Tomoru adds only the bottom edge and corner above the toolbar band, which it lifts
+    off the window's 5 px bottom edge (`nativeInset`) so the edge does not take its buttons' clicks: its
+    own left and top edges move the window under the pointer, and there the pointer's place is
+    stale after such a move (Wayland gives it relative to a surface that has since moved, and
+    XWayland does not update it), so they ran away or ended short; following the press's moves
+    instead lost moves a ui frame does not report (2026-12-19). A resize stays inside the work
+    area: mutter pushes a window that crosses the screen's edge back, and `Bounds` then still
+    reports the place Tomoru asked for, so the next drag jumped. The list stops above the bottom
+    corner, so the corner leaves the scroll thumb alone. Under XWayland the panel hears no leave
+    when the pointer goes to a Wayland window, so there its toolbar hides after `peekFor` without
+    a move, as the subtitles do. Tomoru has no Dock icon, so Cmd+Tab cannot bring a covered panel back:
+    the menu bar panel's Find subtitles button does, as it shows the subtitles' frame outside
+    meeting mode. It floats the panel for half a second (`raisedFor`), then puts it back in front
+    of the other windows at the normal level: as the menu bar panel closes, some apps, Dia among
+    them, bring their window forward again a moment later, over a panel only ordered to the front.
+
 ## Consequences
 
 Much of the overlay depends on how MyGo and each window system treat a transparent window that
@@ -237,3 +289,6 @@ are only tested by hand.
   `TestInputRegion`, `TestParks`, `TestWakesWatcher`, `TestSceneMenu`, `TestUnlock`.
 - `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible`, `TestFailure`, `TestBalance`.
 - `app/internal/ui/shared/names_test.go`: the engines' names, `CloudName` among them.
+- `app/internal/ui/overlay/meeting_test.go`: `TestMeetingPanel`, `TestMeetingFollowsNewest`,
+  `TestMeetingToolbarFitsNarrow`, `TestMeetingTextSizeAndPin`, `TestMeetingResizeSides`; `app/internal/ui/overlay/overlay_test.go`:
+  `TestHiddenInMeetingMode`; `app/internal/core/transcript_test.go`: `TestTranscript`.

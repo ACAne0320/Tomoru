@@ -5205,20 +5205,22 @@ func (msgs Messages) AppearanceSystem() string {
 	return Catalog.Format(msgs.locale, "appearanceSystem", nil)
 }
 
-// MoveSubtitles says "Move subtitles"
+// FindSubtitles says "Find subtitles"
 // in the language the app shows.
 //
 // Menu bar panel, an icon's tooltip: shows the subtitle area's frame, to
-// move it even while no subtitles show; unlocks them first.
-func MoveSubtitles() string { return In(i18n.Locale()).MoveSubtitles() }
+// move it even while no subtitles show, unlocking them first; in meeting
+// mode, brings the meeting panel in front of other windows.
+func FindSubtitles() string { return In(i18n.Locale()).FindSubtitles() }
 
-// MoveSubtitles says "Move subtitles"
+// FindSubtitles says "Find subtitles"
 // in the language of msgs.
 //
 // Menu bar panel, an icon's tooltip: shows the subtitle area's frame, to
-// move it even while no subtitles show; unlocks them first.
-func (msgs Messages) MoveSubtitles() string {
-	return Catalog.Format(msgs.locale, "moveSubtitles", nil)
+// move it even while no subtitles show, unlocking them first; in meeting
+// mode, brings the meeting panel in front of other windows.
+func (msgs Messages) FindSubtitles() string {
+	return Catalog.Format(msgs.locale, "findSubtitles", nil)
 }
 
 // LockSubtitles says "Lock subtitles"
@@ -8489,4 +8491,184 @@ func SpeakerLine(n string) string { return In(i18n.Locale()).SpeakerLine(n) }
 // A speaker prefix on a recorded or exported line.
 func (msgs Messages) SpeakerLine(n string) string {
 	return Catalog.Format(msgs.locale, "speakerLine", map[string]any{"n": n})
+}
+
+// MeetingMode says "Meeting mode"
+// in the language the app shows.
+//
+// Tooltip of the button in the subtitles' toolbar and the menu bar panel
+// that turns the floating subtitles into a tall panel keeping every
+// sentence of the session, to scroll back through in meetings.
+func MeetingMode() string { return In(i18n.Locale()).MeetingMode() }
+
+// MeetingMode says "Meeting mode"
+// in the language of msgs.
+//
+// Tooltip of the button in the subtitles' toolbar and the menu bar panel
+// that turns the floating subtitles into a tall panel keeping every
+// sentence of the session, to scroll back through in meetings.
+func (msgs Messages) MeetingMode() string {
+	return Catalog.Format(msgs.locale, "meetingMode", nil)
+}
+
+// MovePanel says "Move the panel"
+// in the language the app shows.
+//
+// Accessibility label of the grip at the top of the meeting mode panel,
+// dragged to move the panel.
+func MovePanel() string { return In(i18n.Locale()).MovePanel() }
+
+// MovePanel says "Move the panel"
+// in the language of msgs.
+//
+// Accessibility label of the grip at the top of the meeting mode panel,
+// dragged to move the panel.
+func (msgs Messages) MovePanel() string {
+	return Catalog.Format(msgs.locale, "movePanel", nil)
+}
+
+// ResizePanel says "Resize the panel"
+// in the language the app shows.
+//
+// Accessibility label of the corner at the bottom right of the meeting mode
+// panel, dragged to change its width and height.
+func ResizePanel() string { return In(i18n.Locale()).ResizePanel() }
+
+// ResizePanel says "Resize the panel"
+// in the language of msgs.
+//
+// Accessibility label of the corner at the bottom right of the meeting mode
+// panel, dragged to change its width and height.
+func (msgs Messages) ResizePanel() string {
+	return Catalog.Format(msgs.locale, "resizePanel", nil)
+}
+
+// SubtitleMode says "Back to subtitles"
+// in the language the app shows.
+//
+// Tooltip of the same button while meeting mode is on, in the meeting
+// panel's toolbar and the menu bar panel: turns the panel back into the
+// floating subtitles.
+func SubtitleMode() string { return In(i18n.Locale()).SubtitleMode() }
+
+// SubtitleMode says "Back to subtitles"
+// in the language of msgs.
+//
+// Tooltip of the same button while meeting mode is on, in the meeting
+// panel's toolbar and the menu bar panel: turns the panel back into the
+// floating subtitles.
+func (msgs Messages) SubtitleMode() string {
+	return Catalog.Format(msgs.locale, "subtitleMode", nil)
+}
+
+// KeepOnTop says "Keep on top"
+// in the language the app shows.
+//
+// Tooltip of the pin in the meeting panel's toolbar, lit while the panel
+// stays above other windows; clicking it lets other windows cover the
+// panel.
+func KeepOnTop() string { return In(i18n.Locale()).KeepOnTop() }
+
+// KeepOnTop says "Keep on top"
+// in the language of msgs.
+//
+// Tooltip of the pin in the meeting panel's toolbar, lit while the panel
+// stays above other windows; clicking it lets other windows cover the
+// panel.
+func (msgs Messages) KeepOnTop() string {
+	return Catalog.Format(msgs.locale, "keepOnTop", nil)
+}
+
+// TextSize says "Text size"
+// in the language the app shows.
+//
+// Tooltip of the Aa button in the meeting panel's toolbar that opens a
+// slider for the panel's text size, and the slider's accessibility label.
+func TextSize() string { return In(i18n.Locale()).TextSize() }
+
+// TextSize says "Text size"
+// in the language of msgs.
+//
+// Tooltip of the Aa button in the meeting panel's toolbar that opens a
+// slider for the panel's text size, and the slider's accessibility label.
+func (msgs Messages) TextSize() string {
+	return Catalog.Format(msgs.locale, "textSize", nil)
+}
+
+// SmallerText says "Smaller text"
+// in the language the app shows.
+//
+// Accessibility label of the small A at the left of the meeting panel's
+// text size slider; each click makes the text a step smaller.
+func SmallerText() string { return In(i18n.Locale()).SmallerText() }
+
+// SmallerText says "Smaller text"
+// in the language of msgs.
+//
+// Accessibility label of the small A at the left of the meeting panel's
+// text size slider; each click makes the text a step smaller.
+func (msgs Messages) SmallerText() string {
+	return Catalog.Format(msgs.locale, "smallerText", nil)
+}
+
+// LargerText says "Larger text"
+// in the language the app shows.
+//
+// Accessibility label of the big A at the right of the meeting panel's text
+// size slider; each click makes the text a step larger.
+func LargerText() string { return In(i18n.Locale()).LargerText() }
+
+// LargerText says "Larger text"
+// in the language of msgs.
+//
+// Accessibility label of the big A at the right of the meeting panel's text
+// size slider; each click makes the text a step larger.
+func (msgs Messages) LargerText() string {
+	return Catalog.Format(msgs.locale, "largerText", nil)
+}
+
+// ResetSize says "Reset size"
+// in the language the app shows.
+//
+// Tooltip of the percentage beside the meeting panel's text size slider;
+// clicking it goes back to the default size.
+func ResetSize() string { return In(i18n.Locale()).ResetSize() }
+
+// ResetSize says "Reset size"
+// in the language of msgs.
+//
+// Tooltip of the percentage beside the meeting panel's text size slider;
+// clicking it goes back to the default size.
+func (msgs Messages) ResetSize() string {
+	return Catalog.Format(msgs.locale, "resetSize", nil)
+}
+
+// MeetingEmpty says "What's said shows here and stays, so you can scroll back to it."
+// in the language the app shows.
+//
+// Meeting panel, while nothing has been said yet in this session.
+func MeetingEmpty() string { return In(i18n.Locale()).MeetingEmpty() }
+
+// MeetingEmpty says "What's said shows here and stays, so you can scroll back to it."
+// in the language of msgs.
+//
+// Meeting panel, while nothing has been said yet in this session.
+func (msgs Messages) MeetingEmpty() string {
+	return Catalog.Format(msgs.locale, "meetingEmpty", nil)
+}
+
+// NewLines says "{n} new"
+// in the language the app shows.
+//
+// Meeting panel, a button shown while scrolled back: how many sentences
+// came since, and a click goes down to the newest.
+func NewLines(n int) string { return In(i18n.Locale()).NewLines(n) }
+
+// NewLines says "{n} new"
+// in the language of msgs.
+//
+// Meeting panel, a button shown while scrolled back: how many sentences
+// came since, and a click goes down to the newest.
+func (msgs Messages) NewLines(n int) string {
+	return Catalog.Format(msgs.locale, "newLines", map[string]any{"n": n})
 }
