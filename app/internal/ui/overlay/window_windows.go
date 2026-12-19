@@ -13,14 +13,16 @@ var (
 )
 
 func toolWindow(w *mygo.Window) {
-	const gwlExStyle, wsExToolWindow = ^uintptr(19), 0x80
+	const gwlExStyle, wsExToolWindow, wsExNoActivate = ^uintptr(19), 0x80, 0x08000000
 	const swpNoSize, swpNoMove, swpNoZOrder, swpNoActivate, swpFrameChanged = 0x1, 0x2, 0x4, 0x10, 0x20
 	hwnd := w.NativeHandle()
 	ex, _, _ := getWindowLongPtr.Call(hwnd, gwlExStyle)
-	setWindowLongPtr.Call(hwnd, gwlExStyle, ex|wsExToolWindow)
+	setWindowLongPtr.Call(hwnd, gwlExStyle, ex|wsExToolWindow|wsExNoActivate)
 	setWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged)
 }
 
 const pointerUnseen = false
+
+const panelFloats, nativeEdges, nativeInset = false, false, 0
 
 func isWaylandWindow() bool { return false }

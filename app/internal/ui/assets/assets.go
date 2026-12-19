@@ -54,6 +54,9 @@ var (
 	Zap                  = lined(line.Zap())
 	Scan, Unlock, Quit   = lined(line.ScanText()), lined(line.LockOpen()), lined(line.Power())
 	Close                = lined(line.X())
+	Meeting, ArrowDown   = lined(line.AlignLeft()), lined(line.ArrowDown())
+	Pin, TextSize        = lined(line.Pin()), lined(line.CaseSensitive())
+	Locate               = lined(line.LocateFixed())
 
 	Picture, Copy, NoPicture = lined(line.Image()), lined(line.Copy()), lined(line.ImageOff())
 	ZoomIn                   = lined(line.ZoomIn())

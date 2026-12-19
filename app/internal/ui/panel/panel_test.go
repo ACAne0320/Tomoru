@@ -33,7 +33,7 @@ func TestPanel(t *testing.T) {
 	if h := fittedHeight(k, nav); h < 200 || h > 340 {
 		t.Errorf("a panel %d tall", h)
 	}
-	for _, label := range []string{locales.TranslateScreen(), locales.MoveSubtitles(), locales.LockSubtitles(), locales.OpenTomoru()} {
+	for _, label := range []string{locales.TranslateScreen(), locales.FindSubtitles(), locales.LockSubtitles(), locales.OpenTomoru()} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
 		}

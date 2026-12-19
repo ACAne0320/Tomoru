@@ -22,7 +22,7 @@ func (s *Shell) showImage() {
 	if s.image != nil {
 		return
 	}
-	s.closePanel()
+	s.ClosePanel()
 	at, selected := s.selected()
 	centered := !selected
 	if !selected {

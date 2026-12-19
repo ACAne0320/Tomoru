@@ -26,3 +26,7 @@ func looksActive(win *mygo.Window) {
 		w.Send(sel, true)
 	}
 }
+
+func orderFront(win *mygo.Window) {
+	mygo.RunOnMain(func() { objc.ID(win.NativeHandle()).Send(objc.RegisterName("orderFrontRegardless")) })
+}

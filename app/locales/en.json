@@ -1763,9 +1763,9 @@
   "@appearanceSystem": {
     "description": "An appearance: light or dark as the system is."
   },
-  "moveSubtitles": "Move subtitles",
-  "@moveSubtitles": {
-    "description": "Menu bar panel, an icon's tooltip: shows the subtitle area's frame, to move it even while no subtitles show; unlocks them first."
+  "findSubtitles": "Find subtitles",
+  "@findSubtitles": {
+    "description": "Menu bar panel, an icon's tooltip: shows the subtitle area's frame, to move it even while no subtitles show, unlocking them first; in meeting mode, brings the meeting panel in front of other windows."
   },
   "lockSubtitles": "Lock subtitles",
   "@lockSubtitles": {
@@ -2844,6 +2844,56 @@
       "n": {
         "type": "String",
         "example": "2"
+      }
+    }
+  },
+  "meetingMode": "Meeting mode",
+  "@meetingMode": {
+    "description": "Tooltip of the button in the subtitles' toolbar and the menu bar panel that turns the floating subtitles into a tall panel keeping every sentence of the session, to scroll back through in meetings."
+  },
+  "movePanel": "Move the panel",
+  "@movePanel": {
+    "description": "Accessibility label of the grip at the top of the meeting mode panel, dragged to move the panel."
+  },
+  "resizePanel": "Resize the panel",
+  "@resizePanel": {
+    "description": "Accessibility label of the corner at the bottom right of the meeting mode panel, dragged to change its width and height."
+  },
+  "subtitleMode": "Back to subtitles",
+  "@subtitleMode": {
+    "description": "Tooltip of the same button while meeting mode is on, in the meeting panel's toolbar and the menu bar panel: turns the panel back into the floating subtitles."
+  },
+  "keepOnTop": "Keep on top",
+  "@keepOnTop": {
+    "description": "Tooltip of the pin in the meeting panel's toolbar, lit while the panel stays above other windows; clicking it lets other windows cover the panel."
+  },
+  "textSize": "Text size",
+  "@textSize": {
+    "description": "Tooltip of the Aa button in the meeting panel's toolbar that opens a slider for the panel's text size, and the slider's accessibility label."
+  },
+  "smallerText": "Smaller text",
+  "@smallerText": {
+    "description": "Accessibility label of the small A at the left of the meeting panel's text size slider; each click makes the text a step smaller."
+  },
+  "largerText": "Larger text",
+  "@largerText": {
+    "description": "Accessibility label of the big A at the right of the meeting panel's text size slider; each click makes the text a step larger."
+  },
+  "resetSize": "Reset size",
+  "@resetSize": {
+    "description": "Tooltip of the percentage beside the meeting panel's text size slider; clicking it goes back to the default size."
+  },
+  "meetingEmpty": "What's said shows here and stays, so you can scroll back to it.",
+  "@meetingEmpty": {
+    "description": "Meeting panel, while nothing has been said yet in this session."
+  },
+  "newLines": "{n} new",
+  "@newLines": {
+    "description": "Meeting panel, a button shown while scrolled back: how many sentences came since, and a click goes down to the newest.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "4"
       }
     }
   }

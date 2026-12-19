@@ -38,10 +38,13 @@ func (f Font) Builtin() bool { return slices.Contains(Fonts, f) }
 const MaxShown = 10
 
 const (
-	MinTextOpacity  = 30
-	MinOlderOpacity = 20
-	MinPauseAfter   = 1
-	MaxPauseAfter   = 120
+	MinTextOpacity     = 30
+	MinOlderOpacity    = 20
+	MinPauseAfter      = 1
+	MaxPauseAfter      = 120
+	MinMeetingText     = 60
+	DefaultMeetingText = 90
+	MaxMeetingText     = 120
 )
 
 const DefaultShortcut = "Alt+Shift+T"
@@ -109,6 +112,9 @@ type Prefs struct {
 	Bottom             int
 	Screen             string
 	HideFromCapture    bool
+	Meeting            bool
+	MeetingText        float64
+	MeetingUnpinned    bool
 	Draft              bool
 	Speakers           bool
 	AutoStart          bool
@@ -245,7 +251,7 @@ func Default(locale string) Prefs {
 	if tgt == "en" {
 		src = "ja"
 	}
-	p := Prefs{Src: src, Tgt: tgt, Shown: 2, AreaX: .5, AreaW: .62, Draft: true, AutoStart: true, PauseAfterMinutes: 20, Shortcut: DefaultShortcut, ImageShortcut: DefaultImageShortcut,
+	p := Prefs{Src: src, Tgt: tgt, Shown: 2, MeetingText: DefaultMeetingText, AreaX: .5, AreaW: .62, Draft: true, AutoStart: true, PauseAfterMinutes: 20, Shortcut: DefaultShortcut, ImageShortcut: DefaultImageShortcut,
 		ASR: SystemASR(), MT: "cloud"}
 	p.ResetStyle()
 	return p
@@ -296,6 +302,7 @@ func (p *Prefs) fix(d Prefs) {
 	p.BoxOpacity = min(max(p.BoxOpacity, 0), 100)
 	p.OlderOpacity = min(max(p.OlderOpacity, MinOlderOpacity), 100)
 	p.PauseAfterMinutes = min(max(p.PauseAfterMinutes, MinPauseAfter), MaxPauseAfter)
+	p.MeetingText = min(max(p.MeetingText, MinMeetingText), MaxMeetingText)
 	if p.Display < DisplayBoth || p.Display > DisplaySrc {
 		p.Display = d.Display
 	}

@@ -616,3 +616,23 @@ func TestStabilizedFrameShrinkCooldown(t *testing.T) {
 		t.Fatalf("did not shrink after cooldown: got %+v, want %+v", got, short)
 	}
 }
+
+func TestHiddenInMeetingMode(t *testing.T) {
+	k := coretest.New()
+	o := &Overlay{core: k, nav: &coretest.Nav{}}
+	k.Prefs.Meeting = true
+	k.Running, k.Updated, k.NoteAt = true, time.Now(), time.Now()
+	k.State = live.State{Phase: live.PhaseListening, Pending: "コメントも", Lines: []live.Line{
+		{ID: 1, Src: "みなさん、こんばんは。", Tgt: "大家晚上好。", Outcome: live.Translated},
+	}}
+	o.sampleUntil = time.Now().Add(time.Minute)
+	tt := ui.NewTester(o.View, 1400, 900)
+	if tt.HasText("大家晚上好。") || tt.HasText("コメントも") || tt.HasText(locales.NoticeListening()) || o.grabbable.Load() {
+		t.Errorf("shows in meeting mode: %q", tt.Texts())
+	}
+	k.Prefs.Meeting = false
+	tt.Frame()
+	if !tt.HasText("大家晚上好。") {
+		t.Errorf("back from meeting mode: %q", tt.Texts())
+	}
+}

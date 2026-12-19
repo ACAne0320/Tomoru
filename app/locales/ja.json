@@ -351,7 +351,7 @@
   "prefsLook": "外観と言語",
   "prefsStart": "起動とショートカット",
   "appearanceSystem": "自動",
-  "moveSubtitles": "字幕の位置を調整",
+  "findSubtitles": "字幕を探す",
   "lockSubtitles": "字幕をロック",
   "unlockSubtitles": "字幕のロックを解除",
   "translateScreen": "画面を翻訳",
@@ -568,5 +568,16 @@
   "speakersApple": "Apple 音声認識は音声を Tomoru に渡さないため使えません。ほかの音声認識を選ぶと使えます",
   "speakersFailed": "話者を区別できませんでした：{reason}",
   "speakerName": "話者 {n}",
-  "speakerLine": "話者 {n}："
+  "speakerLine": "話者 {n}：",
+  "meetingMode": "会議モード",
+  "movePanel": "パネルを移動",
+  "resizePanel": "パネルのサイズを変更",
+  "subtitleMode": "字幕に戻す",
+  "keepOnTop": "常に手前に表示",
+  "textSize": "文字サイズ",
+  "smallerText": "文字を小さく",
+  "largerText": "文字を大きく",
+  "resetSize": "サイズを戻す",
+  "meetingEmpty": "話された内容がここに表示され、残るので遡って読めます。",
+  "newLines": "新着 {n} 件"
 }

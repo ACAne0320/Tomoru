@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Meeting mode: the subtitles grow into a panel that keeps every sentence with its translation,
+  so you can scroll back to what was said a minute ago. Turn it on from the subtitles' toolbar or
+  the menu bar panel. It stays on top unless you unpin it, remembers its place and size, and has
+  its own text size. ([#247](https://github.com/ACAne0320/Tomoru/issues/247) by @benisakura,
+  [#252](https://github.com/ACAne0320/Tomoru/pull/252))
+
 ## 0.2.11
 
 Settings are less cluttered, and new icons move when you point at a button or Settings page.

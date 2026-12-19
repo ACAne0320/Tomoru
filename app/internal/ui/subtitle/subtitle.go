@@ -67,6 +67,8 @@ type EntryKey struct {
 
 func LineKey(id int) EntryKey { return EntryKey{n: int64(id)} }
 
+func RunLineKey(run, id int) EntryKey { return EntryKey{n: int64(run)<<32 | int64(id)} }
+
 func rollKey(n int64) EntryKey { return EntryKey{rolled: true, n: n} }
 
 type TgtKind int
@@ -89,48 +91,59 @@ func Visible(st live.State, since int, p prefs.Prefs) []Entry {
 		if l.ID < since {
 			continue
 		}
-		e := Entry{Key: LineKey(l.ID), Speaker: l.Speaker, Many: many, Src: l.Src, Tgt: l.Tgt, Lang: spoken(l.Lang, p), Swaps: l.Draft != ""}
-		switch {
-		case p.Display == prefs.DisplaySrc:
-			e.Tgt, e.Swaps = "", false
-		case l.AsSaid:
-			e.Src, e.Tgt = "", l.Src
-		case l.Draft != "" && !l.Done() && utf8.RuneCountInString(l.Tgt) < utf8.RuneCountInString(l.Draft):
-			e.Tgt, e.TgtKind = l.Draft, TgtDraft
-		case l.Err != nil:
-			e.Tgt, e.TgtKind = Failure(l.Err), TgtNote
-		default:
-			e.Grows = !l.Done()
-		}
-		if p.Display != prefs.DisplayTgt || e.Tgt != "" {
+		if e, ok := FromLine(l, many, p); ok {
+			e.Key = LineKey(l.ID)
 			all = append(all, e)
 		}
 	}
-	draft := st.Draft
-	if p.Display == prefs.DisplaySrc {
-		draft = ""
+	next := 1
+	if k := len(st.Lines); k > 0 {
+		next = st.Lines[k-1].ID + 1
 	}
-	if st.Pending != "" || st.PendingPreview != "" {
-		next := 1
-		if k := len(st.Lines); k > 0 {
-			next = st.Lines[k-1].ID + 1
-		}
-		e := Entry{Key: LineKey(next), Many: many, Src: st.Pending, Preview: st.PendingPreview, Lang: spoken(st.PendingLang, p), Pending: true, Tgt: draft, Swaps: draft != ""}
-		if draft != "" {
-			e.TgtKind = TgtDraft
-		}
-		if st.PendingLang == p.Tgt && p.Display != prefs.DisplaySrc {
-			e.Src, e.Preview, e.Tgt, e.TgtPreview = "", "", st.Pending, st.PendingPreview
-		}
-		if p.Display != prefs.DisplayTgt || e.Tgt != "" || e.TgtPreview != "" {
-			all = append(all, e)
-		}
+	if e, ok := Heard(st, p); ok {
+		e.Key = LineKey(next)
+		all = append(all, e)
 	}
 	if k := len(all); p.Display == prefs.DisplayBoth && n == 1 && k >= 2 && all[k-1].Tgt == "" && all[k-1].TgtPreview == "" && all[k-2].Tgt != "" {
 		cur, prev := all[k-1], all[k-2]
 		return []Entry{{Key: cur.Key, Speaker: cur.Speaker, Src: cur.Src, Preview: cur.Preview, Lang: cur.Lang, Pending: cur.Pending, Many: cur.Many, Tgt: prev.Tgt, TgtKind: prev.TgtKind, Earlier: true, Swaps: true, Grows: prev.Grows}}
 	}
 	return all[max(0, len(all)-n):]
+}
+
+func FromLine(l live.Line, many bool, p prefs.Prefs) (Entry, bool) {
+	e := Entry{Speaker: l.Speaker, Many: many, Src: l.Src, Tgt: l.Tgt, Lang: spoken(l.Lang, p), Swaps: l.Draft != ""}
+	switch {
+	case p.Display == prefs.DisplaySrc:
+		e.Tgt, e.Swaps = "", false
+	case l.AsSaid:
+		e.Src, e.Tgt = "", l.Src
+	case l.Draft != "" && !l.Done() && utf8.RuneCountInString(l.Tgt) < utf8.RuneCountInString(l.Draft):
+		e.Tgt, e.TgtKind = l.Draft, TgtDraft
+	case l.Err != nil:
+		e.Tgt, e.TgtKind = Failure(l.Err), TgtNote
+	default:
+		e.Grows = !l.Done()
+	}
+	return e, p.Display != prefs.DisplayTgt || e.Tgt != ""
+}
+
+func Heard(st live.State, p prefs.Prefs) (Entry, bool) {
+	if st.Pending == "" && st.PendingPreview == "" {
+		return Entry{}, false
+	}
+	draft := st.Draft
+	if p.Display == prefs.DisplaySrc {
+		draft = ""
+	}
+	e := Entry{Many: st.ManyVoices, Src: st.Pending, Preview: st.PendingPreview, Lang: spoken(st.PendingLang, p), Pending: true, Tgt: draft, Swaps: draft != ""}
+	if draft != "" {
+		e.TgtKind = TgtDraft
+	}
+	if st.PendingLang == p.Tgt && p.Display != prefs.DisplaySrc {
+		e.Src, e.Preview, e.Tgt, e.TgtPreview = "", "", st.Pending, st.PendingPreview
+	}
+	return e, p.Display != prefs.DisplayTgt || e.Tgt != "" || e.TgtPreview != ""
 }
 
 func spoken(heard string, p prefs.Prefs) string {

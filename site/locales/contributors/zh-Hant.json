@@ -16,6 +16,7 @@
   "next": "下一行，也許是你的：",
   "nextLink": "開一個 issue",
   "credits": {
+    "benisakura-247": "提議加入會議模式，用可捲動的面板保留前面的話，方便往回翻",
     "japanacglover-239": "提議提高原文字級上限，2560x1440 螢幕上 36 還是太小",
     "elviscai-234": "回報騰訊雲的 Hy-MT2 已升級為 Hy-MT3",
     "zhangnjsd-227": "讓字幕在 Wayland 下拖曳和調整大小時跟著游標走",

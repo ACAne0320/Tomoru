@@ -43,6 +43,7 @@ type Overlay struct {
 	rollUntil     time.Time
 	barW          float32
 	noticeCount   int
+	meeting       *meeting
 	noted         time.Time
 
 	fit
@@ -132,9 +133,20 @@ func (o *Overlay) moveTo(d mygo.Display) {
 
 func (o *Overlay) Window() *mygo.Window { return o.win }
 
-func (o *Overlay) Redraw() { o.win.Update(func() {}) }
+func (o *Overlay) Redraw() {
+	o.syncMeeting()
+	if m := o.meeting; m != nil {
+		m.win.Update(func() {})
+	}
+	o.win.Update(func() {})
+}
 
-func (o *Overlay) SetHideFromCapture(hide bool) { o.win.SetContentProtection(hide) }
+func (o *Overlay) SetHideFromCapture(hide bool) {
+	o.win.SetContentProtection(hide)
+	if m := o.meeting; m != nil {
+		m.win.SetContentProtection(hide)
+	}
+}
 
 func (o *Overlay) ShowSample(d time.Duration) {
 	o.sampleUntil = time.Now().Add(d)
@@ -156,6 +168,10 @@ func (o *Overlay) SetLocked(v bool) {
 }
 
 func (o *Overlay) StartAdjust() {
+	if m := o.meeting; m != nil {
+		m.raise()
+		return
+	}
 	if o.core.Preferences().Locked {
 		o.SetLocked(false)
 		return
@@ -187,8 +203,11 @@ func (o *Overlay) View(c *ui.Context) {
 	k, p := o.core, o.core.Preferences()
 	c.Root().Background(ui.Transparent)
 	holdGlass(c)
-	hover, peek := o.hover && !p.Locked, o.showingUnlock && p.Locked
-	entries := subtitle.Visible(k.State, k.Since, p)
+	hover, peek := o.hover && !p.Locked && !p.Meeting, o.showingUnlock && p.Locked && !p.Meeting
+	var entries []subtitle.Entry
+	if !p.Meeting {
+		entries = subtitle.Visible(k.State, k.Since, p)
+	}
 	now := c.Now()
 	idle := now.Sub(k.Updated)
 	hideAfter := k.HideAfter()
@@ -197,7 +216,7 @@ func (o *Overlay) View(c *ui.Context) {
 		c.After(hideAfter - idle)
 	}
 	sample := o.sampleUntil.Sub(now)
-	if !show && sample > 0 {
+	if !show && sample > 0 && !p.Meeting {
 		show, entries = true, subtitle.Samples(p)
 		c.After(sample)
 	}
@@ -234,6 +253,9 @@ func (o *Overlay) View(c *ui.Context) {
 	left := canvasLeft - ox
 	minH := subtitle.SlotHeight(p, 1, true) + 16
 	note := o.notice(c)
+	if p.Meeting {
+		note.title = ""
+	}
 	if shown := !show && note.title != ""; !shown {
 		o.noted = time.Time{}
 	} else if o.noted.IsZero() {

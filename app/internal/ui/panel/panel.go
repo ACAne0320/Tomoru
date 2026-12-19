@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"tomoru/internal/core"
+	"tomoru/internal/prefs"
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
@@ -126,7 +127,16 @@ func (p *Panel) foot(c *ui.Context) {
 		p.nav.TranslateImage()
 	}
 	ui.Box(c).Width(1).Height(16).Margin(0, kit.Space(1)).Background(kit.Colors(c).Line)
-	if kit.IconButton(c, kit.Quiet, kit.Medium, assets.Move, locales.MoveSubtitles()).Clicked() {
+	meeting := k.Preferences().Meeting
+	kind, label := kit.Quiet, locales.MeetingMode()
+	if meeting {
+		kind, label = kit.Soft, locales.SubtitleMode()
+	}
+	if kit.IconButton(c, kind, kit.Medium, assets.Meeting, label).Clicked() {
+		k.UpdatePrefs(func(p *prefs.Prefs) { p.Meeting = !meeting })
+		p.nav.ClosePanel()
+	}
+	if kit.IconButton(c, kit.Quiet, kit.Medium, assets.Locate, locales.FindSubtitles()).Clicked() {
 		p.nav.StartAdjust()
 	}
 	locked := k.Preferences().Locked
