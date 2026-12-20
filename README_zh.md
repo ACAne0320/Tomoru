@@ -100,6 +100,7 @@ Tomoru 是用来边看边翻译的。如果你要制作双语字幕视频，对�
 | 人声检测 | [Silero VAD](https://github.com/snakers4/silero-vad)，Core ML 版本由 [FluidInference](https://huggingface.co/FluidInference/silero-vad-coreml) 转换 | [Silero](https://silero.ai) |
 | 图标 | [Kubai Icons](https://icons.kubai.design) | [Kubai087](https://github.com/kubai087) |
 | 图标 | [Lucide](https://lucide.dev) | [Lucide 社区](https://github.com/lucide-icons) |
+| 官网 Live2D 模型制作参考 | [build-live2d](https://github.com/stvlynn/build-live2d) | [stvlynn](https://github.com/stvlynn) |
 
 默认的免费云端翻译模型由 Index-Translate 提供，喜欢的话去 [GitHub](https://github.com/bilibili/Index-Translate) 给它点个 Star 吧！
 

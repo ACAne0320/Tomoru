@@ -30,9 +30,16 @@ in `--w` and `--h`, and `studio.js` scales it to fit and plays its script (point
 keys) while it is on screen. The HTML holds the frame shown without the script or with reduced
 motion; the mock app's words follow the app's catalogs in `app/locales/`.
 
-The streamer in the live-stream demos is Tomoru rigged with [Rev2D](https://github.com/RevStudio/Rev2D)
-and rendered to `assets/vtuber.mp4`: each frame holds three tiles, idle, talking and alpha, and
-`studio.js` composites them with WebGL, showing the talking tile while a line is being said.
+The live stream, Translate Ahead demo and VTuber card share one Live2D model in
+`public/assets/tomoru/`. We used [build-live2d](https://github.com/stvlynn/build-live2d)
+as a guide to rig and test Tomoru. Each view draws only while visible. `tomoru.js` plays the idle motion,
+follows the pointer and moves the hair and lantern. The demos are silent, so `studio.js` cues
+mouth shapes with each caption fragment. The still portrait stays visible with reduced motion,
+without JavaScript or if WebGL or the model fails to load.
+
+`live2d.js` reads just the Cubism 3.0 features used here (one texture, nested warp deformers,
+fixed draw order and a mask for each iris). When changing the model, update the portrait too,
+run `node --test live2d.test.mjs` here and check both demos on a narrow screen.
 
 `/llms.txt` is generated from `src/llms.txt`: a short factual description of Tomoru for language
 models, with the version filled in from `app/mygo.json`. The site's address is written once, as

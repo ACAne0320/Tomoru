@@ -37,81 +37,14 @@
   }
   const fadeIn = (el, ms = 200) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
 
-  const vtuber = (() => {
-    const tileWidth = 300, tileHeight = 360, tileStride = 308;
-    const views = new Set();
-    let gl, glc, video, tex, size, last = -1;
-    function init() {
-      glc = document.createElement('canvas');
-      glc.width = tileWidth * 2;
-      glc.height = tileHeight;
-      gl = glc.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true });
-      if (!gl) return false;
-      const shader = (type, code) => {
-        const sh = gl.createShader(type);
-        gl.shaderSource(sh, code);
-        gl.compileShader(sh);
-        return sh;
-      };
-      const prog = gl.createProgram();
-      gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 v; void main() { v = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }'));
-      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `precision mediump float; varying vec2 v; uniform sampler2D t; uniform vec2 k;
-        void main() {
-          float tile = step(0.5, v.x), x = fract(v.x * 2.0) * ${tileWidth}.0, y = (1.0 - v.y) * ${tileHeight}.0;
-          vec3 c = texture2D(t, vec2(tile * ${tileStride}.0 + x, y) * k).rgb;
-          float a = clamp((texture2D(t, vec2(${tileStride * 2}.0 + x, y) * k).r - 0.02) / 0.96, 0.0, 1.0); // 压缩后遮罩的黑白不纯
-          gl_FragColor = vec4(c * a, a);
-        }`));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
-      gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      for (const [p, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, val);
-      size = gl.getUniformLocation(prog, 'k');
-      video = document.createElement('video');
-      video.muted = true;
-      video.loop = true;
-      video.playsInline = true;
-      video.src = '/assets/vtuber.mp4';
-      requestAnimationFrame(frame);
-      return true;
-    }
-    const onScreen = (el) => {
-      const r = el.getBoundingClientRect();
-      return r.bottom > 0 && r.top < innerHeight && r.width > 0;
-    };
-    function frame() {
-      requestAnimationFrame(frame);
-      for (const v of views) if (!v.el.isConnected) views.delete(v);
-      const shown = !document.hidden && [...views].some((v) => onScreen(v.el));
-      if (!shown) { if (!video.paused) video.pause(); return; }
-      if (video.paused) video.play().catch(() => {});
-      if (video.readyState < 2) return;
-      if (video.currentTime !== last) {
-        last = video.currentTime;
-        gl.viewport(0, 0, tileWidth * 2, tileHeight);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
-        gl.uniform2f(size, 1 / video.videoWidth, 1 / video.videoHeight);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
-      for (const v of views) {
-        v.ctx.clearRect(0, 0, tileWidth, tileHeight);
-        v.ctx.drawImage(glc, v.talking ? tileWidth : 0, 0, tileWidth, tileHeight, 0, 0, tileWidth, tileHeight);
-        v.el.parentElement.classList.add('on');
-      }
-    }
-    let ok;
-    return (el) => {
-      const view = { el, ctx: el?.getContext('2d'), talking: false };
-      if (el && (ok ??= init())) views.add(view);
-      return (on) => { view.talking = on; };
-    };
-  })();
+  function vtuber(host) {
+    if (!host || reduce) return;
+    let cue;
+    import('./tomoru.js').then(({ mount }) => mount(host, () => cue))
+      .catch((error) => console.warn('Tomoru Live2D', error));
+    return (text, ms) => { cue = text ? { text, ms } : null; };
+  }
+  vtuber(document.querySelector('.shot-vtuber [data-vt]'));
 
   async function say(s, roll, line, talk = () => {}) {
     const entry = document.createElement('div');
@@ -123,8 +56,8 @@
     tgt.className = 'tgt';
     tgt.innerHTML = '&nbsp;';
     entry.append(src, tgt);
-    talk(true);
     for (let i = 0; i < line.src.length; i++) {
+      talk(line.src[i], 520);
       const chunk = document.createElement('span');
       chunk.textContent = line.src[i];
       src.append(chunk);
@@ -136,7 +69,7 @@
       }
       await s.wait(520);
     }
-    talk(false);
+    talk();
     await s.wait(260);
     await swap(tgt, line.tgt);
   }
@@ -162,7 +95,6 @@
   function studio(el, script) {
     const W = +el.style.getPropertyValue('--w'), H = +el.style.getPropertyValue('--h');
     const cam = el.querySelector('.cam');
-    const tpl = cam.innerHTML;
     let fit = 1, view = { x: 0, y: 0, z: 1 };
     const apply = (ms = 0) => {
       cam.style.transition = ms ? `transform ${ms}ms ${glide}, opacity .4s` : '';
@@ -171,6 +103,11 @@
     new ResizeObserver(() => { fit = el.clientWidth / W; apply(); }).observe(el);
     if (reduce) return;
 
+    const facecam = cam.querySelector('[data-vt]');
+    const talk = vtuber(facecam);
+    const template = document.createElement('template');
+    template.innerHTML = cam.innerHTML;
+    template.content.querySelector('[data-vt]')?.replaceChildren();
     let seen = false;
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: 0.25 }).observe(el);
     const shown = () => seen && !document.hidden;
@@ -203,7 +140,7 @@
     });
     const put = (x, y) => { cur = { x, y }; cursor.style.transform = at(x, y); };
     const s = {
-      q, pos, wait,
+      q, pos, wait, talk,
       get small() { return el.clientWidth < 640; },
       jump(x, y) { run++; put(x, y); },
       move(target, { ms, fx, fy } = {}) {
@@ -254,7 +191,8 @@
     (async () => {
       for (;;) {
         while (!shown()) await sleep(300);
-        cam.innerHTML = tpl;
+        cam.replaceChildren(template.content.cloneNode(true));
+        if (facecam) q('[data-vt]').replaceWith(facecam);
         fillStats(cam);
         cursor = q('.cursor');
         view = { x: 0, y: 0, z: 1 };
@@ -273,7 +211,6 @@
     async hero(s) {
       const roll = s.q('[data-roll]'), tray = s.q('[data-tray]'), panel = s.q('[data-panel]'), notice = s.q('[data-notice]');
       const title = s.q('[data-title]'), btn = s.q('[data-start]'), av = s.q('[data-av]'), chat = s.q('[data-chat]'), stat = s.q('[data-stats]');
-      const talk = vtuber(s.q('[data-vt] canvas'));
       const today = { sec: 760, n: 186 }, run = { sec: 0, n: 0 };
       const count = () => (panel.classList.contains('on')
         ? stats(stat, stat.dataset.session, run.sec, run.n)
@@ -324,12 +261,12 @@
       tray.classList.remove('active');
       s.move([1010, 600]).then(() => s.hide());
       notice.classList.add('show');
-      s.zoom(s.small ? 420 : 490, 450, s.small ? 2.1 : 1.55, 1100);
+      s.zoom(490, 450, s.small ? 1.62 : 1.55, 1100);
       await s.wait(1100);
       notice.classList.remove('show');
       for (let i = 0; i < 6; i++) {
         if (i === 4 && !s.small) await s.unzoom();
-        await say(s, roll, t.roll[heroLine++ % t.roll.length], talk);
+        await say(s, roll, t.roll[heroLine++ % t.roll.length], s.talk);
         run.n++;
         count();
         await s.wait(1500);
@@ -426,23 +363,26 @@
 
     async draft(s) {
       const chunks = [...s.q('[data-src]').children], tgt = s.q('[data-tgt]'), note = s.q('[data-note]');
-      const full = tgt.textContent, talk = vtuber(s.q('[data-vt] canvas'));
+      const full = tgt.textContent;
       chunks.forEach((c) => c.classList.add('wait'));
       tgt.innerHTML = '&nbsp;';
       await s.wait(600);
       await s.zoom(520, 470, 1.3, 1100);
-      talk(true);
-      chunks[0].classList.remove('wait');
+      const reveal = (i, ms) => {
+        chunks[i].classList.remove('wait');
+        s.talk(chunks[i].textContent, ms);
+      };
+      reveal(0, 650);
       await s.wait(650);
-      chunks[1].classList.remove('wait');
+      reveal(1, 1300);
       tgt.textContent = tgt.dataset.draft;
       tgt.classList.add('draft');
       fadeIn(tgt);
       note.classList.add('show');
       await s.wait(1300);
-      chunks[2].classList.remove('wait');
+      reveal(2, 600);
       await s.wait(600);
-      talk(false);
+      s.talk();
       await s.wait(100);
       note.classList.add('final');
       await swap(tgt, full);

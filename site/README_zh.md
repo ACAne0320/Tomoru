@@ -17,7 +17,9 @@
 
 首页的演示是用 HTML 画的录屏：每个 `.studio` 按 `--w`、`--h` 的尺寸排好画面，`studio.js` 把它缩放进页面，看得见时按脚本播放（光标、点击、镜头推近、按键）。HTML 里写的是没有脚本或要少动时显示的那一帧；画面里 app 界面的文字跟 `app/locales/` 里的一致。
 
-直播演示里的主播是用 [Rev2D](https://github.com/RevStudio/Rev2D) 绑好的 Tomoru，渲染成 `assets/vtuber.mp4`：每帧并排三格，平时、说话和透明遮罩，`studio.js` 用 WebGL 合成，说一句话时显示说话那格。
+直播演示、抢先翻译演示和 VTuber 卡片共用 `public/assets/tomoru/` 下的 Live2D 模型。Tomoru 的模型绑定和动作检查参考了 [build-live2d](https://github.com/stvlynn/build-live2d)。各处只在可见时绘制。`tomoru.js` 播放待机动作，让视线跟随指针、头发和灯笼随转头摆动。演示没有音轨，`studio.js` 按每段字幕的内容和时长带动口型。开启“减少动态效果”、禁用 JavaScript、WebGL 不可用或模型加载失败时，页面会保留静态立绘。
+
+`live2d.js` 只读取这个模型用到的 Cubism 3.0 功能，包括单张纹理、嵌套的弯曲变形器、固定绘制顺序和两眼各自的瞳孔遮罩。换模型时一并更新立绘，在本目录运行 `node --test live2d.test.mjs`，再用窄屏检查两段演示。
 
 `/llms.txt` 由 `src/llms.txt` 生成：给语言模型看的一段短的事实说明，版本号取自 `app/mygo.json`。网站地址只写一处，是 `build.mjs` 里的 `site`：页面用 `{{$site}}`，`src/llms.txt` 和 `src/robots.txt` 用 `{{site}}`。`app/design_test.go` 检查 `public/styles.css` 的颜色和 app 的浅色色板一致。
 

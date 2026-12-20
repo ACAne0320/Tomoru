@@ -124,6 +124,7 @@ Want to contribute? See [CONTRIBUTING](CONTRIBUTING.md). Report security issues 
 | Voice activity detection | [Silero VAD](https://github.com/snakers4/silero-vad), converted to Core ML by [FluidInference](https://huggingface.co/FluidInference/silero-vad-coreml) | [Silero](https://silero.ai) |
 | Icons | [Kubai Icons](https://icons.kubai.design) | [Kubai087](https://github.com/kubai087) |
 | Icons | [Lucide](https://lucide.dev) | [Lucide contributors](https://github.com/lucide-icons) |
+| Live2D modeling guide for the website | [build-live2d](https://github.com/stvlynn/build-live2d) | [stvlynn](https://github.com/stvlynn) |
 
 The free cloud translation model is Index-Translate's. If you like it, give it a star on
 [GitHub](https://github.com/bilibili/Index-Translate)!

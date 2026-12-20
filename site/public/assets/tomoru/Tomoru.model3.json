@@ -1,0 +1,33 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Tomoru.moc3",
+    "Textures": [
+      "Tomoru.png"
+    ],
+    "Motions": {
+      "Idle": [
+        {
+          "File": "Idle.motion3.json"
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ]
+}
