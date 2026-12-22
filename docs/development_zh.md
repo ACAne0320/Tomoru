@@ -65,7 +65,7 @@ sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf l
 scripts/setup.sh                 # linux-amd64 或 linux-arm64：tomoru-engine、tomoru-asr、人声检测和 llama-server
 cd app
 go tool mygo dev                 # 运行；改代码后自动重新构建并重启
-go test ./...                    # 测试
+scripts/test.sh go               # 测试
 go tool mygo build               # 打包到 app/build/linux-amd64/（或 linux-arm64/）
 ```
 
