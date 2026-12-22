@@ -101,7 +101,7 @@ sudo apt install build-essential pkg-config libpulse-dev libgtk-3-dev patchelf l
 scripts/setup.sh                 # linux-amd64 or linux-arm64: tomoru-engine, tomoru-asr, the voice detector, llama-server
 cd app
 go tool mygo dev                 # run it; it rebuilds and restarts as you edit
-scripts/test.sh go               # test it
+../scripts/test.sh go            # test it
 go tool mygo build               # package it into app/build/linux-amd64/ (or linux-arm64/)
 ```
 
