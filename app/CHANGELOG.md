@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Improved
+
+- Meeting mode: a close button at the end of the panel's toolbar hides the panel and pauses
+  translating if it's still running. Meeting mode stays on, and the panel opens again the next
+  time you start. ([#256](https://github.com/ACAne0320/Tomoru/issues/256) by @benisakura,
+  [#257](https://github.com/ACAne0320/Tomoru/pull/257))
+
 ## 0.3.0
 
 Meeting mode is new, for calls and talks where the last few sentences matter as much as the

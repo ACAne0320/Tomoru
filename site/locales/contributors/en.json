@@ -17,6 +17,7 @@
   "nextLink": "open an issue",
   "credits": {
     "benisakura-247": "Suggested a meeting mode with a scrollable panel to look back at earlier lines",
+    "benisakura-256": "Suggested a close button to hide the meeting panel while keeping meeting mode on",
     "japanacglover-239": "Suggested raising the original text size limit beyond 36 for 2560x1440 screens",
     "elviscai-234": "Reported that Tencent Cloud upgraded Hy-MT2 to Hy-MT3",
     "zhangnjsd-227": "Made subtitles follow the pointer when dragged or resized on Wayland",
