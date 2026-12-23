@@ -45,10 +45,10 @@ don't already say so.
    the sentence still being heard (`Segmenter.Flush`), and lets every committed line finish
    translating before the session closes. Cancelling them lost the last thing said before a
    pause (#253). The translators' own timeouts bound the wait. Tomoru shows paused at once; the
-   history, the run's usage and freeing local models wait until the session closes, and its
-   models count as in use until then (`Core.heldEngines`)
-   (`SessionController.ended`), and starting again or quitting before that closes it at once,
-   cancelling what is left (`SessionController.endNow`).
+   history, the run's usage and freeing local models wait until the session closes
+   (`SessionController.ended`), its models count as in use until then (`Core.heldEngines`), and
+   starting again or quitting before that closes it at once, cancelling what is left
+   (`SessionController.endNow`).
 
 ## Consequences
 
