@@ -275,6 +275,13 @@ repeated here.
     meeting mode. It floats the panel for half a second (`raisedFor`), then puts it back in front
     of the other windows at the normal level: as the menu bar panel closes, some apps, Dia among
     them, bring their window forward again a moment later, over a panel only ordered to the front.
+51. The panel stays after Stop, so one can still scroll back once a meeting ends. Its toolbar's
+    close button stops translating and hides the panel until the next start (`meetingShut`), or
+    until Find subtitles, and keeps meeting mode on (#256): closing the panel ends the meeting, as
+    closing a call's window does, so nothing goes on translating out of sight. Hiding it on Stop
+    would take the look back away, and hiding it at launch would leave no sign that meeting mode
+    is on. The close button made the toolbar too wide for the scene's name at 300 px, so the panel
+    is now at least 320 px wide.
 
 ## Consequences
 
@@ -290,5 +297,5 @@ are only tested by hand.
 - `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible`, `TestFailure`, `TestBalance`.
 - `app/internal/ui/shared/names_test.go`: the engines' names, `CloudName` among them.
 - `app/internal/ui/overlay/meeting_test.go`: `TestMeetingPanel`, `TestMeetingFollowsNewest`,
-  `TestMeetingToolbarFitsNarrow`, `TestMeetingTextSizeAndPin`, `TestMeetingResizeSides`; `app/internal/ui/overlay/overlay_test.go`:
+  `TestMeetingToolbarFitsNarrow`, `TestMeetingTextSizeAndPin`, `TestMeetingResizeSides`, `TestMeetingCloseStopsUntilNextStart`; `app/internal/ui/overlay/overlay_test.go`:
   `TestHiddenInMeetingMode`; `app/internal/core/transcript_test.go`: `TestTranscript`.

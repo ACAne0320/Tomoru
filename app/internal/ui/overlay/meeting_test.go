@@ -105,7 +105,7 @@ func TestMeetingToolbarFitsNarrow(t *testing.T) {
 	tt.Move(meetingMinW/2, meetingMinH/2)
 	tt.Advance(time.Second)
 	tt.Frame()
-	for _, label := range []string{locales.TextSize(), locales.KeepOnTop(), locales.SubtitleMode(), locales.Settings()} {
+	for _, label := range []string{locales.TextSize(), locales.KeepOnTop(), locales.SubtitleMode(), locales.Settings(), locales.Close()} {
 		r, ok := tt.Find(label)
 		if !ok || r.X < 0 || r.X+r.W > meetingMinW {
 			t.Errorf("%q at %+v (found %v) in a %v wide panel", label, r, ok, meetingMinW)
@@ -164,6 +164,36 @@ func TestMeetingTextSizeAndPin(t *testing.T) {
 	}
 	if !k.Preferences().MeetingUnpinned {
 		t.Error("the pin did not let other windows cover the panel")
+	}
+}
+
+func TestMeetingCloseStopsUntilNextStart(t *testing.T) {
+	k := coretest.New()
+	o := &Overlay{core: k, nav: &coretest.Nav{}}
+	k.Prefs.Meeting = true
+	k.Running = true
+	if !o.meetingWanted(k.Preferences()) {
+		t.Fatal("no panel in meeting mode")
+	}
+	o.meetingShut = true
+	k.Running = false
+	if o.meetingWanted(k.Preferences()) {
+		t.Error("the panel came back after closing it")
+	}
+	if !k.Preferences().Meeting {
+		t.Error("closing the panel left meeting mode")
+	}
+	k.Running = true
+	if !o.meetingWanted(k.Preferences()) {
+		t.Error("the next start did not bring the panel back")
+	}
+	o.meetingShut = true
+	k.Prefs.Meeting = false
+	o.meetingWanted(k.Preferences())
+	k.Prefs.Meeting = true
+	k.Running = false
+	if !o.meetingWanted(k.Preferences()) {
+		t.Error("turning meeting mode on again did not show the panel")
 	}
 }
 

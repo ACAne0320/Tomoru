@@ -44,6 +44,7 @@ type Overlay struct {
 	barW          float32
 	noticeCount   int
 	meeting       *meeting
+	meetingShut   bool
 	noted         time.Time
 
 	fit
@@ -168,6 +169,10 @@ func (o *Overlay) SetLocked(v bool) {
 }
 
 func (o *Overlay) StartAdjust() {
+	if o.meetingShut {
+		o.meetingShut = false
+		o.Redraw()
+	}
 	if m := o.meeting; m != nil {
 		m.raise()
 		return
