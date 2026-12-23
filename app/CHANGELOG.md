@@ -15,6 +15,11 @@
   History with its translation, instead of being dropped.
   ([#253](https://github.com/ACAne0320/Tomoru/issues/253),
   [#258](https://github.com/ACAne0320/Tomoru/pull/258))
+- Windows: picking from the meeting panel's or subtitles' scene menu, or closing Settings, no longer
+  leaves Tomoru in front. Your typing goes back to the app you were in.
+  ([#254](https://github.com/ACAne0320/Tomoru/issues/254),
+  [#255](https://github.com/ACAne0320/Tomoru/issues/255),
+  [#259](https://github.com/ACAne0320/Tomoru/pull/259))
 
 ## 0.3.0
 
