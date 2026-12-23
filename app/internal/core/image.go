@@ -56,7 +56,7 @@ func (c *Core) SetImageEngine(id string) {
 }
 
 func (c *Core) serving() string {
-	mt := c.runningEngines()[1]
+	mt := c.heldEngines()[1]
 	if _, local := models.ByID(mt); local {
 		return mt
 	}

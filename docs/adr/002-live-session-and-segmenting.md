@@ -45,7 +45,8 @@ don't already say so.
    the sentence still being heard (`Segmenter.Flush`), and lets every committed line finish
    translating before the session closes. Cancelling them lost the last thing said before a
    pause (#253). The translators' own timeouts bound the wait. Tomoru shows paused at once; the
-   history, the run's usage and freeing local models wait until the session closes
+   history, the run's usage and freeing local models wait until the session closes, and its
+   models count as in use until then (`Core.heldEngines`)
    (`SessionController.ended`), and starting again or quitting before that closes it at once,
    cancelling what is left (`SessionController.endNow`).
 
@@ -62,7 +63,7 @@ its draft only until the live stream catches up in length, then takes over smoot
 - `app/internal/live/lifecycle_test.go`: `TestFinishKeepsSentenceInProgress`,
   `TestFinishWithNothingLeftStopsAtOnce`, `TestStopDuringFinishCancels`.
 - `app/internal/core/pause_test.go`: `TestPauseLetsTheLastSentenceFinish`,
-  `TestStartWhileFinishingClosesTheOldSession`.
+  `TestFinishingSessionKeepsItsModel`, `TestStartWhileFinishingClosesTheOldSession`.
 - `app/internal/live/live_test.go`: `TestDraftStreamAndPreview`, `TestSerialYieldsDrafts`.
 - `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible` (a shorter stream shows the draft),
   `TestStreamingTakesOverDraft`, `TestTextStreamRevealWave`, `TestCommittedLineKeepsTextWhenScrolledBack`.

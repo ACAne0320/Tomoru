@@ -185,7 +185,7 @@ func (c *Core) CancelChoice(k Kind, id string) {
 
 func (c *Core) keepsServer(deleted string) bool {
 	d, _ := models.ByID(deleted)
-	for _, id := range c.runningEngines() {
+	for _, id := range c.heldEngines() {
 		if m, ok := models.ByID(id); ok && id != deleted && m.ASR == d.ASR && (!m.ASR || m.Served()) {
 			return true
 		}

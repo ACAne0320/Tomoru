@@ -78,6 +78,23 @@ func TestPauseLetsTheLastSentenceFinish(t *testing.T) {
 	}
 }
 
+func TestFinishingSessionKeepsItsModel(t *testing.T) {
+	c, f, session := finishingCore(t)
+	c.Start()
+	f.until(t, func() bool { return session() != nil })
+	s := session()
+	c.runEngines.MT = "local-2b"
+	c.Stop()
+	if got := c.serving(); got != "local-2b" {
+		t.Errorf("serving %q while the paused session still translates", got)
+	}
+	close(s.release)
+	f.ended(t, c)
+	if got := c.serving(); got != "" {
+		t.Errorf("serving %q after the session closed", got)
+	}
+}
+
 func TestStartWhileFinishingClosesTheOldSession(t *testing.T) {
 	c, f, session := finishingCore(t)
 	c.Start()

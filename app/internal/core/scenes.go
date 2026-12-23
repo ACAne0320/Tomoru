@@ -170,6 +170,13 @@ func (c *Core) runningEngines() [2]string {
 	return [2]string{c.runEngines.ASR, c.runEngines.MT}
 }
 
+func (c *Core) heldEngines() [2]string {
+	if c.SessionController.ending == nil {
+		return c.runningEngines()
+	}
+	return [2]string{c.runEngines.ASR, c.runEngines.MT}
+}
+
 func (c *Core) refit(was [2]string) bool {
 	if c.Active(ASR) != was[0] {
 		c.fitLangs()

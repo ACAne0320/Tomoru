@@ -16,7 +16,7 @@
 4. `firstSentenceEnd` 和 `periodEnds`（`app/internal/segment/sentence.go`）："。！？" 等总是结束句子；句点在以下情况不结束：小数点或词内（"3.5"、"e.g."）、缩写或首字母（"Mr."、"J."）、后接小写词（"etc. and"），与 ICU 带英文例外的断句一致。规则偏向不断句：漏掉句末只让一段推迟到下一个停顿，误断则拆开一句，翻译更差。
 5. `maybeDraft`（`app/internal/live/live.go`）在以空格分词的语言（`lang.Spaced`）中去掉待定文本的最后一个词，除非其后已有空格：它可能只听到一半（"tips" 听成 "ti"），模型会去猜剩下的部分。草稿流式上屏期间会抑制更短的中间增量，避免刷新中途把已显示的文字缩回，流失败时回退到上次成功完成的草稿；使用本地 `llama-server`（`Serial`）时草稿采用更宽松的触发节奏（`serialDraftEvery` 与更大字数步长），且已有正式行在翻译时主动让路，避免和本地识别或正式翻译争抢 GPU。
 6. 已提交的行在流式译文长度追上 `Line.Draft` 之前（`utf8.RuneCountInString(l.Tgt) < utf8.RuneCountInString(l.Draft)`）继续显示草稿（`app/internal/ui/subtitle/subtitle.go`），长度追平或 `Done` 后立刻切到流式译文：行不会缩短，同时后半句译文不必等整句完成就能提前流式上屏。只有正在听的那一行从空白流式出现；已提交的行滚出视野后再回来（比如听到的片段被撤回），直接显示已有文字，只流式显示新增部分。
-7. 暂停（`Session.Finish`，`app/internal/live/lifecycle.go`）立刻停止收音，把正在听的那句提交（`Segmenter.Flush`），并让已提交的每一行译完再关闭会话。以前直接取消，暂停前说的最后一句就丢了（#253）。等待时间由翻译接口自己的超时限定。Tomoru 立刻显示已暂停；历史记录、这一段的用量和释放本地模型等会话关闭后再做（`SessionController.ended`），在那之前再次开始或退出会立刻关闭它，取消还没译完的（`SessionController.endNow`）。
+7. 暂停（`Session.Finish`，`app/internal/live/lifecycle.go`）立刻停止收音，把正在听的那句提交（`Segmenter.Flush`），并让已提交的每一行译完再关闭会话。以前直接取消，暂停前说的最后一句就丢了（#253）。等待时间由翻译接口自己的超时限定。Tomoru 立刻显示已暂停；历史记录、这一段的用量和释放本地模型等会话关闭后再做，在那之前它的模型仍算在用（`Core.heldEngines`）（`SessionController.ended`），在那之前再次开始或退出会立刻关闭它，取消还没译完的（`SessionController.endNow`）。
 
 ## 影响与取舍
 
@@ -26,6 +26,6 @@
 
 - `app/internal/segment/segment_test.go`：`TestClean`、`TestAlignEnd`、`TestFirstSentenceEnd`、`TestFlush`。
 - `app/internal/live/lifecycle_test.go`：`TestFinishKeepsSentenceInProgress`、`TestFinishWithNothingLeftStopsAtOnce`、`TestStopDuringFinishCancels`。
-- `app/internal/core/pause_test.go`：`TestPauseLetsTheLastSentenceFinish`、`TestStartWhileFinishingClosesTheOldSession`。
+- `app/internal/core/pause_test.go`：`TestPauseLetsTheLastSentenceFinish`、`TestFinishingSessionKeepsItsModel`、`TestStartWhileFinishingClosesTheOldSession`。
 - `app/internal/live/live_test.go`：`TestDraftStreamAndPreview`、`TestSerialYieldsDrafts`。
 - `app/internal/ui/subtitle/subtitle_test.go`：`TestVisible`（较短的流式译文期间保留草稿）、`TestStreamingTakesOverDraft`、`TestTextStreamRevealWave`、`TestCommittedLineKeepsTextWhenScrolledBack`。
