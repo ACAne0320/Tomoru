@@ -87,8 +87,8 @@ func (o *Overlay) meetingWanted(p prefs.Prefs) bool {
 }
 
 func (o *Overlay) shutMeeting() {
-	o.meetingShut = true
 	o.core.Stop()
+	o.meetingShut = true
 	o.Redraw()
 }
 
