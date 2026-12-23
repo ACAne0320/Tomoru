@@ -41,7 +41,7 @@ func TestTranscript(t *testing.T) {
 		t.Fatalf("restarted while running, not kept apart by session: %+v", got)
 	}
 
-	c.Stop()
+	f.pause(t, c)
 	if len(c.Transcript.Lines) != 3 {
 		t.Fatalf("stopping lost the transcript: %q", srcs())
 	}

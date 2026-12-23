@@ -259,13 +259,12 @@ func (c *Core) Shutdown() {
 }
 
 func (c *Core) Stop() {
-	if c.stop() {
-		c.freeModels()
+	if c.SessionController.pause() {
 		c.changed()
 	}
 }
 
-func (c *Core) stop() bool { return c.SessionController.stop() }
+func (c *Core) stop() { c.SessionController.stop() }
 
 func (c *Core) freeModels() {
 	c.EngineService.freeServer(c.onDemandServer())

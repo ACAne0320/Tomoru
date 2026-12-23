@@ -70,7 +70,7 @@ func TestKeepUntranslated(t *testing.T) {
 	f.flush(t, 1)
 	f.sessions[0].report(live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "大家好", Outcome: live.Translated}}})
 	f.flush(t, 1)
-	c.Stop()
+	f.pause(t, c)
 	rs, _ := history.List(c.deps.HistoryDir)
 	if len(rs) != 1 || !rs[0].Head.Untranslated || rs[0].Lines != 1 {
 		t.Fatalf("records %+v", rs)

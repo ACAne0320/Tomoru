@@ -266,7 +266,7 @@ func TestRecognitionModel(t *testing.T) {
 		t.Error("restarted with a recognizer")
 	}
 
-	c.Stop()
+	f.pause(t, c)
 	c.Prefs.ASR = "sensevoice-small"
 	c.Start()
 	if !errors.Is(c.Err, ErrASRMissing) || c.Running {
@@ -300,7 +300,7 @@ func TestCloudRecognition(t *testing.T) {
 		t.Fatal("no recognizer")
 	}
 
-	c.Stop()
+	f.pause(t, c)
 	c.Prefs.ASRAPIs[0].Key = false
 	c.Start()
 	if !errors.Is(c.Err, ErrASRCloudKey) {
@@ -380,7 +380,7 @@ func TestCloudTranslation(t *testing.T) {
 		f.sessions = nil
 		c.Start()
 		f.flush(t, 1)
-		c.Stop()
+		f.pause(t, c)
 		ep, ok := f.sessions[0].cfg.Translator.(*translate.Endpoint)
 		if !ok {
 			t.Fatalf("translator %T", f.sessions[0].cfg.Translator)
@@ -495,7 +495,7 @@ func TestStopFreesModels(t *testing.T) {
 		t.Errorf("restarting stopped the servers: translation %d, recognition %d times", m2-mt, a2-asr)
 	}
 
-	c.Stop()
+	f.pause(t, c)
 	if m2, a2 := stops(); m2 == mt || a2 == asr {
 		t.Errorf("stopped, the servers run on: translation stopped %d, recognition %d times", m2-mt, a2-asr)
 	}
@@ -504,7 +504,7 @@ func TestStopFreesModels(t *testing.T) {
 	f.flush(t, 1)
 	c.Image = ImageView{PNG: []byte{1}, Via: "local-2b"}
 	mt, asr = stops()
-	c.Stop()
+	f.pause(t, c)
 	if m2, a2 := stops(); m2 != mt || a2 == asr {
 		t.Errorf("paused with a picture on translation's server: translation %d, recognition %d times", m2-mt, a2-asr)
 	}

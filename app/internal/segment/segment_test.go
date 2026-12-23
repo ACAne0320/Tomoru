@@ -376,3 +376,22 @@ func TestSpeakerTurnKeepsVolatileOnce(t *testing.T) {
 		t.Fatalf("the grey line was committed again as %q", seg.Text)
 	}
 }
+
+func TestFlush(t *testing.T) {
+	s := zh(90)
+	if got := commits(s.Flush()); len(got) != 0 {
+		t.Fatalf("nothing heard, flushed %q", texts(got))
+	}
+	s.Final(chars("それでは今週の", 0))
+	s.Volatile(vol("予定を確認します", 1.2), 2.4, 0)
+	got := commits(s.Flush())
+	if len(got) != 1 || got[0].Text != "それでは今週の予定を確認します" || got[0].Reason != Pause {
+		t.Fatalf("flushed %+v", got)
+	}
+	if p := s.Pending(); p != "" {
+		t.Errorf("still pending after a flush: %q", p)
+	}
+	if got := commits(s.Flush()); len(got) != 0 {
+		t.Errorf("flushed twice: %q", texts(got))
+	}
+}

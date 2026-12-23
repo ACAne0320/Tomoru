@@ -31,7 +31,7 @@ func TestKeep(t *testing.T) {
 	if len(rs) != 1 || rs[0].Lines != 1 || rs[0].Head.Scene != id || rs[0].Head.Name != "FF7" || rs[0].Head.Src != "en" {
 		t.Fatalf("records %+v", rs)
 	}
-	c.Stop()
+	f.pause(t, c)
 	es, err := history.Read(rs[0].Path)
 	if err != nil || len(es) != 3 || es[0].BeforeGlossary != "メデオ" || es[1].Tgt != "克劳" || es[2].Tgt != "还有" {
 		t.Errorf("lines %+v %v", es, err)
@@ -67,7 +67,7 @@ func TestKeepNothingUnasked(t *testing.T) {
 	f.flush(t, 1)
 	f.sessions[0].report(live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "Hi", Tgt: "嗨", Outcome: live.Translated}}})
 	f.flush(t, 1)
-	c.Stop()
+	f.pause(t, c)
 	if rs, _ := history.List(c.deps.HistoryDir); len(rs) != 0 {
 		t.Errorf("kept %+v", rs)
 	}

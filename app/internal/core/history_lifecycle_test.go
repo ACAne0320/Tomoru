@@ -39,14 +39,14 @@ func recordedEntries(t *testing.T, c *Core) []history.Entry {
 }
 
 func TestHistoryRecordsEventsBeyondDisplayWindowInOrder(t *testing.T) {
-	c, _, s := recordingCore(t)
+	c, f, s := recordingCore(t)
 	for i := 1; i <= 20; i++ {
 		s.cfg.OnLine(live.LineEvent{Kind: live.LineCommitted, Line: live.Line{ID: i, Src: fmt.Sprint(i)}})
 	}
 	for i := 20; i >= 1; i-- {
 		s.cfg.OnLine(live.LineEvent{Kind: live.LineCompleted, Line: live.Line{ID: i, Src: fmt.Sprint(i), Tgt: "translated", Outcome: live.Translated}})
 	}
-	c.Stop()
+	f.pause(t, c)
 	es := recordedEntries(t, c)
 	if len(es) != 20 {
 		t.Fatalf("kept %d of 20", len(es))
@@ -88,12 +88,12 @@ func TestHistoryListsSessionWhileItRuns(t *testing.T) {
 }
 
 func TestHistorySessionStartsWhenItsFirstLineWasSaid(t *testing.T) {
-	c, _, s := recordingCore(t)
+	c, f, s := recordingCore(t)
 	said := time.Now().Add(-time.Minute).Round(0)
 	l := live.Line{ID: 1, Src: "said a minute ago", Tgt: "translated", Outcome: live.Translated, Start: said, End: said.Add(3 * time.Second)}
 	s.cfg.OnLine(live.LineEvent{Kind: live.LineCommitted, Line: l})
 	s.cfg.OnLine(live.LineEvent{Kind: live.LineCompleted, Line: l})
-	c.Stop()
+	f.pause(t, c)
 	rs, err := history.List(c.deps.HistoryDir)
 	if err != nil || len(rs) != 1 {
 		t.Fatalf("sessions: %v, %v", rs, err)
@@ -116,7 +116,7 @@ func TestHistoryShutdownKeepsPartialCommittedLine(t *testing.T) {
 }
 
 func TestHistorySceneAttributionAndConsentEpoch(t *testing.T) {
-	c, _, s := recordingCore(t)
+	c, f, s := recordingCore(t)
 	id := c.AddScene("second")
 	s.cfg.OnLine(live.LineEvent{Kind: live.LineCommitted, Line: live.Line{ID: 1, Src: "first scene"}})
 	c.SetScene(id)
@@ -128,7 +128,7 @@ func TestHistorySceneAttributionAndConsentEpoch(t *testing.T) {
 	c.UpdatePrefs(func(p *prefs.Prefs) { p.History = false })
 	c.UpdatePrefs(func(p *prefs.Prefs) { p.History = true })
 	s.cfg.OnLine(live.LineEvent{Kind: live.LineCompleted, Line: live.Line{ID: 3, Src: "discarded pending", Outcome: live.Canceled, Err: context.Canceled}})
-	c.Stop()
+	f.pause(t, c)
 	rs, err := history.List(c.deps.HistoryDir)
 	if err != nil {
 		t.Fatal(err)
@@ -152,13 +152,13 @@ func TestHistorySceneAttributionAndConsentEpoch(t *testing.T) {
 }
 
 func TestHistoryPolicyUsesCommitMetadataBeforeDelayedDelivery(t *testing.T) {
-	c, _, s := recordingCore(t)
+	c, f, s := recordingCore(t)
 	metadata := s.cfg.LineMetadata()
 	id := c.AddScene("after commitment")
 	c.SetScene(id)
 	s.cfg.OnLine(live.LineEvent{Kind: live.LineCommitted, Line: live.Line{ID: 1, Src: "old scene"}, Metadata: metadata})
 	s.cfg.OnLine(live.LineEvent{Kind: live.LineCompleted, Line: live.Line{ID: 1, Src: "old scene", Outcome: live.Translated}, Metadata: metadata})
-	c.Stop()
+	f.pause(t, c)
 	rs, err := history.List(c.deps.HistoryDir)
 	if err != nil || len(rs) != 1 || rs[0].Head.Scene != "" {
 		t.Fatalf("queued commitment relabelled: %+v %v", rs, err)
