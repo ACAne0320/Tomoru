@@ -9,6 +9,13 @@
   time you start. ([#256](https://github.com/ACAne0320/Tomoru/issues/256) by @benisakura,
   [#257](https://github.com/ACAne0320/Tomoru/pull/257))
 
+### Fixed
+
+- Pausing while someone is still talking keeps that sentence. It shows in the meeting panel and
+  History with its translation, instead of being dropped.
+  ([#253](https://github.com/ACAne0320/Tomoru/issues/253),
+  [#258](https://github.com/ACAne0320/Tomoru/pull/258))
+
 ## 0.3.0
 
 Meeting mode is new, for calls and talks where the last few sentences matter as much as the
