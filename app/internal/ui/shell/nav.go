@@ -11,6 +11,7 @@ import (
 	"tomoru/internal/prefs"
 	"tomoru/internal/ui/guide"
 	"tomoru/internal/ui/kit"
+	"tomoru/internal/ui/overlay"
 	"tomoru/internal/ui/panel"
 	"tomoru/internal/ui/settings"
 	"tomoru/internal/ui/shared"
@@ -88,6 +89,7 @@ func (s *Shell) openSettings(page *shared.Page) {
 			}
 		}
 		s.settings = w
+		w.OnClose(func(*mygo.CloseEvent) { overlay.GiveBackForeground(w) })
 		w.OnClosed(func() {
 			if s.settings == w {
 				s.settings = nil
