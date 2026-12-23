@@ -80,6 +80,7 @@
 48. 面板的行是带 `FollowEnd` 的 `ui.List`：只构建可见的行，长会议也不费力；它跟着最新一句，用户往上滚就停下，滚回底部再继续跟随。往上滚时，一个小胶囊显示之后来了几句，点一下回到最新。
 49. 面板文字默认是字幕字号的 90%（`Prefs.MeetingText`），一块面板能放下几句话，读起来仍像字幕；设置里的字幕字号同时改变两者。它的工具栏就是字幕的工具栏，没有自己的菜单：保存说过的话走历史记录，和字幕一样。两个工具栏上的设置按钮都打开设置窗口，而不是菜单栏面板：面板里的东西工具栏上已经有了。
 50. 面板的工具栏多两个自己的按钮。Aa 在上方弹出一个气泡，滑块调面板文字，字幕字号的 60% 到 120%，拖动按 1%，点两边的 A 按 10%，点百分比回到 90%：往小调的余地更大，因为开面板多半是想看到更多；它放在工具栏而不是设置里，因为调的时候人正看着面板，而面板从不拿焦点，按键做不到。图钉让面板留在其他窗口之上，默认开；关掉（`Prefs.MeetingUnpinned`）后会议窗口可以盖住它。Tomoru 没有程序坞图标，Cmd+Tab 找不回被盖住的面板：菜单栏面板的“定位字幕”按钮可以，就像它在会议模式外显示字幕的框一样。它让面板浮起半秒（`raisedFor`），再以普通层级放回其他窗口前面：菜单栏面板关闭时，有些应用（比如 Dia）会在片刻后把自己的窗口再提到前面，盖过只是被排到前面的面板。MyGo 创建 `Panel` 窗口时总让它浮在上面，所以面板在创建后再设一次层级；在 Linux 上 `Panel` 窗口不管层级都浮在上面（GNOME 上是压在应用自己置顶的悬浮字幕之上的工具窗口，KDE 上是 layer shell 的 overlay 层），所以面板只在置顶时是 `Panel`，图钉一变就重建窗口（`panelFloats`）。原生 Wayland 窗口既不能自己定位，也不能不拿焦点地显示，所以在那里（KDE）面板始终置顶、没有图钉：不置顶的面板会出现在屏幕中间、抢走会议的焦点，还把位置存成 0,0（2026-12-19）。在 macOS 和 Windows 上，面板从自己画的四边和四角调大小（`resizeHandle`），关掉窗口本身的调大小：Windows 上可调大小的无边框窗口在画面外多一圈 8 px 的边框，Windows 11 会给它描边，位置和大小也因此偏移。在 Linux 上窗口从自己的边调大小（`nativeEdges`），MyGo 把拖动交给 mutter，或在每个指针事件上移动 layer surface，Tomoru 只加工具栏之上的底边和右下角，并把工具栏抬离窗口底部 5 px 的边（`nativeInset`），免得按钮的点击被边吃掉：它自己的左边和上边会让窗口在指针下移动，而那里移动之后指针位置是旧的（Wayland 给的是相对已移走的 surface，XWayland 不更新），于是跑飞或少走；改跟按下本身的移动又丢掉界面帧没报的移动（2026-12-19）。调大小不超出工作区：窗口越过屏幕边缘时 mutter 会把它推回来，而 `Bounds` 仍报 Tomoru 要的位置，下一次拖动就会跳。列表停在底部角之上，右下角不挡滚动条。在 XWayland 下指针移到 Wayland 窗口时面板收不到离开，所以那里工具栏在 `peekFor` 内没有移动就隐藏，和字幕一样。
+51. 停止后面板仍留着，会议结束后还能往回翻。工具栏的关闭按钮停止翻译，并把面板藏到下次开始（`meetingShut`）或点“定位字幕”为止，会议模式保持开着（#256）：关掉面板就是结束会议，就像关掉通话窗口，不会在看不见的地方继续翻译。停止时自动藏起会拿走回看，启动时不显示又看不出会议模式开着。加了关闭按钮后，300 px 宽时工具栏挤得放不下场景名，所以面板最窄改为 320 px。
 
 ## 影响与取舍
 
@@ -90,4 +91,4 @@
 - `app/internal/ui/overlay/overlay_test.go`：`TestWindowOverFullScreen`、`TestFitsDrawing`、`TestToolbarLine`、`TestInputRegion`、`TestParks`、`TestWakesWatcher`、`TestSceneMenu`、`TestUnlock`。
 - `app/internal/ui/subtitle/subtitle_test.go`：`TestVisible`、`TestFailure`、`TestBalance`。
 - `app/internal/ui/shared/names_test.go`：引擎名称，包括 `CloudName`。
-- `app/internal/ui/overlay/meeting_test.go`：`TestMeetingPanel`、`TestMeetingFollowsNewest`、`TestMeetingToolbarFitsNarrow`、`TestMeetingTextSizeAndPin`、`TestMeetingResizeSides`；`app/internal/ui/overlay/overlay_test.go`：`TestHiddenInMeetingMode`；`app/internal/core/transcript_test.go`：`TestTranscript`。
+- `app/internal/ui/overlay/meeting_test.go`：`TestMeetingPanel`、`TestMeetingFollowsNewest`、`TestMeetingToolbarFitsNarrow`、`TestMeetingTextSizeAndPin`、`TestMeetingResizeSides`、`TestMeetingCloseStopsUntilNextStart`；`app/internal/ui/overlay/overlay_test.go`：`TestHiddenInMeetingMode`；`app/internal/core/transcript_test.go`：`TestTranscript`。

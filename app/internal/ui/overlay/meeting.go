@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	meetingW, meetingMinW, meetingMinH = 360, 300, 220
+	meetingW, meetingMinW, meetingMinH = 360, 320, 220
 	meetingMargin                      = 24
 	meetingPadX                        = 16
 	gripH                              = 18
@@ -62,20 +62,34 @@ type dividerKey struct{ run, id int }
 
 func (o *Overlay) syncMeeting() {
 	p := o.core.Preferences()
+	wanted := o.meetingWanted(p)
 	m := o.meeting
 	repinned := m != nil && m.onTop != o.pinned(p)
-	if m != nil && (!p.Meeting || repinned && panelFloats) {
+	if m != nil && (!wanted || repinned && panelFloats) {
 		o.meeting = nil
 		m.win.Close()
 		m = nil
 	}
 	switch {
-	case p.Meeting && m == nil:
+	case wanted && m == nil:
 		o.openMeeting()
 	case m != nil && repinned:
 		m.onTop = !m.onTop
 		m.win.SetAlwaysOnTop(m.onTop)
 	}
+}
+
+func (o *Overlay) meetingWanted(p prefs.Prefs) bool {
+	if !p.Meeting || o.core.Running {
+		o.meetingShut = false
+	}
+	return p.Meeting && !o.meetingShut
+}
+
+func (o *Overlay) shutMeeting() {
+	o.meetingShut = true
+	o.core.Stop()
+	o.Redraw()
 }
 
 func (o *Overlay) pinned(p prefs.Prefs) bool { return !p.MeetingUnpinned || o.waylandWindow }
@@ -427,6 +441,9 @@ func (m *meeting) toolbar(c *ui.Context, shown bool) {
 			}
 			if barIcon(c, assets.Settings, locales.Settings()).Clicked() {
 				m.o.nav.ShowSettings()
+			}
+			if barIcon(c, assets.Close, locales.Close()).Clicked() {
+				m.o.shutMeeting()
 			}
 		})
 	})
