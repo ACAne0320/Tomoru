@@ -30,14 +30,22 @@ type SessionController struct {
 	onState      func(live.State)
 	onStarted    func()
 	onStopped    func()
+	onEnded      func()
 	onIdle       func()
 	pauseAfter   func() time.Duration
 	heard        time.Time
 	idle         *time.Timer
 	session      Session
+	ending       *ending
 	prepare      context.CancelFunc
 	reports      *sessionReports
 	run          int
+}
+
+type ending struct {
+	session Session
+	prepare context.CancelFunc
+	reports *sessionReports
 }
 
 type sessionRequest struct {
@@ -120,9 +128,59 @@ func (s *SessionController) retire() {
 	}
 }
 
-func (s *SessionController) stop() bool {
+func (s *SessionController) pause() bool {
 	if !s.Running {
 		return false
+	}
+	if s.session == nil {
+		s.stop()
+		s.onEnded()
+		return true
+	}
+	e := &ending{session: s.session, prepare: s.prepare, reports: s.reports}
+	s.run++
+	s.stopIdle()
+	s.ending = e
+	s.work.Go(func() {
+		e.session.Finish()
+		s.work.Post(func() { s.ended(e) })
+	})
+	s.session, s.prepare, s.reports, s.Running = nil, nil, nil, false
+	s.State, s.NoteAt = live.State{}, time.Now()
+	return true
+}
+
+func (s *SessionController) ended(e *ending) {
+	if s.ending != e {
+		return
+	}
+	s.ending = nil
+	s.close(e)
+	s.onEnded()
+	s.changed()
+}
+
+func (s *SessionController) close(e *ending) {
+	e.prepare()
+	s.reports = e.reports
+	s.onStopped()
+	s.reports = nil
+}
+
+func (s *SessionController) endNow() {
+	e := s.ending
+	if e == nil {
+		return
+	}
+	s.ending = nil
+	e.session.Close()
+	s.close(e)
+}
+
+func (s *SessionController) stop() {
+	s.endNow()
+	if !s.Running {
+		return
 	}
 	s.retire()
 	if s.session != nil {
@@ -131,7 +189,6 @@ func (s *SessionController) stop() bool {
 	s.onStopped()
 	s.session, s.prepare, s.reports, s.Running = nil, nil, nil, false
 	s.State, s.NoteAt = live.State{}, time.Now()
-	return true
 }
 
 func (s *SessionController) apply(st live.State) {

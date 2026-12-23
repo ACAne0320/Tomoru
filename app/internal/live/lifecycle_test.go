@@ -423,3 +423,83 @@ func TestFailedStartDrainsSynchronousRecognizerEvents(t *testing.T) {
 		t.Fatal("failed Start left its recognizer alive")
 	}
 }
+
+func hearing(s *Session, text string) {
+	start := 9.0
+	s.handle(engine.Event{Type: "result", Tokens: []engine.Token{{Text: text, Start: &start}}, End: 10})
+}
+
+func TestFinishKeepsSentenceInProgress(t *testing.T) {
+	release := make(chan struct{})
+	tr := translateFunc(func(ctx context.Context, r translate.Request, _ func(string)) (string, error) {
+		select {
+		case <-release:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+		return "译 " + r.Text, nil
+	})
+	var got lifecycleLog
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, OnLine: got.onLine}, got.onState)
+	commitSentence(s, 1)
+	hearing(s, "最後にもう一つだけ")
+	finished := make(chan struct{})
+	go func() { s.Finish(); close(finished) }()
+	waitFor(t, &got.mu, func() bool {
+		for _, e := range got.events {
+			if e.Kind == LineCommitted && e.Line.Src == "最後にもう一つだけ" {
+				return true
+			}
+		}
+		return false
+	})
+	hearing(s, "最後にもう一つだけ言います")
+	select {
+	case <-finished:
+		t.Fatal("Finish returned before the translations ended")
+	default:
+	}
+	close(release)
+	waitSignal(t, finished)
+	checkLifecycle(t, got.events, 2)
+	for _, e := range got.events {
+		if e.Kind == LineCompleted && (e.Line.Outcome != Translated || e.Line.Tgt != "译 "+e.Line.Src) {
+			t.Errorf("not translated through: %+v", e)
+		}
+	}
+	if got.state.Phase != PhaseStopped {
+		t.Errorf("phase = %q", got.state.Phase)
+	}
+}
+
+func TestFinishWithNothingLeftStopsAtOnce(t *testing.T) {
+	var got lifecycleLog
+	s := newSession(Config{Src: "ja", Tgt: "zh", Translator: upper{}, OnLine: got.onLine}, got.onState)
+	finished := make(chan struct{})
+	go func() { s.Finish(); close(finished) }()
+	waitSignal(t, finished)
+	if len(got.events) != 0 || got.state.Phase != PhaseStopped {
+		t.Errorf("events %+v, phase %q", got.events, got.state.Phase)
+	}
+}
+
+func TestStopDuringFinishCancels(t *testing.T) {
+	started := make(chan struct{})
+	tr := translateFunc(func(ctx context.Context, _ translate.Request, _ func(string)) (string, error) {
+		close(started)
+		<-ctx.Done()
+		return "", ctx.Err()
+	})
+	var got lifecycleLog
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, OnLine: got.onLine}, got.onState)
+	commitSentence(s, 1)
+	waitSignal(t, started)
+	finished := make(chan struct{})
+	go func() { s.Finish(); close(finished) }()
+	s.Close()
+	waitSignal(t, finished)
+	checkLifecycle(t, got.events, 1)
+	if e := got.events[len(got.events)-1]; e.Line.Outcome != Canceled {
+		t.Errorf("last event %+v", e)
+	}
+}

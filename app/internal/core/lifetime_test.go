@@ -56,7 +56,7 @@ func TestSessionReplacementRejectsLatePreparation(t *testing.T) {
 		return translate.Cloud(), nil
 	}})
 	<-started
-	c.Stop()
+	f.pause(t, c)
 	c.Start()
 	f.until(t, func() bool { return len(f.sessions) == 1 })
 	close(release)
@@ -72,7 +72,7 @@ func TestSessionReplacementRejectsLatePreparation(t *testing.T) {
 	if len(f.sessions) != 1 {
 		t.Fatalf("stale preparation started %d sessions", len(f.sessions))
 	}
-	c.Stop()
+	f.pause(t, c)
 }
 
 func TestNaturalStopDrainsFinalEvents(t *testing.T) {

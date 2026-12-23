@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 	"sync"
+
+	"tomoru/internal/usage"
 )
 
 type LineEventKind string
@@ -140,6 +142,35 @@ func (s *Session) stop(err error) {
 	}
 	if s.speakers != nil {
 		s.speakers.Stop()
+	}
+}
+
+func (s *Session) Finish() {
+	s.eventMu.Lock()
+	if s.ctx.Err() == nil && !s.finishing.Load() {
+		s.commit(s.seg.Flush(), usage.Latency{})
+	}
+	s.finishing.Store(true)
+	s.eventMu.Unlock()
+	s.procMu.Lock()
+	procs := slices.Clone(s.procs)
+	s.procMu.Unlock()
+	for _, p := range procs {
+		p.Stop()
+	}
+	if s.speakers != nil {
+		s.speakers.Stop()
+	}
+	s.stopWhenDone()
+	s.wait()
+}
+
+func (s *Session) stopWhenDone() {
+	s.mu.Lock()
+	done := len(s.active) == 0
+	s.mu.Unlock()
+	if done {
+		s.Stop()
 	}
 }
 

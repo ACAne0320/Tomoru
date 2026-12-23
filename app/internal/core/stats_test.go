@@ -30,7 +30,7 @@ func TestToday(t *testing.T) {
 	if got := c.TodayStats(); got.RunSeconds != 90 || got.Lines != 3 || got.Chars != 40 {
 		t.Errorf("today while running %+v", got)
 	}
-	c.Stop()
+	f.pause(t, c)
 	if c.RunFor() != 0 {
 		t.Errorf("ran for %v, stopped", c.RunFor())
 	}
@@ -99,7 +99,7 @@ func TestUsage(t *testing.T) {
 		t.Errorf("use %+v", u)
 	}
 	c.Prefs.Endpoints[0].Name = "Mine"
-	c.Stop()
+	f.pause(t, c)
 	if u := c.Usage().Days[0].Uses[0]; u.MTName != "OpenRouter" || u.RunSeconds != 60 {
 		t.Errorf("ended %+v", u)
 	}

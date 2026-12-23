@@ -244,6 +244,15 @@ func (s *Segmenter) Tick(clock float64) []Action {
 	return s.evaluate()
 }
 
+func (s *Segmenter) Flush() []Action {
+	st := []rune(s.stableText())
+	full := append(st, []rune(s.volPending())...)
+	if seg := s.commit(full, len(st), len(full), Pause); seg != nil {
+		return []Action{{Commit: seg}}
+	}
+	return nil
+}
+
 func (s *Segmenter) Pending() string { return clean(s.stableText() + s.volPending()) }
 
 func (s *Segmenter) CommittedUntil() float64 { return s.committedUntil }

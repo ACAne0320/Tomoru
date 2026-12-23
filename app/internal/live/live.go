@@ -7,6 +7,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -131,6 +132,7 @@ type Session struct {
 	next          int
 	active        map[int]activeLine
 	stopped       bool
+	finishing     atomic.Bool
 	workers       sync.WaitGroup
 	notifications []notification
 	wake          chan struct{}
@@ -373,6 +375,9 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 	for _, p := range procs {
 		go func() {
 			<-p.Done()
+			if s.finishing.Load() {
+				return
+			}
 			once.Do(func() {
 				s.stop(p.Err())
 			})
@@ -449,7 +454,7 @@ func newStartingSession(cfg Config, onChange func(State)) *Session {
 func (s *Session) handle(ev engine.Event) {
 	s.eventMu.Lock()
 	defer s.eventMu.Unlock()
-	if s.ctx.Err() != nil {
+	if s.ctx.Err() != nil || s.finishing.Load() {
 		return
 	}
 	if s.cfg.Finalizer != nil {
@@ -534,6 +539,10 @@ func (s *Session) handle(ev engine.Event) {
 	default:
 		return
 	}
+	s.commit(acts, lat)
+}
+
+func (s *Session) commit(acts []segment.Action, lat usage.Latency) {
 	var added []queued
 	var segs []*segment.Segment
 	type ended struct {
@@ -886,6 +895,9 @@ func (s *Session) translateLoop() {
 				}
 			})
 			s.logErr(err)
+			if s.finishing.Load() {
+				s.stopWhenDone()
+			}
 		}
 	}
 }

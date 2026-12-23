@@ -222,7 +222,7 @@ func TestRetranslatingKeepsLiveServer(t *testing.T) {
 	if err := acquire(a); err != nil {
 		t.Errorf("the model the subtitles use: %v", err)
 	}
-	c.Stop()
+	f.pause(t, c)
 	c.Image = ImageView{PNG: []byte{1}, Via: "local-9b", Running: true}
 	if err := acquire(a); !errors.Is(err, ErrModelBusy) {
 		t.Errorf("another on-device model while a picture translates: %v", err)

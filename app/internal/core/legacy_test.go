@@ -154,7 +154,7 @@ func TestHyMT2SettingStaysLocal(t *testing.T) {
 		t.Errorf("translator %+v, ensured %q", f.sessions[0].cfg.Translator, srv.ensured)
 	}
 
-	c.Stop()
+	f.pause(t, c)
 	delete(m.ready, "hy-mt2-7b")
 	c.Start()
 	if !errors.Is(c.Err, ErrModelMissing) || c.Running || len(f.sessions) != 1 || c.Prefs.MT != "hy-mt2-7b" {

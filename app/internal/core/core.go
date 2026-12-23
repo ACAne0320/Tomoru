@@ -35,6 +35,7 @@ const (
 )
 
 type Session interface {
+	Finish()
 	Close()
 }
 
@@ -206,6 +207,7 @@ func New(p prefs.Prefs, d Deps) *Core {
 			}
 		},
 		onStarted: c.syncPointerFollow,
+		onEnded:   c.freeModels,
 		onStopped: func() {
 			c.stopPointerFollow()
 			c.HistoryService.drain()

@@ -38,8 +38,8 @@ func TestOvernightIdleSessionKeepsYesterdaySubtitles(t *testing.T) {
 	if c.RunFor() != now.Sub(start) {
 		t.Fatal("the session's total elapsed time changed")
 	}
-	c.Stop()
-	c.Stop()
+	f.pause(t, c)
+	f.pause(t, c)
 	if got := c.Usage(); !reflect.DeepEqual(got, preview) {
 		t.Fatalf("stopping changed daily attribution: %+v", got)
 	}
@@ -55,7 +55,7 @@ func TestOvernightIdleSessionKeepsYesterdaySubtitles(t *testing.T) {
 	c.Start()
 	f.flush(t, 1)
 	now = now.Add(5 * time.Second)
-	c.Stop()
+	f.pause(t, c)
 	wantToday.RunSeconds += 5
 	if got := c.TodayStats(); got != wantToday {
 		t.Fatalf("new silent run reused old counts: %+v", got)
@@ -94,8 +94,7 @@ func TestUsageUsesEventDatesBeforeDelayedDispatchAndStop(t *testing.T) {
 	}
 	copy := c.Usage()
 	copy.Days[0].Uses[0].Lines = 999
-	c.Stop()
-	f.flush(t, 2)
+	f.pause(t, c)
 	if got := c.TodayStats().Counts; got != wantToday {
 		t.Fatalf("late UI callbacks counted again: %+v", got)
 	}
@@ -106,7 +105,7 @@ func TestUsageUsesEventDatesBeforeDelayedDispatchAndStop(t *testing.T) {
 	f.flush(t, 1)
 	old.report(live.State{Phase: live.PhaseListening, Stats: live.Stats{Lines: 100, Chars: 1000}})
 	f.flush(t, 1)
-	c.Stop()
+	f.pause(t, c)
 	if got := c.TodayStats().Counts; got != wantToday {
 		t.Fatalf("retired runtime changed the new session: %+v", got)
 	}
@@ -122,7 +121,7 @@ func TestSpeechCrossingMidnightUsesAudioEndNotReportTime(t *testing.T) {
 	end := now.Add(15 * time.Second)
 	now = now.Add(20 * time.Second)
 	f.sessions[0].report(live.State{Phase: live.PhaseListening, StatsAt: now, SpeechEnd: end, Stats: live.Stats{SpeechSeconds: 10}})
-	c.Stop()
+	f.pause(t, c)
 	if got := c.Usage().Day("2026-10-21"); got != (usage.Counts{RunSeconds: 10, SpeechSeconds: 5}) {
 		t.Fatalf("speech before midnight: %+v", got)
 	}

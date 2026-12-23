@@ -35,17 +35,18 @@ func TestStopAccountsForRuntimeReportsStillQueuedForUI(t *testing.T) {
 	c.Start()
 	f.flush(t, 1)
 	f.sessions[0].report(live.State{Phase: live.PhaseListening, Stats: live.Stats{Lines: 5, Chars: 30}})
-	c.Stop()
+	f.pause(t, c)
 	if got := c.TodayStats(); got.Lines != 5 || got.Chars != 30 {
 		t.Fatalf("queued usage lost: %+v", got)
 	}
-	f.flush(t, 1)
 	if got := c.TodayStats(); got.Lines != 5 || got.Chars != 30 {
 		t.Fatalf("retired report changed totals: %+v", got)
 	}
 }
 
 type reportingStopSession struct{ stop, wait func() }
+
+func (s reportingStopSession) Finish() { s.Close() }
 
 func (s reportingStopSession) Close() {
 	s.stop()
@@ -89,7 +90,7 @@ func TestSessionPreparationRunsWithCancellableContext(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("preparation blocked application thread")
 	}
-	c.Stop()
+	f.pause(t, c)
 	select {
 	case <-ended:
 	case <-time.After(time.Second):
@@ -114,5 +115,5 @@ func TestSessionPreparationUpdatesOnlyItsConfigSnapshot(t *testing.T) {
 	if config.Src != "en" || len(f.sessions) != 1 || f.sessions[0].cfg.Src != "ja" {
 		t.Fatal("prepared config was not isolated or applied")
 	}
-	c.Stop()
+	f.pause(t, c)
 }

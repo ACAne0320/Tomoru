@@ -45,7 +45,8 @@ func (s *fakeSession) Stop() {
 		}
 	}
 }
-func (s *fakeSession) Close() { s.Stop() }
+func (s *fakeSession) Close()  { s.Stop() }
+func (s *fakeSession) Finish() { s.Stop() }
 
 func newCore(t *testing.T) (*Core, *fake) {
 	p := prefs.Default("zh-Hans")
@@ -151,7 +152,7 @@ func TestStartStop(t *testing.T) {
 		t.Error("took a stale report")
 	}
 
-	c.Stop()
+	f.pause(t, c)
 	if c.Running || !f.sessions[1].stopped {
 		t.Errorf("paused: running %v", c.Running)
 	}
@@ -302,11 +303,12 @@ func TestStopsWhenQuiet(t *testing.T) {
 	s.report(live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "a"}}, Voice: true})
 	f.flush(t, 1)
 	f.flush(t, 1)
+	f.ended(t, c)
 	if c.Running || c.QuietFor != after || !s.stopped {
 		t.Fatalf("running %v, quiet for %v, session stopped %v", c.Running, c.QuietFor, s.stopped)
 	}
 	c.Start()
-	f.flush(t, 2)
+	f.flush(t, 1)
 	if !c.Running || c.QuietFor != 0 {
 		t.Errorf("started again: running %v, quiet for %v", c.Running, c.QuietFor)
 	}
@@ -333,7 +335,7 @@ func TestStopsWhenQuiet(t *testing.T) {
 	if posted != 0 {
 		t.Errorf("turned off: %d posted", posted)
 	}
-	c.Stop()
+	f.pause(t, c)
 }
 
 func TestPauseAfter(t *testing.T) {
@@ -497,5 +499,27 @@ func TestClockRedrawsNothing(t *testing.T) {
 				t.Errorf("%d changes", *changes)
 			}
 		})
+	}
+}
+
+func (f *fake) pause(t *testing.T, c *Core) {
+	t.Helper()
+	c.Stop()
+	f.ended(t, c)
+}
+
+func (f *fake) ended(t *testing.T, c *Core) {
+	t.Helper()
+	for deadline := time.Now().Add(time.Second); c.SessionController.ending != nil; time.Sleep(time.Millisecond) {
+		f.mu.Lock()
+		posted := f.posted
+		f.posted = nil
+		f.mu.Unlock()
+		for _, fn := range posted {
+			fn()
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the paused session never ended")
+		}
 	}
 }

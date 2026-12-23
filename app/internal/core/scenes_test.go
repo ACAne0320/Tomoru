@@ -98,7 +98,7 @@ func TestSceneAbout(t *testing.T) {
 		t.Errorf("edited: %q", got)
 	}
 
-	c.Stop()
+	f.pause(t, c)
 	c.Prefs.MT = "local-2b"
 	c.Start()
 	f.flush(t, 1)
