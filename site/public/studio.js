@@ -455,6 +455,40 @@
       await s.wait(1600);
     },
 
+    async meeting(s) {
+      const ov = s.q('[data-ov]'), subs = ov.querySelector('[data-roll]'), btn = s.q('[data-meet]');
+      const panel = s.q('[data-meeting]'), list = panel.querySelector('[data-roll]');
+      const lines = [...list.querySelectorAll('.line')], later = lines.slice(2);
+      later.forEach((l) => l.remove());
+      panel.classList.add('away');
+      s.jump(420, 610);
+      await s.wait(500);
+      push(subs, lines[0].cloneNode(true));
+      await s.wait(1900);
+      push(subs, lines[1].cloneNode(true));
+      await s.wait(1500);
+      await s.move(ov, { fx: 0.4, fy: 0.7 });
+      ov.classList.add('hover');
+      await s.wait(500);
+      await s.move(btn);
+      btn.classList.add('lit');
+      await s.wait(200);
+      await s.click();
+      ov.classList.add('away');
+      panel.classList.remove('away');
+      await s.wait(500);
+      await s.move(panel, { fx: 0.5, fy: 0.75 });
+      panel.classList.add('hover');
+      await s.wait(1200);
+      panel.classList.remove('hover');
+      await s.move([470, 600]);
+      for (const l of later) {
+        await s.wait(1300);
+        push(list, l, 10);
+      }
+      await s.wait(2800);
+    },
+
     async picture(s) {
       const box = s.q('[data-box]'), dim = s.q('[data-dim]'), sel = s.q('[data-sel]'), card = s.q('[data-card]'), text = s.q('[data-text]');
       const cursor = s.q('.cursor');

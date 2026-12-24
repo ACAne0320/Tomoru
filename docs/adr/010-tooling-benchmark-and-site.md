@@ -96,8 +96,8 @@ and `site/README.md` already say is not repeated here.
     takes the first, `tan(atan2(…))`, also a/b. The order matters: Safari 26 gets `cqw` wrong inside
     `atan2` but can divide. Without scripts this is the scale; a playing demo writes its own
     transform over it.
-24. `icons.html` (`site/src/partials/`) is a sprite of Lucide icons (ISC), the same set the app
-    uses.
+24. `icons.html` (`site/src/partials/`) is a sprite of Kubai Icons line icons (MIT) at rest, the
+    same set and names the app uses (`app/internal/ui/assets/assets.go`); GitHub stays Lucide (ISC).
 
 ## Consequences
 

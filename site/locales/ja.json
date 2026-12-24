@@ -169,7 +169,8 @@
         "draft": "今日の配信は…",
         "tgt": "今日の配信はいつもより少し長くなります。"
       }
-    ]
+    ],
+    "githubStars": "GitHub 上の Tomoru、スター {n} 件"
   },
   "features": {
     "eyebrow": "Tomoru が選ばれる理由",
@@ -242,6 +243,29 @@
       "tgtName": "エルナ",
       "tgt1": "クロード、あの塔のてっぺんで光ってるもの……",
       "tgt2": "まさか「星の欠片」じゃないよね？"
+    },
+    "meeting": {
+      "tag": "会議モード",
+      "title": "さっきの発言も、さかのぼって読める",
+      "body": "会議やオンライン授業では、字幕のツールバーのボタンを押すと字幕がパネルに変わり、発言と翻訳がすべて残ります。いつでもさかのぼって読めます。パネルは位置とサイズを覚えていて、文字サイズも別に変えられます。",
+      "artLabel": "ビデオ会議の上の字幕で、ツールバーの会議モードボタンを押すと右側のパネルに変わり、それまでの発言と翻訳が残っている様子",
+      "srcLang": "en",
+      "l1": {
+        "src": "Okay, let's start the weekly meeting.",
+        "tgt": "では、定例会議を始めます。"
+      },
+      "l2": {
+        "src": "The new stage goes into testing next week.",
+        "tgt": "新しいステージは来週からテストに入ります。"
+      },
+      "l3": {
+        "src": "We heard the boss fight is a bit too hard.",
+        "tgt": "ボス戦が少し難しすぎるという声がありました。"
+      },
+      "l4": {
+        "src": "So we'll tone down its second phase a little.",
+        "tgt": "なので、第二形態を少し弱くします。"
+      }
     }
   },
   "start": {
