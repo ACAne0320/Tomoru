@@ -11,6 +11,8 @@ const installers = {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/') return home(request, env, url);
+    if (url.pathname === '/stars') return stars(env);
     const os = url.pathname.match(/^\/download\/(mac|windows(?:-arm64)?|linux(?:-arm64)?)\/?$/)?.[1];
     if (!os) return env.ASSETS.fetch(request);
     const latest = await readLatest(env);
@@ -23,11 +25,64 @@ export default {
   },
 
   async scheduled(controller, env) {
-    await sync(env);
+    const runs = await Promise.allSettled([sync(env), countStars(env)]);
+    for (const r of runs) if (r.status === 'rejected') throw r.reason;
   },
 };
 
+const homes = { 'zh-Hans': '/', 'zh-Hant': '/zh-hant/', en: '/en/', ja: '/ja/', ko: '/ko/' };
+
+async function home(request, env, url) {
+  const vary = 'Accept-Language, Cookie, Referer';
+  const lang = pick(request, url);
+  if (lang && lang !== 'zh-Hans') {
+    return new Response(null, { status: 302, headers: { location: homes[lang] + url.search, vary, 'cache-control': 'private, max-age=0' } });
+  }
+  const page = await env.ASSETS.fetch(request);
+  const res = new Response(page.body, page);
+  res.headers.append('vary', vary);
+  res.headers.set('cache-control', 'private, max-age=0');
+  return res;
+}
+
+function pick(request, url) {
+  if (request.headers.get('referer')?.startsWith(`${url.origin}/`)) return null;
+  const chosen = request.headers.get('cookie')?.match(/(?:^|;\s*)lang=([\w-]+)/)?.[1];
+  if (Object.hasOwn(homes, chosen ?? '')) return chosen;
+  const wanted = (request.headers.get('accept-language') ?? '').split(',')
+    .map((part) => {
+      const [tag, ...params] = part.toLowerCase().split(';').map((p) => p.trim());
+      const q = params.find((p) => p.startsWith('q='));
+      return { tag, q: q ? Number(q.slice(2)) : 1 };
+    })
+    .filter((w) => w.tag && w.tag !== '*' && w.q > 0)
+    .sort((a, b) => b.q - a.q);
+  if (!wanted.length) return null;
+  for (const { tag } of wanted) {
+    const [base] = tag.split('-');
+    if (base === 'zh') return !/-hans\b/.test(tag) && /-(hant|tw|hk|mo)\b/.test(tag) ? 'zh-Hant' : 'zh-Hans';
+    if (Object.hasOwn(homes, base)) return base;
+  }
+  return 'en';
+}
+
 const readLatest = async (env) => (await env.RELEASES.get('latest.json'))?.json();
+
+async function stars(env) {
+  const saved = await env.RELEASES.get('stars.json');
+  if (!saved) return new Response(null, { status: 404 });
+  return new Response(saved.body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } });
+}
+
+async function countStars(env) {
+  const res = await fetch('https://api.github.com/repos/ACAne0320/Tomoru', {
+    headers: { accept: 'application/vnd.github+json', 'user-agent': 'tomoru-site' },
+  });
+  if (!res.ok) return console.warn(`GitHub repo: ${res.status}, keeping the last star count`);
+  const { stargazers_count: count } = await res.json();
+  if (typeof count !== 'number') return console.warn('GitHub repo: no star count, keeping the last one');
+  await env.RELEASES.put('stars.json', JSON.stringify({ count }), { httpMetadata: { contentType: 'application/json' } });
+}
 
 async function serve(request, env, name) {
   const head = await env.RELEASES.head(name);
@@ -80,7 +135,7 @@ async function sync(env) {
   const files = Object.fromEntries(Object.entries(found).map(([os, f]) => [os, f.name]));
   await env.RELEASES.put('latest.json', JSON.stringify({ tag, files }), { httpMetadata: { contentType: 'application/json' } });
 
-  const keep = new Set(['latest.json', ...Object.values(files), ...Object.values(old?.files ?? {})]);
+  const keep = new Set(['latest.json', 'stars.json', ...Object.values(files), ...Object.values(old?.files ?? {})]);
   const listed = await env.RELEASES.list();
   const stale = listed.objects.map((o) => o.key).filter((k) => !keep.has(k));
   if (stale.length) await env.RELEASES.delete(stale);

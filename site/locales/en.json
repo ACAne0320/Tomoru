@@ -170,7 +170,8 @@
         "draft": "Today's stream will…",
         "tgt": "Today's stream will run a bit longer than usual."
       }
-    ]
+    ],
+    "githubStars": "Tomoru on GitHub, {n} stars"
   },
   "features": {
     "eyebrow": "Why Tomoru",
@@ -243,6 +244,29 @@
       "tgtName": "Erna",
       "tgt1": "Claude, that light on top of the tower…",
       "tgt2": "it can't be the Star Fragment, can it?"
+    },
+    "meeting": {
+      "tag": "Meeting Mode",
+      "title": "Scroll back to what was just said",
+      "body": "In a call or an online class, click the button on the subtitle toolbar and the subtitles become a panel that keeps every sentence and its translation. The panel stays where you put it, with its own text size.",
+      "artLabel": "Subtitles over a video call; clicking Meeting Mode on their toolbar turns them into a panel on the right that keeps the earlier sentences and their translations",
+      "srcLang": "ja",
+      "l1": {
+        "src": "では、定例会議を始めます。",
+        "tgt": "Okay, let's start the weekly meeting."
+      },
+      "l2": {
+        "src": "新しいステージは来週からテストに入ります。",
+        "tgt": "The new stage goes into testing next week."
+      },
+      "l3": {
+        "src": "ボス戦が難しすぎるという声がありました。",
+        "tgt": "We heard the boss fight is a bit too hard."
+      },
+      "l4": {
+        "src": "なので、第二形態の攻撃を少し弱くします。",
+        "tgt": "So we'll tone down its second-phase attacks a little."
+      }
     }
   },
   "start": {

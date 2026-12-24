@@ -3,7 +3,7 @@
 [中文](README_zh.md)
 
 The site at <https://tomoru.acane.dev>, served as Cloudflare Workers static assets, with
-`worker.js` for the downloads.
+`worker.js` for the home page's language, the downloads and the star count.
 
 - `src/`: the pages, as templates, and `src/partials/`: the pieces they share (the header, the
   footer, the icons, the author's JSON-LD).
@@ -24,6 +24,11 @@ the value as text, for attributes and titles; `{{key|json}}` is it as JSON, for 
 `{{$name}}` is made by `build.mjs` for each page and language: `$lang`, `$url`, `$home`,
 `$homeUrl`, the hreflang links, the language menu. `{{>name}}` puts in `src/partials/name`.
 `main.js` reads its text from the page's `#strings` (the `js` group).
+
+Switching language morphs into the new page with a cross-document view transition (`styles.css`):
+the menu folds into its button, the language name and the home page slogan change like a subtitle
+line, and the rest of the page crossfades. `main.js` skips it for other links. Browsers without it,
+and reduced motion, just open the page.
 
 The home page's demos are recordings drawn in HTML: each `.studio` lays out its screen at the size
 in `--w` and `--h`, and `studio.js` scales it to fit and plays its script (pointer, clicks, zoom,
@@ -84,6 +89,15 @@ Every half hour the cron trigger copies the installers of the latest published r
 draft or a pre-release) to the bucket, checked against its `SHA256SUMS`, then switches
 `latest.json` to it and keeps the version before, for downloads under way. Run the copy locally
 with `npx wrangler dev` and `curl "localhost:8787/cdn-cgi/handler/scheduled"`.
+
+The same run saves the repository's GitHub star count to `stars.json` in the bucket. `/stars`
+serves it, and `main.js` shows it beside the GitHub link in the header. A failed count keeps the
+last one; until the first count, or without scripts, the link shows no number.
+
+`/` opens in the visitor's language: `worker.js` sends a browser that prefers Traditional Chinese,
+English, Japanese or Korean to that page, and one that prefers none of the five to English. A
+language picked in the menu is kept in the `lang` cookie and wins over the browser's; links from the
+site itself, and requests without `Accept-Language` such as crawlers, get the Simplified Chinese page.
 
 ## Languages
 

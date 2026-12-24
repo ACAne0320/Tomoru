@@ -50,7 +50,7 @@
 
 22. `tween`（`site/public/studio.js`）用 `requestAnimationFrame` 逐帧移动光标和被拖动的东西，新的移动打断旧的。先把终点写进样式再从起点做动画，有时会先闪到终点一帧，看着像抽搐。
 23. `.cam`（`site/public/styles.css`）把缩放声明两次。能用长度除以长度的浏览器用第二行 `calc(100cqw / (var(--w) * 1px))`；不能的丢掉它，用第一行 `tan(atan2(…))`，同样是 a/b。顺序很重要：Safari 26 在 `atan2` 里算错 `cqw`，但能做除法。没有脚本时靠它缩放；演示播放时写上自己的 transform 覆盖它。
-24. `icons.html`（`site/src/partials/`）是 Lucide 图标（ISC）的 sprite，和应用用的是同一套。
+24. `icons.html`（`site/src/partials/`）是 Kubai Icons 线性图标（MIT）静止状态的 sprite，和应用用的是同一套、同样的图标（`app/internal/ui/assets/assets.go`）；GitHub 图标仍是 Lucide（ISC）。
 
 ## 影响与取舍
 

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-<https://tomoru.acane.dev>，用 Cloudflare Workers 的静态资源托管，下载由 `worker.js` 处理。
+<https://tomoru.acane.dev>，用 Cloudflare Workers 的静态资源托管，首页语言、下载和星标数由 `worker.js` 处理。
 
 - `src/`：页面模板；`src/partials/`：各页共用的片段（页头、页脚、图标、作者的 JSON-LD）。
 - `locales/`：页面文字，每种语言一个文件，`zh-Hans.json` 是源。`locales/help/` 以同样方式放帮助页的文字。
@@ -14,6 +14,8 @@
 ## 页面
 
 页面里的 `{{key}}` 取自对应语言的文件，可以含 HTML；`{{key|plain}}` 是去掉标签的纯文本，用在属性和标题里；`{{key|json}}` 是 JSON，用在脚本里。`{{$name}}` 由 `build.mjs` 按页面和语言生成：`$lang`、`$url`、`$home`、`$homeUrl`、hreflang 链接和语言菜单。`{{>name}}` 放入 `src/partials/name`。`main.js` 的文字从页面的 `#strings` 读（`js` 这一组）。
+
+切换语言时用跨文档的 View Transition 过渡到新页面（`styles.css`）：菜单收回按钮，语言名和首页标语像字幕换行一样换成新语言，页面其余部分淡入淡出。别的链接由 `main.js` 跳过这个过渡。不支持的浏览器和开启“减少动态效果”时直接打开页面。
 
 首页的演示是用 HTML 画的录屏：每个 `.studio` 按 `--w`、`--h` 的尺寸排好画面，`studio.js` 把它缩放进页面，看得见时按脚本播放（光标、点击、镜头推近、按键）。HTML 里写的是没有脚本或要少动时显示的那一帧；画面里 app 界面的文字跟 `app/locales/` 里的一致。
 
@@ -34,6 +36,10 @@
 `/download/mac`、`/download/windows`、`/download/windows-arm64`、`/download/linux` 和 `/download/linux-arm64` 给出对应系统最新的安装包（Linux 是 Debian 包）。中国大陆访问 GitHub 常常很慢，那里的访客从 R2 存储桶 `tomoru-releases` 下载，别处的跳到 GitHub Release。`?from=github` 或 `?from=cloudflare` 指定来源，供下载按钮下面那一行用。`main.js` 把按钮指向访客的系统，Arm 的 Windows 或 Linux 电脑给 arm64 安装包；没有它时按钮打开最新版本的 Release 页面。
 
 定时触发器每半小时把 GitHub 上最新发布的版本（不含草稿和预发布）的安装包复制进存储桶，按它的 `SHA256SUMS` 校验，然后把 `latest.json` 换成它，上一版留着，让正在下载的人下完。本地运行 `npx wrangler dev`，再 `curl "localhost:8787/cdn-cgi/handler/scheduled"` 就能跑一次复制。
+
+同一次运行还把仓库在 GitHub 上的星标数存进存储桶的 `stars.json`。`/stars` 返回它，`main.js` 把它显示在页头的 GitHub 链接旁；获取失败时保留上一次的数字；第一次获取成功之前，或者没有脚本时，链接不显示数字。
+
+`/` 按访客的语言打开：浏览器首选繁体中文、英语、日语或韩语时，`worker.js` 跳到对应页面；五种都不是时跳到英语。在菜单里选过的语言存在 `lang` cookie 里，优先于浏览器语言；从站内链接过来的，以及不带 `Accept-Language` 的请求（比如爬虫），打开简体中文页。
 
 ## 语言
 

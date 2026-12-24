@@ -11,8 +11,8 @@
           <summary aria-label="{{header.language|plain}}"><svg class="icon"><use href="#i-languages"/></svg><span>{{$name}}</span></summary>
           <ul>{{$menu}}</ul>
         </details>
-        <a class="icon-link" href="https://github.com/ACAne0320/Tomoru" aria-label="{{header.githubLabel|plain}}"><svg class="icon"><use href="#i-github"/></svg></a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/ACAne0320/Tomoru/releases/latest" data-download>{{nav.download}}</a>
+        <a class="gh-link" href="https://github.com/ACAne0320/Tomoru" aria-label="{{header.githubLabel|plain}}"><svg class="icon"><use href="#i-github"/></svg><span class="gh-stars" data-stars></span></a>
+        <a class="btn btn-primary btn-sm" href="{{$home}}#start">{{nav.download}}</a>
       </div>
     </div>
   </header>
