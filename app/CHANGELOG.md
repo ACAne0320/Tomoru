@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### New
+
+- History: search every session at once, select text in a line, or copy a line with its button.
+  Handy for finding a name a character used a few episodes back.
+  ([#268](https://github.com/ACAne0320/Tomoru/issues/268),
+  [#269](https://github.com/ACAne0320/Tomoru/pull/269))
+
 ### Improved
 
 - Dragging the subtitles or a style slider is smoother: settings are saved in the background.
