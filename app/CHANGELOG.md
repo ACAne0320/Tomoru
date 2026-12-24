@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
+
+Meeting mode gets a close button, and pausing keeps the sentence someone was still saying. On
+Windows, the scene menu and Settings no longer leave Tomoru in front.
 
 ### Improved
 
