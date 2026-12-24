@@ -43,7 +43,7 @@ func Diarizer(gpu bool) Model {
 		},
 	}
 	if a, ok := runtimeArchive(gpu); ok {
-		m.Archive = &Archive{Name: a.Name, Size: a.Size, SHA256: a.SHA256, Links: links(a.Name)}
+		m.Archive = &Archive{Name: a.Name, Size: a.Size, SHA256: a.SHA256, Links: links(a.Name), Version: nemoSpeechTag}
 	}
 	for _, f := range m.Files {
 		m.Size += f.Size

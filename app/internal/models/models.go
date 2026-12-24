@@ -73,10 +73,11 @@ type File struct {
 }
 
 type Archive struct {
-	Name   string
-	Size   int64
-	SHA256 string
-	Links  []string
+	Name    string
+	Size    int64
+	SHA256  string
+	Links   []string
+	Version string
 }
 
 var Qwen3ASRLangs = []string{

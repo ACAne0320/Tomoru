@@ -78,6 +78,7 @@ type Models interface {
 	Status(id string) models.Status
 	Path(id string) string
 	LibDir(id string) string
+	Outdated(id string) bool
 	Download(id string)
 	Cancel(id string)
 	Delete(id string) error
@@ -145,13 +146,14 @@ type Core struct {
 	speak    context.CancelFunc
 	speakRun int
 
-	runSince    time.Time
-	runEngines  usage.Engines
-	speakers    bool
-	speakersErr error
-	diarizer    models.State
-	claim       *serverClaim
-	ledger      usage.Ledger
+	runSince     time.Time
+	runEngines   usage.Engines
+	speakers     bool
+	speakersErr  error
+	diarizer     models.State
+	runtimeAsked bool
+	claim        *serverClaim
+	ledger       usage.Ledger
 }
 
 type App struct {

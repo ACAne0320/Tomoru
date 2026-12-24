@@ -182,6 +182,23 @@ const libDir = "lib"
 
 func libPath(dir string, mod Model) string { return filepath.Join(dir, mod.Dir, libDir) }
 
+const versionFile = "version"
+
+func current(dir string, mod Model) bool {
+	b, err := os.ReadFile(filepath.Join(libPath(dir, mod), versionFile))
+	return err == nil && string(b) == mod.Archive.Version
+}
+
+func (m *Manager) Outdated(id string) bool {
+	mod, ok := m.model(id)
+	if !ok || mod.Archive == nil {
+		return false
+	}
+	dir := m.Dir()
+	fi, err := os.Stat(libPath(dir, mod))
+	return err == nil && fi.IsDir() && !current(dir, mod)
+}
+
 func have(dir string, mod Model) (done int64, all bool) {
 	all = true
 	for _, f := range mod.Files {
@@ -195,7 +212,7 @@ func have(dir string, mod Model) (done int64, all bool) {
 		}
 	}
 	if a := mod.Archive; a != nil {
-		if fi, err := os.Stat(libPath(dir, mod)); err == nil && fi.IsDir() {
+		if current(dir, mod) {
 			done += a.Size
 			return done, all
 		}
@@ -345,7 +362,7 @@ func (m *Manager) download(ctx context.Context, mod Model, j *job) error {
 
 func (m *Manager) downloadArchive(ctx context.Context, mod Model, a Archive, j *job, before int64) error {
 	lib := libPath(m.Dir(), mod)
-	if fi, err := os.Stat(lib); err == nil && fi.IsDir() {
+	if current(m.Dir(), mod) {
 		return nil
 	}
 	path := filepath.Join(m.Dir(), mod.Dir, a.Name)
@@ -361,7 +378,7 @@ func (m *Manager) downloadArchive(ctx context.Context, mod Model, a Archive, j *
 			return err
 		}
 	}
-	if err := unpack(ctx, path, lib); err != nil {
+	if err := unpack(ctx, path, lib, a.Version); err != nil {
 		return err
 	}
 	m.set(func() { j.state = Downloading })

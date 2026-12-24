@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-func unpack(ctx context.Context, archive, dir string) error {
+func unpack(ctx context.Context, archive, dir, version string) error {
 	tmp := dir + ".unpacking"
 	if err := os.RemoveAll(tmp); err != nil {
 		return err
@@ -26,6 +26,9 @@ func unpack(ctx context.Context, archive, dir string) error {
 		err = unzip(ctx, archive, tmp)
 	} else {
 		err = untar(ctx, archive, tmp)
+	}
+	if err == nil {
+		err = os.WriteFile(filepath.Join(tmp, versionFile), []byte(version), 0o644)
 	}
 	if err == nil {
 		err = os.RemoveAll(dir)

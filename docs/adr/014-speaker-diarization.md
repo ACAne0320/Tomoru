@@ -39,8 +39,10 @@ and 12 of 16 on the same audio.
    proxy the settings name. The archive is picked for the machine before the download starts —
    Metal on macOS arm64, Vulkan where Windows x64 or Linux x64 has a GPU and their CPU build
    otherwise, the CPU build on Windows arm64 and Linux arm64 — because each build links its own
-   backend. A runtime already unpacked stays as it is when the pin moves: the diarization calls
-   did not change between v0.3.0 and v0.4.0. Only the libraries are unpacked, into
+   backend. `lib` holds a `version` file with the pin it came from. When the pin moves, a runtime
+   from the older one counts as missing, so it is never loaded again, and the app downloads the
+   new archive by itself once the GPU probe has answered (so the right build is picked), once per
+   launch; the model file is kept. Until then speaker names are off. Only the libraries are unpacked, into
    `lib` beside the model; the archive is removed once they are there, and deleting the model
    takes the directory with it.
 5. **Geometry is `chunk 9` and `right context 4`** (80 ms frames, about a second of latency), with
@@ -93,6 +95,8 @@ and 12 of 16 on the same audio.
   later lines without a speaker and keeps its reason (`TestEndedDiarizerLeavesNoSpeaker`).
 - `app/internal/models/archive_test.go`: the archive's libraries are unpacked and the rest is not,
   the mirrors are tried in mirror order, and deleting the model takes the directory with it.
+  `TestOutdatedRuntimeReplaced`: a runtime without the pinned version is missing and is replaced;
+  `app/internal/core/speakers_test.go` `TestOutdatedRuntimeDownloadedOnceGPUKnown`.
 - `app/internal/segment/segment_test.go`: `TestSpeakerTurn`, `TestSpeakerKeepsSentence`,
   `TestSpeakerTurnKeepsVolatileOnce` (the grey line is committed once, not once per result),
   `TestSpeakerLost` (a lost diarizer ends the old voice's line instead of keeping its number).
