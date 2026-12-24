@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Pausing with on-device models no longer freezes the window for about half a second.
+  ([#261](https://github.com/ACAne0320/Tomoru/issues/261),
+  [#265](https://github.com/ACAne0320/Tomoru/pull/265))
+
 ## 0.3.1
 
 Meeting mode gets a close button, and pausing keeps the sentence someone was still saying. On
