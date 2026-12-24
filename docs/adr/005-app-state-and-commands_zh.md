@@ -14,7 +14,7 @@
 2. `apiKey`（`app/internal/core/cloud.go`）在凭据存储中把翻译服务的密钥命名为 `mt-key:<id>`，与识别服务的 `asr-key:<id>` 并列。
 3. `Core.DeleteEndpoint`（`app/internal/core/engines.go`）删除 API 后，字幕仍选着它：翻译以 `ErrNoEndpoint` 停止，而不是换用另一个引擎继续；`prefs.Load`（`app/internal/prefs/prefs.go`）也不会重置指向已不存在的 API 的 `MT`。图片也仍选着它：之后的图片以 `ErrNoEndpoint` 失败，发给测出不能读图片的 API 的图片以 `ErrNoVision` 失败，都不会改发云端（#128）。撤销会恢复该 API 和它的密钥，并在删除使翻译停止时重新开始翻译。
 4. `Core.Start`（`app/internal/core/session.go`）在会话的后台 `Prepare` 中、与翻译器一起读取云端识别的密钥，而不在主线程：凭据存储可能阻塞。
-5. `Core.freeModels`（`session.go`）：停止时停掉本地模型的 llama-server，归还内存（Qwen3-ASR 1.7B 与 Index-Translate 9B 合计 8.6 GB），但图片翻译正在使用的那个除外；再次开始时从系统文件缓存加载只需 1 到 3 秒。重启（例如切换语言时）保留它们。
+5. `Core.freeModels`（`session.go`）：停止时停掉本地模型的 llama-server，归还内存（Qwen3-ASR 1.7B 与 Index-Translate 9B 合计 8.6 GB），但图片翻译正在使用的那个除外；再次开始时从系统文件缓存加载只需 1 到 3 秒。重启（例如切换语言时）保留它们。它杀掉进程而不等它们退出（`Server.Release`）：在 Windows 上每次退出约需 230 ms，暂停曾让界面卡住半秒。下次开始时在主线程之外、不持有服务器的锁等它们退出，所以等待期间再次暂停也不会卡；移动或删除模型、退出应用仍会等待（`Server.Stop`）。
 6. `SessionController.apply`（`app/internal/core/session_controller.go`）把会话停下时的错误记进日志，并把没有错误就结束、或以 `*exec.ExitError` 结束（崩溃、被系统杀掉）的引擎报告为"引擎已退出"（`IsExited`）：退出码对用户没有意义。本地语音识别在创建处就被包一层（`app/internal/core/session.go` 的 `localStops`）：它停下时带的错误变成 `LocalASRStoppedError`，界面显示简短的提示而不是原始 HTTP/IPC 报错；`context.Canceled`、`batch.ErrBehind`、`*engine.Error` 和 `*exec.ExitError` 除外，保留各自的提示；启动失败的错误变成 `LocalASRError`。采集或会话本身的错误不会被当成识别的错误。
 7. `SessionController.apply` 只在显示内容变化时重绘（`sameShown`）：引擎的时钟每秒报告数次，却没有新东西可显示。
 8. `HistoryService.drain`（`app/internal/core/history_service.go`）按从旧到新写入等待重试的运行，每个写空后才写下一个，最后才写当前正在记录的会话，使重启不会丢掉上一次运行写入失败的句子，也不会把它们排到更新的句子之后。

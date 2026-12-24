@@ -115,7 +115,7 @@ func (c *Core) TranslateImage(pic []byte) {
 
 func (c *Core) releaseServer() {
 	if c.serving() == "" && !c.onDemandServer() && c.deps.Server != nil {
-		c.deps.Server.Stop()
+		c.deps.Server.Release()
 	}
 }
 

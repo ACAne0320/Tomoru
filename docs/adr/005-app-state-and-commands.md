@@ -30,7 +30,11 @@ general rules; this records only what they leave out.
 5. `Core.freeModels` (`session.go`): stopping stops the local models' llama-servers, which give
    their memory back (8.6 GB for Qwen3-ASR 1.7B and Index-Translate 9B), except the one a picture's
    translation is using; starting again loads them in 1 to 3 s from the system's file cache.
-   Restarting, as when the languages change, keeps them.
+   Restarting, as when the languages change, keeps them. It kills them without waiting for them to
+   exit (`Server.Release`): on Windows each exit took about 230 ms, and pausing froze the UI for
+   half a second. The next start waits for the exit off the main thread and without the server's
+   lock, so pausing again while it waits doesn't freeze either; moving or deleting models and
+   quitting still wait (`Server.Stop`).
 6. `SessionController.apply` (`app/internal/core/session_controller.go`) logs the error a session
    stopped with and reports an engine that ended without an error, or with an `*exec.ExitError` (a
    crash, killed by the system), as "the engine exited" (`IsExited`): its exit status means nothing

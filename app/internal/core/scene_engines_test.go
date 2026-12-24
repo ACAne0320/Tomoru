@@ -209,12 +209,12 @@ func TestRetranslatingKeepsLiveServer(t *testing.T) {
 	c.SetScene(a)
 	c.Start()
 	f.flush(t, 1)
-	stops := srv.stops
-	if _, err := cloud(context.Background()); err != nil || srv.stops != stops {
-		t.Errorf("an API made before the subtitles started stopped their server: %v, %d stops", err, srv.stops-stops)
+	releases := srv.releases
+	if _, err := cloud(context.Background()); err != nil || srv.releases != releases {
+		t.Errorf("an API made before the subtitles started stopped their server: %v, %d releases", err, srv.releases-releases)
 	}
-	if err := acquire(b); err != nil || srv.stops != stops {
-		t.Errorf("an API stopped the live server: %v, %d stops", err, srv.stops-stops)
+	if err := acquire(b); err != nil || srv.releases != releases {
+		t.Errorf("an API stopped the live server: %v, %d releases", err, srv.releases-releases)
 	}
 	if err := acquire(d); !errors.Is(err, ErrModelBusy) {
 		t.Errorf("another on-device model while subtitles run: %v", err)
