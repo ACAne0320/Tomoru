@@ -12,7 +12,8 @@
 ### Improved
 
 - Tell speakers apart now works on Windows on Arm.
-  ([#187](https://github.com/ACAne0320/Tomoru/issues/187))
+  ([#187](https://github.com/ACAne0320/Tomoru/issues/187),
+  [#271](https://github.com/ACAne0320/Tomoru/pull/271))
 - Dragging the subtitles or a style slider is smoother: settings are saved in the background.
   ([#262](https://github.com/ACAne0320/Tomoru/issues/262),
   [#266](https://github.com/ACAne0320/Tomoru/pull/266))
