@@ -1347,6 +1347,16 @@
   "@historySceneEmpty": {
     "description": "The history's list, filtered to a scene that has no sessions kept while others have."
   },
+  "historySaveFailed": "Couldn't save new subtitles: {reason}",
+  "@historySaveFailed": {
+    "description": "On the history page and Home while new subtitles can't be written to this computer, and why. They wait in memory and are saved once writing works again.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Access is denied."
+      }
+    }
+  },
   "allScenes": "All scenes",
   "@allScenes": {
     "description": "The history's filter that shows the sessions of every scene."

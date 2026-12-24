@@ -282,6 +282,7 @@
   "historyOff": "자막 저장이 꺼져 있어요. 켜면 번역한 자막이 이 컴퓨터에 저장돼요.",
   "noHistory": "영상이나 오디오를 재생하면 번역한 자막이 여기에 표시돼요.",
   "historySceneEmpty": "이 장면에는 아직 저장된 자막이 없어요",
+  "historySaveFailed": "새 자막을 저장하지 못했어요: {reason}",
   "allScenes": "모든 장면",
   "historyLines": "{n}문장",
   "deleteAll": "모두 삭제",

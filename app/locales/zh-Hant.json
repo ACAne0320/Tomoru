@@ -282,6 +282,7 @@
   "historyOff": "字幕紀錄沒有開啟。開啟後，翻譯過的字幕會儲存在這台電腦上。",
   "noHistory": "去播放一段影片或音訊，翻譯過的字幕會出現在這裡。",
   "historySceneEmpty": "這個場景還沒有字幕紀錄",
+  "historySaveFailed": "無法保存新字幕：{reason}",
   "allScenes": "全部場景",
   "historyLines": "{n} 句",
   "deleteAll": "全部刪除",

@@ -282,6 +282,7 @@
   "historyOff": "字幕の保存はオフです。オンにすると、翻訳した字幕がこのコンピュータに保存されます。",
   "noHistory": "動画や音声を再生すると、翻訳した字幕がここに表示されます。",
   "historySceneEmpty": "このシーンの字幕はまだ保存されていません",
+  "historySaveFailed": "新しい字幕を保存できませんでした：{reason}",
   "allScenes": "すべてのシーン",
   "historyLines": "{n} 文",
   "deleteAll": "すべて削除",

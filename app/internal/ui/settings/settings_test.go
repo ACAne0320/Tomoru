@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -921,6 +922,26 @@ func TestHistoryEmpty(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText(locales.NoTermsLearn()) || !tt.HasText(locales.LearnFromRecords()) {
 		t.Errorf("texts %q", tt.Texts())
+	}
+}
+
+func TestHistorySaveFailed(t *testing.T) {
+	k := coretest.NewWith(func(d *core.Deps) { d.HistoryDir = t.TempDir() })
+	s := New(k, &coretest.Nav{})
+	tt := ui.NewTester(s.View, Width, 1000)
+	want := locales.HistorySaveFailed("open 20261224-151906.jsonl: Access is denied.")
+	k.History = core.HistoryView{Loaded: true, SaveErr: errors.New("open 20261224-151906.jsonl: Access is denied.")}
+	for _, tab := range []shared.Page{shared.PageHome, shared.PageHistory} {
+		s.Tab = tab
+		tt.Frame()
+		if !tt.HasText(want) {
+			t.Errorf("%s: no save error in %q", tab, tt.Texts())
+		}
+	}
+	k.History.SaveErr = nil
+	tt.Frame()
+	if tt.HasText(want) {
+		t.Error("save error stays after saving works")
 	}
 }
 

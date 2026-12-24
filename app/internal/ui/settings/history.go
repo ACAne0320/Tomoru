@@ -59,6 +59,9 @@ func (s *Settings) history(c *ui.Context) {
 			k.UpdatePrefs(func(p *prefs.Prefs) { p.History = on })
 		}
 	})
+	if err := k.History.SaveErr; err != nil {
+		kit.NoticeCard(c, locales.HistorySaveFailed(err.Error()), nil)
+	}
 	if len(k.History.Records) > 0 {
 		ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
 			ui.Row(c).Grow(1).MinWidth(0).Gap(kit.Space(2)).Wrap().Role(ui.RoleGroup).Label(locales.Scene()).Children(func() {

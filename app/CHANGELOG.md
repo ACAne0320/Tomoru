@@ -13,6 +13,9 @@
 - Pausing with on-device models no longer freezes the window for about half a second.
   ([#261](https://github.com/ACAne0320/Tomoru/issues/261),
   [#265](https://github.com/ACAne0320/Tomoru/pull/265))
+- When new subtitles can't be saved to History, Home and History now say so and why.
+  ([#263](https://github.com/ACAne0320/Tomoru/issues/263),
+  [#267](https://github.com/ACAne0320/Tomoru/pull/267))
 
 ## 0.3.1
 
