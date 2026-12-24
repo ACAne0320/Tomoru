@@ -62,10 +62,11 @@ func (m *fakeModels) Move(to string, done func(error)) {
 }
 
 type fakeServer struct {
-	mu      sync.Mutex
-	ensured []string
-	stops   int
-	url     string
+	mu       sync.Mutex
+	ensured  []string
+	releases int
+	stops    int
+	url      string
 }
 
 func (s *fakeServer) Ensure(_ context.Context, path string) (string, error) {
@@ -77,6 +78,12 @@ func (s *fakeServer) Ensure(_ context.Context, path string) (string, error) {
 
 func (s *fakeServer) EnsureProjector(ctx context.Context, path string) (string, error) {
 	return s.Ensure(ctx, path)
+}
+
+func (s *fakeServer) Release() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.releases++
 }
 
 func (s *fakeServer) Stop() {
@@ -126,9 +133,9 @@ func TestLocalModel(t *testing.T) {
 	c.SetEngine("cloud")
 	f.flush(t, 1)
 	srv.mu.Lock()
-	stops := srv.stops
+	releases := srv.releases
 	srv.mu.Unlock()
-	if stops == 0 {
+	if releases == 0 {
 		t.Error("the server still runs")
 	}
 
@@ -459,9 +466,9 @@ func TestServedModel(t *testing.T) {
 	}
 	m.ready["sensevoice-small"] = true
 	c.deps.ASRPath = func() (string, error) { return "/asr", nil }
-	before := asrSrv.stops
+	before := asrSrv.releases
 	c.Choose(ASR, "sensevoice-small")
-	if asrSrv.stops == before {
+	if asrSrv.releases == before {
 		t.Error("recognition's server runs on, the model no longer used")
 	}
 	before = asrSrv.stops
@@ -484,7 +491,10 @@ func TestStopFreesModels(t *testing.T) {
 		defer srv.mu.Unlock()
 		asrSrv.mu.Lock()
 		defer asrSrv.mu.Unlock()
-		return srv.stops, asrSrv.stops
+		if srv.stops != 0 || asrSrv.stops != 0 {
+			t.Errorf("waited on the UI thread for llama-server to exit: translation %d, recognition %d times", srv.stops, asrSrv.stops)
+		}
+		return srv.releases, asrSrv.releases
 	}
 	c.Start()
 	f.flush(t, 1)

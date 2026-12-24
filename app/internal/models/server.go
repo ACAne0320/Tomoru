@@ -28,9 +28,10 @@ type Server struct {
 	projectorOf func(model string) string
 	warm        func(ctx context.Context, url string, picture bool) error
 
-	mu   sync.Mutex
-	cur  *process
-	logs io.Writer
+	mu      sync.Mutex
+	cur     *process
+	exiting <-chan struct{}
+	logs    io.Writer
 }
 
 type process struct {
@@ -133,6 +134,12 @@ func (s *Server) ensure(ctx context.Context, path string, sees bool) (string, er
 	return p.url, nil
 }
 
+func (s *Server) Release() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.killLocked()
+}
+
 func (s *Server) Stop() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -140,12 +147,19 @@ func (s *Server) Stop() {
 }
 
 func (s *Server) stopLocked() {
-	if s.cur != nil {
-		p := s.cur
+	s.killLocked()
+	if s.exiting != nil {
+		waitAtMost(s.exiting, shutdownWait)
+		s.exiting = nil
+	}
+}
+
+func (s *Server) killLocked() {
+	if p := s.cur; p != nil {
 		s.cur = nil
 		p.killed.Store(true)
 		_ = p.cmd.Process.Kill()
-		waitAtMost(p.done, shutdownWait)
+		s.exiting = p.done
 	}
 }
 

@@ -118,4 +118,5 @@ Each llama-server start costs one warm-up request, short once the driver has its
 - `app/internal/models/move_test.go`: `TestMoveSameDir`.
 - `app/internal/models/remove_test.go`: `TestRemove`.
 - `app/internal/core/remove_test.go`: `TestRemoveData`.
-- `app/internal/models/server_test.go`: `TestWarm`, `TestWarmExit`.
+- `app/internal/models/server_test.go`: `TestWarm`, `TestWarmExit`, `TestServerReleaseLeavesTheExitToStop`,
+  `TestEnsureStartsAfterTheReleasedChildExits`.
