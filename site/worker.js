@@ -33,12 +33,15 @@ export default {
 const homes = { 'zh-Hans': '/', 'zh-Hant': '/zh-hant/', en: '/en/', ja: '/ja/', ko: '/ko/' };
 
 async function home(request, env, url) {
-  const vary = { vary: 'Accept-Language, Cookie', 'cache-control': 'private, max-age=0' };
+  const vary = 'Accept-Language, Cookie, Referer';
   const lang = pick(request, url);
-  if (lang && lang !== 'zh-Hans') return new Response(null, { status: 302, headers: { location: homes[lang] + url.search, ...vary } });
+  if (lang && lang !== 'zh-Hans') {
+    return new Response(null, { status: 302, headers: { location: homes[lang] + url.search, vary, 'cache-control': 'private, max-age=0' } });
+  }
   const page = await env.ASSETS.fetch(request);
   const res = new Response(page.body, page);
-  for (const [k, v] of Object.entries(vary)) res.headers.set(k, v);
+  res.headers.append('vary', vary);
+  res.headers.set('cache-control', 'private, max-age=0');
   return res;
 }
 
@@ -47,13 +50,17 @@ function pick(request, url) {
   const chosen = request.headers.get('cookie')?.match(/(?:^|;\s*)lang=([\w-]+)/)?.[1];
   if (Object.hasOwn(homes, chosen ?? '')) return chosen;
   const wanted = (request.headers.get('accept-language') ?? '').split(',')
-    .map((part) => { const [tag, q] = part.trim().toLowerCase().split(';q='); return { tag, q: q ? Number(q) : 1 }; })
+    .map((part) => {
+      const [tag, ...params] = part.toLowerCase().split(';').map((p) => p.trim());
+      const q = params.find((p) => p.startsWith('q='));
+      return { tag, q: q ? Number(q.slice(2)) : 1 };
+    })
     .filter((w) => w.tag && w.tag !== '*' && w.q > 0)
     .sort((a, b) => b.q - a.q);
   if (!wanted.length) return null;
   for (const { tag } of wanted) {
     const [base] = tag.split('-');
-    if (base === 'zh') return /hant|-(tw|hk|mo)\b/.test(tag) ? 'zh-Hant' : 'zh-Hans';
+    if (base === 'zh') return !/-hans\b/.test(tag) && /-(hant|tw|hk|mo)\b/.test(tag) ? 'zh-Hant' : 'zh-Hans';
     if (Object.hasOwn(homes, base)) return base;
   }
   return 'en';
@@ -71,8 +78,9 @@ async function countStars(env) {
   const res = await fetch('https://api.github.com/repos/ACAne0320/Tomoru', {
     headers: { accept: 'application/vnd.github+json', 'user-agent': 'tomoru-site' },
   });
-  if (!res.ok) throw new Error(`GitHub repo: ${res.status}`);
+  if (!res.ok) return console.warn(`GitHub repo: ${res.status}, keeping the last star count`);
   const { stargazers_count: count } = await res.json();
+  if (typeof count !== 'number') return console.warn('GitHub repo: no star count, keeping the last one');
   await env.RELEASES.put('stars.json', JSON.stringify({ count }), { httpMetadata: { contentType: 'application/json' } });
 }
 

@@ -91,8 +91,8 @@ draft or a pre-release) to the bucket, checked against its `SHA256SUMS`, then sw
 with `npx wrangler dev` and `curl "localhost:8787/cdn-cgi/handler/scheduled"`.
 
 The same run saves the repository's GitHub star count to `stars.json` in the bucket. `/stars`
-serves it, and `main.js` shows it beside the GitHub link in the header; until the first run, or
-without scripts, the link shows no count.
+serves it, and `main.js` shows it beside the GitHub link in the header. A failed count keeps the
+last one; until the first count, or without scripts, the link shows no number.
 
 `/` opens in the visitor's language: `worker.js` sends a browser that prefers Traditional Chinese,
 English, Japanese or Korean to that page, and one that prefers none of the five to English. A

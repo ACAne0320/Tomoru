@@ -37,7 +37,7 @@
 
 定时触发器每半小时把 GitHub 上最新发布的版本（不含草稿和预发布）的安装包复制进存储桶，按它的 `SHA256SUMS` 校验，然后把 `latest.json` 换成它，上一版留着，让正在下载的人下完。本地运行 `npx wrangler dev`，再 `curl "localhost:8787/cdn-cgi/handler/scheduled"` 就能跑一次复制。
 
-同一次运行还把仓库在 GitHub 上的星标数存进存储桶的 `stars.json`。`/stars` 返回它，`main.js` 把它显示在页头的 GitHub 链接旁；第一次运行之前，或者没有脚本时，链接不显示数字。
+同一次运行还把仓库在 GitHub 上的星标数存进存储桶的 `stars.json`。`/stars` 返回它，`main.js` 把它显示在页头的 GitHub 链接旁；获取失败时保留上一次的数字；第一次获取成功之前，或者没有脚本时，链接不显示数字。
 
 `/` 按访客的语言打开：浏览器首选繁体中文、英语、日语或韩语时，`worker.js` 跳到对应页面；五种都不是时跳到英语。在菜单里选过的语言存在 `lang` cookie 里，优先于浏览器语言；从站内链接过来的，以及不带 `Accept-Language` 的请求（比如爬虫），打开简体中文页。
 

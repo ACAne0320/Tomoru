@@ -63,17 +63,29 @@
     let shutting = null;
     let inside = false;
     let timer;
+    const summary = menu.querySelector('summary');
     const close = () => {
+      clearTimeout(timer);
       if (!menu.open || shutting) return;
       if (still.matches) { menu.open = false; return; }
-      shutting = list.animate([{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 100% 0)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
-      shutting.finished.then(() => { menu.open = false; shutting.cancel(); shutting = null; }, () => { shutting = null; });
+      const anim = list.animate([{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 100% 0)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+      shutting = anim;
+      anim.finished.then(() => {
+        if (shutting !== anim) return;
+        shutting = null;
+        menu.open = false;
+        anim.cancel();
+      }, () => {});
+    };
+    const reopen = () => {
+      shutting?.cancel();
+      shutting = null;
     };
     menu.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse' || !hover.matches) return;
       inside = true;
       clearTimeout(timer);
-      shutting?.cancel();
+      reopen();
       menu.open = true;
     });
     menu.addEventListener('pointerleave', (e) => {
@@ -81,17 +93,23 @@
       inside = false;
       timer = setTimeout(close, 200);
     });
-    menu.querySelector('summary').addEventListener('click', (e) => {
+    summary.addEventListener('click', (e) => {
       if (!menu.open) return;
       e.preventDefault();
-      if (!inside) close();
+      if (shutting) reopen();
+      else if (!inside || e.detail === 0) close();
     });
+    menu.addEventListener('focusout', (e) => { if (!inside && !menu.contains(e.relatedTarget)) close(); });
     document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !menu.open) return;
+      if (menu.contains(document.activeElement)) summary.focus();
+      close();
+    });
     let switching = false;
     menu.addEventListener('click', (e) => {
       const link = e.target.closest('a[hreflang]');
-      if (!link) return;
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       document.cookie = `lang=${link.hreflang}; path=/; max-age=31536000; samesite=lax`;
       if (!link.hasAttribute('aria-current')) switching = true;
     });

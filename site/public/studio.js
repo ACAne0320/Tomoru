@@ -465,7 +465,7 @@
       await s.wait(500);
       push(subs, lines[0].cloneNode(true));
       await s.wait(1900);
-      push(subs, lines[1].cloneNode(true));
+      push(subs, lines[1].cloneNode(true), 1);
       await s.wait(1500);
       await s.move(ov, { fx: 0.4, fy: 0.7 });
       ov.classList.add('hover');
