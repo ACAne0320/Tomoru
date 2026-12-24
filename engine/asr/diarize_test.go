@@ -2,6 +2,8 @@ package main
 
 import (
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -31,5 +33,23 @@ func TestSolo(t *testing.T) {
 		if ok != c.ok || spk != c.speaker || math.Abs(at-c.at) > 0.09 {
 			t.Errorf("%s: %v, %d, %v; want %v, %d, %v", c.name, at, spk, ok, c.at, c.speaker, c.ok)
 		}
+	}
+}
+
+func TestFindLibAnyABIVersion(t *testing.T) {
+	for _, lib := range []string{"nemo_speech_asr_c.dll", "nemo_speech_asr_c-3.dll"} {
+		dir := t.TempDir()
+		for _, name := range []string{"ggml.dll", "nemo_speech_asr.dll", lib} {
+			if err := os.WriteFile(filepath.Join(dir, name), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := findLib(dir, "nemo_speech_asr_c*.dll")
+		if err != nil || filepath.Base(got) != lib {
+			t.Errorf("found %q, %v; want %s", got, err, lib)
+		}
+	}
+	if _, err := findLib(t.TempDir(), "nemo_speech_asr_c*.dll"); err == nil {
+		t.Error("found a library in an empty folder")
 	}
 }

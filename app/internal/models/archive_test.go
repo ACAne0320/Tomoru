@@ -172,7 +172,7 @@ func TestDiarizer(t *testing.T) {
 	if !strings.HasSuffix(m.Archive.Links[0], m.Archive.Name) {
 		t.Errorf("links %q do not end with %q", m.Archive.Links, m.Archive.Name)
 	}
-	if m.Archive.Links[0] != m.Archive.Links[1] && strings.Split(m.Archive.Links[0], "/v0.3.0")[1] != strings.Split(m.Archive.Links[1], "/v0.3.0")[1] {
+	if m.Archive.Links[0] != m.Archive.Links[1] && strings.Split(m.Archive.Links[0], "/"+nemoSpeechTag)[1] != strings.Split(m.Archive.Links[1], "/"+nemoSpeechTag)[1] {
 		t.Errorf("the mirrors hold different files: %q", m.Archive.Links)
 	}
 }

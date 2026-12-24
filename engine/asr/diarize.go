@@ -45,19 +45,32 @@ type diarizer struct {
 	after         float64
 }
 
-func libName() string {
+func libPattern() string {
 	switch runtime.GOOS {
 	case "windows":
-		return "nemo_speech_asr_c.dll"
+		return "nemo_speech_asr_c*.dll"
 	case "darwin":
 		return "libnemo_speech_asr_c.dylib"
 	}
 	return "libnemo_speech_asr_c.so"
 }
 
+func findLib(dir, pattern string) (string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", err
+	}
+	for _, e := range entries {
+		if ok, _ := filepath.Match(pattern, e.Name()); ok {
+			return filepath.Join(dir, e.Name()), nil
+		}
+	}
+	return "", fmt.Errorf("diarize: no %s in %s", pattern, dir)
+}
+
 func openDiarizer(lib, model string, gpu, chunk, right int32, minDur float64) (*diarizer, error) {
-	path := filepath.Join(lib, libName())
-	if _, err := os.Stat(path); err != nil {
+	path, err := findLib(lib, libPattern())
+	if err != nil {
 		return nil, err
 	}
 	handle, err := openLibrary(path)
