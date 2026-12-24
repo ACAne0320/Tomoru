@@ -19,6 +19,8 @@ func toolWindow(w *mygo.Window) {
 
 const panelFloats, nativeEdges, nativeInset = true, true, 5
 
+func GiveBackForeground(*mygo.Window) {}
+
 var pointerUnseen = os.Getenv("WAYLAND_DISPLAY") != ""
 
 func isWaylandWindow() bool {
