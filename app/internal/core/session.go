@@ -256,6 +256,7 @@ func (c *Core) Shutdown() {
 		log.Println("shutdown: some workers did not stop within 3 seconds")
 	}
 	c.SavePrefs()
+	c.FlushSettings()
 }
 
 func (c *Core) Stop() {

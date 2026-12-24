@@ -740,7 +740,7 @@ func TestMoveModels(t *testing.T) {
 	for _, fails := range []bool{false, true} {
 		t.Run(map[bool]string{false: "moved", true: "failed"}[fails], func(t *testing.T) {
 			c, f, m, srv, _ := engineCore(t)
-			c.deps.PrefsPath = filepath.Join(t.TempDir(), "settings.json")
+			c.deps.PrefsPath = saveIn(t, c, "settings.json")
 			m.dir, m.ready["local-2b"] = "/models", true
 			c.SetEngine("local-2b")
 			c.Start()
@@ -765,6 +765,7 @@ func TestMoveModels(t *testing.T) {
 			}
 			m.moved(err)
 			f.flush(t, 1)
+			c.FlushSettings()
 			saved, _ := prefs.Load(c.deps.PrefsPath, "en")
 			want := filepath.Join("/elsewhere", models.FolderName)
 			if fails {
