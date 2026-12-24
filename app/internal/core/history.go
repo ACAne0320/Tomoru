@@ -9,15 +9,16 @@ import (
 )
 
 type HistoryView struct {
-	Loaded  bool
-	Loading bool
-	Records []history.Record
-	Err     error
-	SaveErr error
-	Shown   string
-	Lines   []history.Entry
-	Query   string
-	Found   map[string]int
+	Loaded    bool
+	Loading   bool
+	Records   []history.Record
+	Err       error
+	SaveErr   error
+	Shown     string
+	Lines     []history.Entry
+	Query     string
+	Found     map[string]int
+	Searching bool
 }
 
 func (c *Core) HistoryOn() bool { return c.deps.HistoryDir != "" }
@@ -94,7 +95,7 @@ func (c *HistoryService) ShowHistory(path string) {
 func (c *HistoryService) SearchHistory(query string) {
 	c.searchGen++
 	gen, rs := c.searchGen, c.History.Records
-	c.History.Query = query
+	c.History.Query, c.History.Searching = query, query != ""
 	if query == "" {
 		c.History.Found = nil
 		c.changed()
@@ -104,7 +105,7 @@ func (c *HistoryService) SearchHistory(query string) {
 		found := history.Search(rs, query)
 		c.work.Post(func() {
 			if gen == c.searchGen {
-				c.History.Found = found
+				c.History.Found, c.History.Searching = found, false
 				c.changed()
 			}
 		})

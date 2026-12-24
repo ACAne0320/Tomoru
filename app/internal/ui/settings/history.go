@@ -89,7 +89,7 @@ func (s *Settings) history(c *ui.Context) {
 				}
 			})
 			kit.TextField(c, &e.query).Placeholder(locales.HistorySearch()).Label(locales.HistorySearch()).Width(kit.Space(56)).Shrink(0)
-			if kit.Off(c, kit.DeleteButton(c, kit.Small, locales.DeleteAll()), len(shown) == 0).Clicked() {
+			if kit.Off(c, kit.DeleteButton(c, kit.Small, locales.DeleteAll()), len(shown) == 0 || k.History.Searching).Clicked() {
 				paths := make([]string, len(shown))
 				for i, r := range shown {
 					paths[i] = r.Path

@@ -104,8 +104,11 @@ func TestSearchHistory(t *testing.T) {
 	}
 
 	c.SearchHistory("クラウド")
+	if !c.History.Searching {
+		t.Fatal("old matches not marked as waiting for the new search")
+	}
 	f.flush(t, 1)
-	if c.History.Found[ff7] != 1 || len(c.History.Found) != 1 {
+	if c.History.Searching || c.History.Found[ff7] != 1 || len(c.History.Found) != 1 {
 		t.Fatalf("found %v", c.History.Found)
 	}
 	keepSession(t, c.deps.HistoryDir, "ff7", start.Add(2*time.Hour), "クラウドだ")
