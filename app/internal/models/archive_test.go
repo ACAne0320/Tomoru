@@ -172,7 +172,7 @@ func TestDiarizer(t *testing.T) {
 	if !strings.HasSuffix(m.Archive.Links[0], m.Archive.Name) {
 		t.Errorf("links %q do not end with %q", m.Archive.Links, m.Archive.Name)
 	}
-	if m.Archive.Links[0] != m.Archive.Links[1] && strings.Split(m.Archive.Links[0], "/v0.3.0")[1] != strings.Split(m.Archive.Links[1], "/v0.3.0")[1] {
+	if m.Archive.Links[0] != m.Archive.Links[1] && strings.Split(m.Archive.Links[0], "/"+nemoSpeechTag)[1] != strings.Split(m.Archive.Links[1], "/"+nemoSpeechTag)[1] {
 		t.Errorf("the mirrors hold different files: %q", m.Archive.Links)
 	}
 }
@@ -189,5 +189,44 @@ func TestDiarizerRuntimeAfterGPUFound(t *testing.T) {
 	found.Store(true)
 	if got := m.diarizer().Archive.Name; got != gpu.Name {
 		t.Errorf("runtime %s once the GPU is found", got)
+	}
+}
+
+func TestOutdatedRuntimeReplaced(t *testing.T) {
+	archive := tarball(t, entry{"rt/lib/libnemo_speech_asr_c.so", "the new library", ""})
+	model := []byte("the speaker model")
+	old := All
+	All = []Model{{ID: "a", Dir: "a", Size: int64(len(model) + len(archive)), Repo: "r",
+		Files:   []File{{"a.gguf", int64(len(model)), sha(model)}},
+		Archive: &Archive{Name: "rt.tar.gz", Size: int64(len(archive)), SHA256: sha(archive), Links: []string{"https://github.test/rt.tar.gz"}, Version: "v2"},
+	}}
+	t.Cleanup(func() { All = old })
+	var asked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		if r.URL.Path != "/rt.tar.gz" {
+			t.Errorf("asked for %s", r.URL.Path)
+		}
+		w.Write(archive)
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "a", "lib"), 0o755)
+	os.WriteFile(filepath.Join(dir, "a", "a.gguf"), model, 0o644)
+	os.WriteFile(filepath.Join(dir, "a", "lib", "old.so"), []byte("the old library"), 0o644)
+	m := NewManager(dir, HuggingFaceFirst, nil)
+	defer m.Close()
+	redirect(m, srv)
+
+	if st := m.Status("a"); st.State != Missing || st.Done != int64(len(model)) || !m.Outdated("a") {
+		t.Fatalf("a runtime from an older pin: %+v, outdated %v", st, m.Outdated("a"))
+	}
+	m.Download("a")
+	wait(t, m, "a", Ready)
+	if m.Outdated("a") || asked.Load() != 1 {
+		t.Errorf("outdated %v after %d requests", m.Outdated("a"), asked.Load())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "a", "lib", "old.so")); !os.IsNotExist(err) {
+		t.Error("the old runtime is left")
 	}
 }

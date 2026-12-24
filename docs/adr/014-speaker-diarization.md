@@ -31,13 +31,18 @@ and 12 of 16 on the same audio.
 3. **The runtime is loaded at run time, not linked.** NeMo-Speech.cpp ships per-backend archives
    (Metal, CUDA, Vulkan, CPU), and a build linked against one fails to start where its GPU library
    is missing — taking recognition down with it. `purego` opens
-   `nemo_speech_asr_c.{dylib,so,dll}`, so a broken or missing runtime costs diarization only, and
-   the reason reaches the log and the settings note.
+   `nemo_speech_asr_c.{dylib,so}`, or on Windows the `nemo_speech_asr_c*.dll` in the folder (v0.4.0
+   puts the ABI number in the name, `nemo_speech_asr_c-3.dll`), so a broken or missing runtime
+   costs diarization only, and the reason reaches the log and the settings note.
 4. **The runtime is part of the model in the catalogue**: one download of the GGUF and a pinned
-   NeMo-Speech.cpp v0.3.0 archive, from GitHub first and its ModelScope mirror second, through the
+   NeMo-Speech.cpp v0.4.0 archive, from GitHub first and its ModelScope mirror second, through the
    proxy the settings name. The archive is picked for the machine before the download starts —
    Metal on macOS arm64, Vulkan where Windows x64 or Linux x64 has a GPU and their CPU build
-   otherwise — because each build links its own backend. Only the libraries are unpacked, into
+   otherwise, the CPU build on Windows arm64 and Linux arm64 — because each build links its own
+   backend. `lib` holds a `version` file with the pin it came from. When the pin moves, a runtime
+   from the older one counts as missing, so it is never loaded again, and the app downloads the
+   new archive by itself once the GPU probe has answered (so the right build is picked), once per
+   launch; the model file is kept. Until then speaker names are off. Only the libraries are unpacked, into
    `lib` beside the model; the archive is removed once they are there, and deleting the model
    takes the directory with it.
 5. **Geometry is `chunk 9` and `right context 4`** (80 ms frames, about a second of latency), with
@@ -77,10 +82,10 @@ and 12 of 16 on the same audio.
   sizes stay.
 - **Apple's recognition is still left out**: its audio never reaches the app, so macOS with Apple's
   recognition shows no names.
-- **Windows arm64 has no archive to download**: NVIDIA's only one needs CUDA, so it gets no
-  speaker names until they ship a CPU build (NVIDIA/NeMo-Speech.cpp#118); the setting does not
-  appear there. Linux x64 (Plasma, Vulkan on a GTX 1650) and Windows x64 (Vulkan) were tried in
-  the app; Windows x64 also through `tomoru-asr diarize` with the CPU.
+- **Windows arm64 runs on the CPU**: NVIDIA added a CPU archive for it in v0.4.0
+  (NVIDIA/NeMo-Speech.cpp#118). No Windows on Arm machine has run it; its libraries are all arm64
+  and need nothing beyond Windows itself. Linux x64 (Plasma, Vulkan on a GTX 1650) and Windows
+  x64 (Vulkan) were tried in the app; Windows x64 also through `tomoru-asr diarize` with the CPU.
 
 ## Evidence
 
@@ -90,6 +95,8 @@ and 12 of 16 on the same audio.
   later lines without a speaker and keeps its reason (`TestEndedDiarizerLeavesNoSpeaker`).
 - `app/internal/models/archive_test.go`: the archive's libraries are unpacked and the rest is not,
   the mirrors are tried in mirror order, and deleting the model takes the directory with it.
+  `TestOutdatedRuntimeReplaced`: a runtime without the pinned version is missing and is replaced;
+  `app/internal/core/speakers_test.go` `TestOutdatedRuntimeDownloadedOnceGPUKnown`.
 - `app/internal/segment/segment_test.go`: `TestSpeakerTurn`, `TestSpeakerKeepsSentence`,
   `TestSpeakerTurnKeepsVolatileOnce` (the grey line is committed once, not once per result),
   `TestSpeakerLost` (a lost diarizer ends the old voice's line instead of keeping its number).
@@ -111,5 +118,10 @@ and 12 of 16 on the same audio.
   podcasts through the real services. With Qwen Cloud, 278 lines, the voice at a line's start
   names 65% of them right and the voice covering most of the line 71%; with OpenAI Realtime
   (`gpt-live-transcribe`), 250 lines, 65% against 77%.
+- v0.3.0 against v0.4.0 through `tomoru-asr diarize`: the three 300 s podcasts with Metal on this
+  Mac give 126 and 125 turns, all of v0.4.0's within 0.25 s of v0.3.0's with the same speaker, in
+  the same time; 90 s of `en-podcast-lex` gives the same 13 turns on Linux x64 (CPU and Vulkan on a
+  GTX 1650) and Windows x64 (CPU and Vulkan on an RTX 5060). v0.4.0's first Vulkan start on
+  Windows compiles its shaders (13.6 s, then 1.6 s).
 - Reading segments only when the frame count moves: 20 minutes of the four podcasts through
   `tomoru-asr diarize` with Metal take 2.0 s of CPU instead of 5.0, with the same 103 turns.

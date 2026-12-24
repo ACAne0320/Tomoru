@@ -22,11 +22,13 @@ import (
 )
 
 type fakeModels struct {
-	ready  map[string]bool
-	state  map[string]models.State
-	dir    string
-	moving models.Move
-	moved  func(error)
+	ready    map[string]bool
+	state    map[string]models.State
+	outdated map[string]bool
+	asked    []string
+	dir      string
+	moving   models.Move
+	moved    func(error)
 }
 
 func (m *fakeModels) Status(id string) models.Status {
@@ -45,7 +47,11 @@ func (m *fakeModels) LibDir(id string) string {
 	}
 	return ""
 }
-func (m *fakeModels) Download(id string)     { m.ready[id] = true }
+func (m *fakeModels) Outdated(id string) bool { return m.outdated[id] }
+func (m *fakeModels) Download(id string) {
+	m.asked = append(m.asked, id)
+	m.ready[id] = true
+}
 func (m *fakeModels) Cancel(string)          {}
 func (m *fakeModels) Delete(id string) error { delete(m.ready, id); return nil }
 func (m *fakeModels) Dir() string            { return m.dir }

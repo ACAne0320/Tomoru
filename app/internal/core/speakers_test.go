@@ -31,3 +31,21 @@ func TestDiarizerWarmsOnceDownloaded(t *testing.T) {
 		t.Error("the diarizer was loaded again without a new download")
 	}
 }
+
+func TestOutdatedRuntimeDownloadedOnceGPUKnown(t *testing.T) {
+	c, _, m, _, _ := engineCore(t)
+	c.deps.ASRPath = func() (string, error) { return "", errors.New("no engine in tests") }
+	known := false
+	c.deps.GPU = func() (uint64, bool) { return 0, known }
+	m.outdated = map[string]bool{models.DiarizerID: true}
+	c.Changed()
+	if len(m.asked) != 0 {
+		t.Fatal("the runtime was fetched before the GPU was known, so its build may be the wrong one")
+	}
+	known = true
+	c.Changed()
+	c.Changed()
+	if len(m.asked) != 1 || m.asked[0] != models.DiarizerID {
+		t.Errorf("downloads asked: %q", m.asked)
+	}
+}

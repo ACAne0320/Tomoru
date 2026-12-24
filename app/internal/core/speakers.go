@@ -37,6 +37,7 @@ func (c *Core) speakerTurns(p prefs.Prefs) batch.Turns {
 func (c *Core) SpeakersFailed() error { return c.speakersErr }
 
 func (c *Core) useSpeakers() {
+	c.updateRuntime()
 	c.warmDiarizer()
 	if !c.Running {
 		return
@@ -60,6 +61,17 @@ func (c *Core) SetSpeakers(on bool) {
 	c.Prefs.Speakers = on
 	c.useSpeakers()
 	c.settingsChanged()
+}
+
+func (c *Core) updateRuntime() {
+	if c.runtimeAsked || c.deps.Models == nil || !c.deps.Models.Outdated(models.DiarizerID) {
+		return
+	}
+	if _, known := c.gpu(); !known {
+		return
+	}
+	c.runtimeAsked = true
+	c.deps.Models.Download(models.DiarizerID)
 }
 
 func (c *Core) warmDiarizer() {
