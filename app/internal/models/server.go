@@ -83,21 +83,33 @@ func (s *Server) ensure(ctx context.Context, path string, sees bool) (string, er
 	if sees && s.projectorOf != nil {
 		vision = s.projectorOf(path)
 	}
+	port := 0
 	s.mu.Lock()
-	if err := ctx.Err(); err != nil {
-		s.mu.Unlock()
-		return "", err
-	}
-	p, port := s.cur, 0
-	same := p != nil && p.model == path && !p.exited()
-	if !same || vision != "" && p.vision != vision {
-		if same {
-			port = p.port
-		}
-		s.stopLocked()
+	var p *process
+	for {
 		if err := ctx.Err(); err != nil {
 			s.mu.Unlock()
 			return "", err
+		}
+		p = s.cur
+		same := p != nil && p.model == path && !p.exited()
+		if same && (vision == "" || p.vision == vision) {
+			break
+		}
+		if same {
+			port = p.port
+		}
+		s.killLocked()
+		if done := s.exiting; done != nil {
+			s.mu.Unlock()
+			if err := waitExit(ctx, done); err != nil {
+				return "", err
+			}
+			s.mu.Lock()
+			if s.exiting == done {
+				s.exiting = nil
+			}
+			continue
 		}
 		var err error
 		if p, err = s.start(path, vision, port); err != nil {
@@ -105,13 +117,14 @@ func (s *Server) ensure(ctx context.Context, path string, sees bool) (string, er
 			return "", err
 		}
 		s.cur = p
+		break
 	}
 	s.mu.Unlock()
 	if err := p.wait(ctx); err != nil {
 		if port != 0 && ctx.Err() == nil {
 			s.mu.Lock()
 			if s.cur == p {
-				s.stopLocked()
+				s.killLocked()
 			}
 			s.mu.Unlock()
 			return s.ensure(ctx, path, sees)
@@ -152,6 +165,18 @@ func (s *Server) stopLocked() {
 		waitAtMost(s.exiting, shutdownWait)
 		s.exiting = nil
 	}
+}
+
+func waitExit(ctx context.Context, done <-chan struct{}) error {
+	timer := time.NewTimer(shutdownWait)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	return nil
 }
 
 func (s *Server) killLocked() {

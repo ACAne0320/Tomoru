@@ -43,4 +43,4 @@
 - `app/internal/models/move_test.go`：`TestMoveSameDir`。
 - `app/internal/models/remove_test.go`：`TestRemove`。
 - `app/internal/core/remove_test.go`：`TestRemoveData`。
-- `app/internal/models/server_test.go`：`TestWarm`、`TestWarmExit`、`TestServerReleaseLeavesTheExitToStop`、`TestEnsureStartsAfterTheReleasedChildExits`。
+- `app/internal/models/server_test.go`：`TestWarm`、`TestWarmExit`、`TestServerReleaseLeavesTheExitToStop`、`TestEnsureStartsAfterTheReleasedChildExits`、`TestReleaseDoesNotWaitForAnEnsureWaitingOnTheOldChild`。

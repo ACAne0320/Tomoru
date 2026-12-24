@@ -159,6 +159,31 @@ func TestEnsureStartsAfterTheReleasedChildExits(t *testing.T) {
 	}
 }
 
+func TestReleaseDoesNotWaitForAnEnsureWaitingOnTheOldChild(t *testing.T) {
+	s, _ := releasedSleeper(t)
+	s.bin = "does-not-exist"
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { _, err := s.Ensure(ctx, "model"); done <- err }()
+	time.Sleep(20 * time.Millisecond)
+	released := make(chan struct{})
+	go func() { s.Release(); close(released) }()
+	select {
+	case <-released:
+	case <-time.After(time.Second):
+		t.Fatal("Release waited behind an Ensure waiting for the old child")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancelled Ensure: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("cancelling did not stop Ensure waiting for the old child")
+	}
+}
+
 func releasedSleeper(t *testing.T) (*Server, chan struct{}) {
 	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestSleeper$")
