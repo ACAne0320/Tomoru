@@ -13,6 +13,7 @@ type HistoryView struct {
 	Loading bool
 	Records []history.Record
 	Err     error
+	SaveErr error
 	Shown   string
 	Lines   []history.Entry
 }

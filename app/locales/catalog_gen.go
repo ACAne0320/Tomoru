@@ -4193,6 +4193,24 @@ func (msgs Messages) HistorySceneEmpty() string {
 	return Catalog.Format(msgs.locale, "historySceneEmpty", nil)
 }
 
+// HistorySaveFailed says "Couldn't save new subtitles: {reason}"
+// in the language the app shows.
+//
+// On the history page and Home while new subtitles can't be written to this
+// computer, and why. They wait in memory and are saved once writing works
+// again.
+func HistorySaveFailed(reason string) string { return In(i18n.Locale()).HistorySaveFailed(reason) }
+
+// HistorySaveFailed says "Couldn't save new subtitles: {reason}"
+// in the language of msgs.
+//
+// On the history page and Home while new subtitles can't be written to this
+// computer, and why. They wait in memory and are saved once writing works
+// again.
+func (msgs Messages) HistorySaveFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "historySaveFailed", map[string]any{"reason": reason})
+}
+
 // AllScenes says "All scenes"
 // in the language the app shows.
 //
