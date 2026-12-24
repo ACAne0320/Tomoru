@@ -105,7 +105,7 @@ async function load() {
   }
   const { FileReferences: files } = await (await get('Tomoru.model3.json')).json();
   const atlas = new Image();
-  atlas.src = base + files.Textures[0];
+  atlas.src = base + files.Textures[0] + '?v=2';
   const [buffer, motion] = await Promise.all([
     get(files.Moc).then((r) => r.arrayBuffer()),
     get(files.Motions.Idle[0].File).then((r) => r.json()),
