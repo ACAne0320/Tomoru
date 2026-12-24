@@ -1357,6 +1357,28 @@
       }
     }
   },
+  "historySearch": "Search subtitles",
+  "@historySearch": {
+    "description": "Placeholder and label of the field that searches the lines of every session kept."
+  },
+  "historyMatches": "{n, plural, one {# match} other {# matches}}",
+  "@historyMatches": {
+    "description": "In the history's list while searching: how many lines of a session have what was typed.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "historyNoMatch": "No subtitles match",
+  "@historyNoMatch": {
+    "description": "The history's list when no line kept has what was typed in the search."
+  },
+  "copyLine": "Copy line",
+  "@copyLine": {
+    "description": "Button beside a line of a session kept that copies its original and translation."
+  },
   "allScenes": "All scenes",
   "@allScenes": {
     "description": "The history's filter that shows the sessions of every scene."
