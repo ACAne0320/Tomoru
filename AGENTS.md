@@ -5,4 +5,5 @@
 - Data goes only to the engine the user chose; when it fails, say why instead of falling back to another service.
 - User-facing copy: plain and short, no over-explaining, real anime or game examples, no list of models.
 - Never commit or push unless asked.
+- Open issues with `gh issue create --type Bug` (or `Feature`, `Task`), with no `[Bug]` or `[Feature]` in the title.
 - When opening an issue or pull request with AI assistance, end its body with a short line naming the model and harness (for example, `AI disclosure: <Model> via <Harness>`).
