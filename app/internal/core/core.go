@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"image"
-	"log"
 	"time"
 
 	"tomoru/internal/engine"
@@ -104,6 +103,7 @@ type Core struct {
 	*PreferencesService
 	*SceneService
 	SaveErr     error
+	files       saver
 	SystemProxy string
 	proxyAsked  time.Time
 
@@ -254,11 +254,23 @@ func (c *Core) changed() {
 	}
 }
 
-func (c *Core) SavePrefs() error {
-	c.SaveErr = errors.Join(c.PreferencesService.save(c.deps.PrefsPath), c.SceneService.save(c.deps.ScenesPath))
-	if c.SaveErr != nil {
-		log.Println("settings:", c.SaveErr)
+func (c *Core) SavePrefs() {
+	c.PreferencesService.save(c.deps.PrefsPath, &c.files)
+	c.SceneService.save(c.deps.ScenesPath, &c.files)
+	if c.files.dirty() {
+		c.work.Go(func() { c.files.flush(c.postSaveErr) })
 	}
+}
+
+func (c *Core) postSaveErr(err error) {
+	c.work.Post(func() {
+		c.SaveErr = err
+		c.changed()
+	})
+}
+
+func (c *Core) FlushSettings() error {
+	c.SaveErr = c.files.flush(nil)
 	return c.SaveErr
 }
 

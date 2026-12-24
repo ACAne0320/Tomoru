@@ -33,6 +33,7 @@ func TestNativePreferenceMenusPersist(t *testing.T) {
 	if got := k.Preferences().Font; got != "serif" {
 		t.Fatalf("font action: %s", got)
 	}
+	k.FlushSettings()
 	saved, err := prefs.Load(path, "en")
 	if err != nil {
 		t.Fatal(err)
@@ -67,6 +68,7 @@ func TestSystemFont(t *testing.T) {
 	if got := k.Preferences().Font; string(got) != family {
 		t.Fatalf("font %q, want %q", got, family)
 	}
+	k.FlushSettings()
 	if saved, _ := prefs.Load(path, "en"); string(saved.Font) != family {
 		t.Fatalf("saved font %q", saved.Font)
 	}
@@ -147,6 +149,7 @@ func TestHideAfter(t *testing.T) {
 	if tt.HasText(locales.HideWait()) {
 		t.Errorf("the seconds show with hiding off: %q", tt.Texts())
 	}
+	k.FlushSettings()
 	saved, err := prefs.Load(path, "en")
 	if err != nil {
 		t.Fatal(err)
@@ -172,6 +175,7 @@ func TestPauseAfter(t *testing.T) {
 	if tt.HasText(locales.PauseWait()) {
 		t.Errorf("the minutes show with pausing off: %q", tt.Texts())
 	}
+	k.FlushSettings()
 	saved, err := prefs.Load(path, "en")
 	if err != nil {
 		t.Fatal(err)
@@ -234,6 +238,7 @@ func TestInactiveSceneLanguageMenuPersists(t *testing.T) {
 	if err := tt.ChooseMenuItem(shared.LangName("ko")); err != nil {
 		t.Fatal(err)
 	}
+	k.FlushSettings()
 	saved, err := scene.Load(path)
 	if err != nil {
 		t.Fatal(err)

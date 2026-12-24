@@ -15,7 +15,7 @@ import (
 
 func sceneEngineCore(t *testing.T) (*Core, *fake, *fakeModels) {
 	c, f, m, _, _ := engineCore(t)
-	c.deps.ScenesPath = t.TempDir() + "/scenes.json"
+	c.deps.ScenesPath = saveIn(t, c, "scenes.json")
 	c.deps.ASRPath = func() (string, error) { return "/asr", nil }
 	c.useGlossary()
 	return c, f, m
@@ -139,7 +139,8 @@ func TestSceneRecognitionGoneFitsLanguage(t *testing.T) {
 	id := c.AddScene("VTuber")
 	c.SetSceneEngine(id, ASR, "sensevoice-small")
 	c.UpdateScene(id, func(sc *scene.Scene) { sc.ASR, sc.Src, sc.Tgt = "sensevoice-small", lang.Auto, "zh" })
-	if err := c.SavePrefs(); err != nil {
+	c.SavePrefs()
+	if err := c.FlushSettings(); err != nil {
 		t.Fatal(err)
 	}
 	c.Prefs.Scene, c.Prefs.Src, c.Prefs.Tgt = id, lang.Auto, "zh"
