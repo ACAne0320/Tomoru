@@ -4211,6 +4211,68 @@ func (msgs Messages) HistorySaveFailed(reason string) string {
 	return Catalog.Format(msgs.locale, "historySaveFailed", map[string]any{"reason": reason})
 }
 
+// HistorySearch says "Search subtitles"
+// in the language the app shows.
+//
+// Placeholder and label of the field that searches the lines of every
+// session kept.
+func HistorySearch() string { return In(i18n.Locale()).HistorySearch() }
+
+// HistorySearch says "Search subtitles"
+// in the language of msgs.
+//
+// Placeholder and label of the field that searches the lines of every
+// session kept.
+func (msgs Messages) HistorySearch() string {
+	return Catalog.Format(msgs.locale, "historySearch", nil)
+}
+
+// HistoryMatches says "{n, plural, one {# match} other {# matches}}"
+// in the language the app shows.
+//
+// In the history's list while searching: how many lines of a session have
+// what was typed.
+func HistoryMatches(n int) string { return In(i18n.Locale()).HistoryMatches(n) }
+
+// HistoryMatches says "{n, plural, one {# match} other {# matches}}"
+// in the language of msgs.
+//
+// In the history's list while searching: how many lines of a session have
+// what was typed.
+func (msgs Messages) HistoryMatches(n int) string {
+	return Catalog.Format(msgs.locale, "historyMatches", map[string]any{"n": n})
+}
+
+// HistoryNoMatch says "No subtitles match"
+// in the language the app shows.
+//
+// The history's list when no line kept has what was typed in the search.
+func HistoryNoMatch() string { return In(i18n.Locale()).HistoryNoMatch() }
+
+// HistoryNoMatch says "No subtitles match"
+// in the language of msgs.
+//
+// The history's list when no line kept has what was typed in the search.
+func (msgs Messages) HistoryNoMatch() string {
+	return Catalog.Format(msgs.locale, "historyNoMatch", nil)
+}
+
+// CopyLine says "Copy line"
+// in the language the app shows.
+//
+// Button beside a line of a session kept that copies its original and
+// translation.
+func CopyLine() string { return In(i18n.Locale()).CopyLine() }
+
+// CopyLine says "Copy line"
+// in the language of msgs.
+//
+// Button beside a line of a session kept that copies its original and
+// translation.
+func (msgs Messages) CopyLine() string {
+	return Catalog.Format(msgs.locale, "copyLine", nil)
+}
+
 // AllScenes says "All scenes"
 // in the language the app shows.
 //

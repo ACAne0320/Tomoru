@@ -16,6 +16,8 @@ type HistoryView struct {
 	SaveErr error
 	Shown   string
 	Lines   []history.Entry
+	Query   string
+	Found   map[string]int
 }
 
 func (c *Core) HistoryOn() bool { return c.deps.HistoryDir != "" }
@@ -49,6 +51,9 @@ func (c *HistoryService) LoadHistory() {
 			if grew {
 				c.ShowHistory(c.History.Shown)
 			}
+			if c.History.Query != "" {
+				c.SearchHistory(c.History.Query)
+			}
 			c.changed()
 		})
 	})
@@ -80,6 +85,26 @@ func (c *HistoryService) ShowHistory(path string) {
 		c.work.Post(func() {
 			if c.History.Shown == path {
 				c.History.Lines = es
+				c.changed()
+			}
+		})
+	})
+}
+
+func (c *HistoryService) SearchHistory(query string) {
+	c.searchGen++
+	gen, rs := c.searchGen, c.History.Records
+	c.History.Query = query
+	if query == "" {
+		c.History.Found = nil
+		c.changed()
+		return
+	}
+	c.work.Go(func() {
+		found := history.Search(rs, query)
+		c.work.Post(func() {
+			if gen == c.searchGen {
+				c.History.Found = found
 				c.changed()
 			}
 		})

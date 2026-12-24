@@ -23,6 +23,7 @@ type HistoryService struct {
 	writing        *historyPolicy
 	writingRun     *historyRun
 	histGen        int
+	searchGen      int
 	listed, purged bool
 }
 
