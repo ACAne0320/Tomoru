@@ -13,7 +13,7 @@ llama.cpp `b9840` copied `libomp140.x86_64.dll` from Visual Studio's
 Since [ggml-org/llama.cpp#26678](https://github.com/ggml-org/llama.cpp/pull/26678)
 its Windows release ships `libomp.dll` from the official LLVM 20.1.8 Windows
 installer, with that release's license as `LICENSE-LLVM-OpenMP`. Tomoru pins
-`b11960` (llama.cpp v0.8.0), which has it, and collects the license as
+`b13683`, which has it, and collects the license as
 `llvm-openmp.txt`. The release check still rejects `libomp140.x86_64.dll`.
 
 ## MyGo source: resolved
@@ -50,11 +50,15 @@ The release check still rejects a local `replace` of MyGo.
   OpenFst, simple-sentencepiece, Darts, KISS FFT, Eigen and hclust-cpp. Preserve
   corresponding source and build instructions for the actual binary, including
   any upstream patches; an Apache notice for the wrapper alone is insufficient.
-- **llama.cpp:** record release `b11960` (v0.8.0), commit
-  `8642541b255bfb5dc39cd351a178be09013a55d6`, and the platform archive hashes in
-  `scripts/fetch-llama.sh`. Notices for identified vendored JSON, HTTP, image,
-  subprocess, hashing (xxHash, rotate-bits; SHA-1 and SHA-256 are public domain)
-  and BoringSSL code are included, and on Windows LLVM's OpenMP runtime. The Linux archives
+- **llama.cpp:** record release `b13683` (1.2.0-dev), commit
+  `d5805a310531ead22814f7be4c148252bb0bcb4b`, and the platform archive hashes in
+  `scripts/fetch-llama.sh`. Notices for identified vendored JSON, HTTP, image
+  (Wuffs, which replaced stb_image), subprocess, hashing (xxHash, rotate-bits;
+  SHA-1 and SHA-256 are public domain) and BoringSSL code are included, and on
+  Windows LLVM's OpenMP runtime. Since ggml-org/llama.cpp#33639 the Windows and
+  Linux Vulkan backends build in Shaderc, SPIRV-Tools, glslang and SPIRV-Headers
+  at the commits in its `ggml/src/ggml-vulkan/cmake/shaderc/sources.json`; their
+  notices are `llama-shaderc.txt`, `glslang.txt` and `spirv-headers.txt`. The Linux archives
   use the system's OpenSSL 3, GNU OpenMP and Vulkan loader, which are not copied. Review the upstream release's
   embedded web UI and other enabled build features for additional notices;
   this inventory is not an exhaustive SBOM of that upstream binary.

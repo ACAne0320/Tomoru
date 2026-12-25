@@ -7,6 +7,7 @@ espeak-ng.txt	eSpeak NG	ed530aa113046142eb5115cf2fc9157854d0ffe1	GPL-3.0-or-late
 ext-data-control.txt	ext-data-control protocol (wayland-protocols)	1.45	HPND-sell-variant	https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/1.45/staging/ext-data-control/ext-data-control-v1.xml	Copyright block extracted verbatim from the protocol XML; the Linux engine's interface tables are written from it.
 feather.txt	Feather portions of Lucide	v4.29.2	MIT	https://github.com/feathericons/feather/blob/v4.29.2/LICENSE	Complete upstream file.
 fluidinference-model-card.md	FluidInference Core ML conversion	b419383c55c110e2c9271fa6ee0ea83d03c70d96	MIT (model declaration)	https://huggingface.co/FluidInference/silero-vad-coreml/blob/b419383c55c110e2c9271fa6ee0ea83d03c70d96/README.md	Complete pinned model card. No separate LICENSE in this revision; see REVIEW.md.
+glslang.txt	glslang in llama.cpp's Vulkan backend	e1b562a8bed273a02f30b59b66a5d499793cede5	See file	https://github.com/KhronosGroup/glslang/blob/e1b562a8bed273a02f30b59b66a5d499793cede5/LICENSE.txt	Complete upstream file; the commit llama.cpp b13683 builds into ggml-vulkan on Windows and Linux.
 go.txt	Go runtime	go1.27.3	BSD-3-Clause	https://github.com/golang/go/blob/go1.27.3/LICENSE	Complete upstream file.
 golang-x-image-PATENTS.txt	golang.org/x/image	v0.46.0	Patent grant	https://github.com/golang/image/blob/v0.46.0/PATENTS	Complete upstream file.
 golang-x-image.txt	golang.org/x/image	v0.46.0	BSD-3-Clause	https://github.com/golang/image/blob/v0.46.0/LICENSE	Complete upstream file.
@@ -23,13 +24,14 @@ kissfft-COPYING.txt	KISS FFT	febd4caeed32e33ad8b2e0bb5ea77542c40f18ec	BSD-3-Clau
 kissfft.txt	KISS FFT	febd4caeed32e33ad8b2e0bb5ea77542c40f18ec	BSD-3-Clause	https://github.com/mborgerding/kissfft/blob/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec/LICENSES/BSD-3-Clause	Complete upstream file.
 kubai-icons-mygo.txt	github.com/kubai087/kubai-icons/packages/mygo	v0.28.0	MIT	https://github.com/kubai087/kubai-icons/blob/packages/mygo/v0.28.0/packages/mygo/LICENSE	Complete upstream file; the Go module's code. Tomoru links its line package, whose icons hold no Go font glyphs.
 kubai-icons.txt	Kubai Icons line icons	v0.28.0	MIT	https://github.com/kubai087/kubai-icons/blob/packages/mygo/v0.28.0/packages/mygo/licenses/kubai-icons.txt	Complete upstream file; the icons' licence, shipped in the Go module app/go.mod pins.
-llama-httplib.txt	cpp-httplib in llama.cpp	b11960	MIT	https://github.com/ggml-org/llama.cpp/blob/b11960/vendor/cpp-httplib/LICENSE	Complete upstream file.
-llama-json.txt	nlohmann/json in llama.cpp	b11960	MIT	https://github.com/ggml-org/llama.cpp/blob/b11960/licenses/LICENSE-jsonhpp	Complete upstream file.
-llama-rotate-bits.txt	rotate-bits in llama.cpp	b11960	MIT	https://github.com/ggml-org/llama.cpp/blob/b11960/vendor/hash/rotate-bits/LICENSE.md	Complete upstream file.
-llama-stb-image.txt	stb_image	b11960	MIT OR Unlicense	https://github.com/ggml-org/llama.cpp/blob/b11960/vendor/stb/stb_image.h	Complete license comment extracted verbatim from the upstream header.
-llama-subprocess.txt	subprocess.h	b11960	Unlicense	https://github.com/ggml-org/llama.cpp/blob/b11960/vendor/sheredom/subprocess.h	Complete license comment extracted verbatim from the upstream header.
-llama-xxhash.txt	xxHash in llama.cpp	b11960	BSD-2-Clause	https://github.com/ggml-org/llama.cpp/blob/b11960/vendor/hash/xxhash/LICENSE	Complete upstream file.
-llama.cpp.txt	llama.cpp / ggml	b11960	MIT	https://github.com/ggml-org/llama.cpp/blob/b11960/LICENSE	Complete upstream file.
+llama-httplib.txt	cpp-httplib in llama.cpp	b13683	MIT	https://github.com/ggml-org/llama.cpp/blob/b13683/vendor/cpp-httplib/LICENSE	Complete upstream file.
+llama-json.txt	nlohmann/json in llama.cpp	b13683	MIT	https://github.com/ggml-org/llama.cpp/blob/b13683/licenses/LICENSE-jsonhpp	Complete upstream file.
+llama-rotate-bits.txt	rotate-bits in llama.cpp	b13683	MIT	https://github.com/ggml-org/llama.cpp/blob/b13683/vendor/hash/rotate-bits/LICENSE.md	Complete upstream file.
+llama-shaderc.txt	Shaderc and SPIRV-Tools in llama.cpp's Vulkan backend	b13683	Apache-2.0	https://github.com/ggml-org/llama.cpp/blob/b13683/licenses/LICENSE-shaderc	Complete upstream file; built into ggml-vulkan on Windows and Linux.
+llama-subprocess.txt	subprocess.h	b13683	Unlicense	https://github.com/ggml-org/llama.cpp/blob/b13683/vendor/sheredom/subprocess.h	Complete license comment extracted verbatim from the upstream header.
+llama-wuffs.txt	Wuffs in llama.cpp (mtmd image decoding)	b13683	Apache-2.0 OR MIT	https://github.com/ggml-org/llama.cpp/blob/b13683/vendor/wuffs/LICENSE	Complete upstream file.
+llama-xxhash.txt	xxHash in llama.cpp	b13683	BSD-2-Clause	https://github.com/ggml-org/llama.cpp/blob/b13683/vendor/hash/xxhash/LICENSE	Complete upstream file.
+llama.cpp.txt	llama.cpp / ggml	b13683	MIT	https://github.com/ggml-org/llama.cpp/blob/b13683/LICENSE	Complete upstream file.
 llvm-openmp.txt	LLVM OpenMP runtime (libomp.dll, Windows)	20.1.8	Apache-2.0 WITH LLVM-exception	https://github.com/llvm/llvm-project/blob/llvmorg-20.1.8/LICENSE.TXT	Complete upstream file, as LICENSE-LLVM-OpenMP in llama.cpp's Windows archive.
 lucide.txt	Lucide icons	lucide-static 0.469.0	ISC AND MIT	https://github.com/lucide-icons/lucide/blob/0.469.0/LICENSE	Complete upstream file; the version is the one in each SVG's header.
 mygo-ebitengine-shader.txt	MyGo / Ebitengine shader code	v0.11.1	Apache-2.0	https://github.com/egoist/mygo/blob/v0.11.1/internal/shader/LICENSE	Complete upstream file; app/go.mod pins this public release.
@@ -45,5 +47,6 @@ sherpa-json.txt	nlohmann/json in sherpa-onnx	v3.12.0	MIT	https://github.com/nloh
 sherpa-onnx.txt	sherpa-onnx	v1.13.8	Apache-2.0	https://github.com/k2-fsa/sherpa-onnx/blob/v1.13.8/LICENSE	Complete upstream file.
 silero-vad.txt	Silero VAD	Core ML base v6.0; ONNX asset pinned by SHA-256	MIT	https://github.com/snakers4/silero-vad/blob/fba061dc5559f696e62171e9a0741782b0fdc23c/LICENSE	v5.1.2 and v6.0 license texts are byte-identical; ONNX model version is not inferred from filename.
 simple-sentencepiece.txt	simple-sentencepiece	v0.7	Apache-2.0	https://github.com/pkufool/simple-sentencepiece/blob/v0.7/LICENSE	Complete upstream file.
+spirv-headers.txt	SPIRV-Headers in llama.cpp's Vulkan backend	04fd3caa1e8267e4d95c806cad901181728e1006	See file	https://github.com/KhronosGroup/SPIRV-Headers/blob/04fd3caa1e8267e4d95c806cad901181728e1006/LICENSE	Complete upstream file; the commit llama.cpp b13683 builds into ggml-vulkan on Windows and Linux.
 typesetting-harfbuzz.txt	github.com/go-text/typesetting	v0.3.5	See file	https://github.com/go-text/typesetting/blob/v0.3.5/harfbuzz/LICENSE	Complete upstream file.
 typesetting.txt	github.com/go-text/typesetting	v0.3.5	Unlicense OR BSD-3-Clause	https://github.com/go-text/typesetting/blob/v0.3.5/LICENSE	Complete upstream file.

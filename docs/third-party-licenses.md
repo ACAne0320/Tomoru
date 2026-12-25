@@ -18,8 +18,9 @@ must be resolved before publishing the affected binary.
 | ONNX Runtime | 1.28.2, verified against every platform's bundled library and sherpa's build files | MIT and the complete upstream `ThirdPartyNotices.txt` |
 | Silero VAD | Core ML model based on v6; ONNX asset identified by its pinned hash | Silero MIT |
 | FluidInference Core ML conversion | `b419383c55c110e2c9271fa6ee0ea83d03c70d96` | Exact model card carrying its MIT declaration and attribution |
-| llama.cpp / ggml | `b11960` (v0.8.0) and platform archive hashes | MIT and identified vendored component notices; upstream binary provenance review remains necessary |
+| llama.cpp / ggml | `b13683` (1.2.0-dev) and platform archive hashes | MIT and identified vendored component notices; upstream binary provenance review remains necessary |
 | LLVM OpenMP (Windows) | 20.1.8, `libomp.dll` in llama.cpp's Windows archive | Apache-2.0 with LLVM exception |
+| Shaderc, SPIRV-Tools, glslang, SPIRV-Headers (Windows, Linux) | The commits llama.cpp `b13683` builds into its Vulkan backend | Apache-2.0; glslang's complete license set; the Khronos SPIRV-Headers license |
 | ext-data-control (Linux) | wayland-protocols 1.45, the interface tables in the Linux engine | The protocol's HPND-style copyright notice |
 
 The notice set is copied into every platform's `licenses/` directory. It can
