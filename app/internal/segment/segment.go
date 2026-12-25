@@ -138,14 +138,43 @@ func (s *Segmenter) flush(reason Reason) *Segment {
 
 func (s *Segmenter) reconcile(toks []Token) []Token {
 	finalText := joinTokens(toks)
+	if !hasSpeech(finalText) {
+		return s.finalsWithoutSpeech(toks)
+	}
+	s.dropRevised(finalText)
+	if s.volCommitted == "" {
+		return toks
+	}
 	s.timeVolSegs(toks, finalText)
 	switch {
-	case !hasSpeech(finalText):
-		return s.finalsWithoutSpeech(toks)
 	case len(norm(finalText)) < len(norm(s.volCommitted)):
 		return s.finalsInsideCommitted(toks, finalText)
 	}
 	return s.finalsPastCommitted(toks, finalText)
+}
+
+func (s *Segmenter) dropRevised(finalText string) {
+	for !agrees(s.volCommitted, finalText) {
+		if len(s.volSegs) == 0 {
+			s.volCommitted = ""
+			return
+		}
+		cut := min(s.volSegs[0].end, len([]rune(s.volCommitted)))
+		s.volCommitted = string([]rune(s.volCommitted)[cut:])
+		s.volSegs = s.volSegs[1:]
+		for i := range s.volSegs {
+			s.volSegs[i].end -= cut
+		}
+	}
+}
+
+func agrees(a, b string) bool {
+	if len(norm(b)) < len(norm(a)) {
+		a, b = b, a
+	}
+	n := len(norm(a))
+	_, cost := align(a, b)
+	return 4*(n-cost) >= n
 }
 
 func (s *Segmenter) finalsWithoutSpeech(toks []Token) []Token {
@@ -439,6 +468,11 @@ func joinTokens(toks []Token) string {
 }
 
 func alignEnd(a, h string) int {
+	end, _ := align(a, h)
+	return end
+}
+
+func align(a, h string) (end, cost int) {
 	x := norm(a)
 	hr := []rune(h)
 	type at struct {
@@ -452,7 +486,7 @@ func alignEnd(a, h string) int {
 		}
 	}
 	if len(x) == 0 || len(hs) == 0 {
-		return 0
+		return 0, len(x)
 	}
 	prev := make([]int, len(hs)+1)
 	for j := range prev {
@@ -476,14 +510,13 @@ func alignEnd(a, h string) int {
 			best = j
 		}
 	}
-	end := 0
 	if best > 0 {
 		end = hs[best-1].end
 	}
 	for end < len(hr) && !isSpeech(hr[end]) {
 		end++
 	}
-	return end
+	return end, prev[best]
 }
 
 func tokenCount(toks []Token, cut int) int {
