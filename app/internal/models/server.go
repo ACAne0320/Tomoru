@@ -26,7 +26,7 @@ import (
 type Server struct {
 	bin         string
 	projectorOf func(model string) string
-	warm        func(ctx context.Context, url string, picture bool) error
+	warm        func(ctx context.Context, url, model string, picture bool) error
 
 	mu      sync.Mutex
 	cur     *process
@@ -53,9 +53,9 @@ func WithProjectors(of func(model string) string) ServerOption {
 	return func(s *Server) { s.projectorOf = of }
 }
 
-func WithWarm(warm func(ctx context.Context, url string) error) ServerOption {
+func WithWarm(warm func(ctx context.Context, url, model string) error) ServerOption {
 	return func(s *Server) {
-		s.warm = func(ctx context.Context, url string, _ bool) error { return warm(ctx, url) }
+		s.warm = func(ctx context.Context, url, model string, _ bool) error { return warm(ctx, url, model) }
 	}
 }
 
@@ -278,7 +278,7 @@ func (p *process) wait(ctx context.Context) error {
 	}
 }
 
-func (p *process) warm(warm func(ctx context.Context, url string, picture bool) error) error {
+func (p *process) warm(warm func(ctx context.Context, url, model string, picture bool) error) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	go func() {
@@ -288,10 +288,10 @@ func (p *process) warm(warm func(ctx context.Context, url string, picture bool) 
 		case <-ctx.Done():
 		}
 	}()
-	return warm(ctx, p.url, p.vision != "")
+	return warm(ctx, p.url, p.model, p.vision != "")
 }
 
-func warmChat(ctx context.Context, url string, picture bool) error {
+func warmChat(ctx context.Context, url, _ string, picture bool) error {
 	content := any(warmText)
 	if picture {
 		content = []map[string]any{

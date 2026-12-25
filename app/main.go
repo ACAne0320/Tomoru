@@ -18,7 +18,7 @@ import (
 	"github.com/egoist/mygo/plugins/updater/native"
 
 	"tomoru/internal/applog"
-	"tomoru/internal/asr/llama"
+	"tomoru/internal/asr"
 	"tomoru/internal/capture"
 	"tomoru/internal/core"
 	"tomoru/internal/engine"
@@ -119,7 +119,7 @@ func main() {
 				projectors = append(projectors, models.WithProjectors(manager.ProjectorOf))
 			}
 			server := models.NewServer(bin, llamaLog, projectors...)
-			hearing := models.NewServer(bin, llamaLog, append(projectors, models.WithWarm(llama.Warm))...)
+			hearing := models.NewServer(bin, llamaLog, append(projectors, models.WithWarm(asr.Warm))...)
 			deps.Server, deps.ASRServer = server, hearing
 			deps.GPU = func() (uint64, bool) { return gpu.Load(), gpuKnown.Load() }
 			deps.Memory = func() (uint64, bool) { m := models.Memory(); return m, m > 0 }
