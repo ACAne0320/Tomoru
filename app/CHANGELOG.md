@@ -11,6 +11,9 @@
 
 ### Improved
 
+- On-device models run on a newer llama.cpp. On a Mac they use much less CPU.
+  ([#273](https://github.com/ACAne0320/Tomoru/issues/273),
+  [#275](https://github.com/ACAne0320/Tomoru/pull/275))
 - Tell speakers apart now works on Windows on Arm.
   ([#187](https://github.com/ACAne0320/Tomoru/issues/187),
   [#271](https://github.com/ACAne0320/Tomoru/pull/271))
