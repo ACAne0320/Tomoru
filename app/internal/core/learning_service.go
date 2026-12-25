@@ -277,7 +277,7 @@ func (s *LearningService) startRetranslating(r retranslationRequest) {
 				var err error
 				untranslated := session.head.Untranslated || entry.InTargetLang
 				if !untranslated {
-					out, err = tr.Translate(op.ctx, translate.Request{Src: spokenIn(entry, session.head), Tgt: session.head.Tgt, Text: src, Terms: terms}, nil)
+					out, err = tr.Translate(op.ctx, translate.Request{Src: SpokenIn(entry, session.head), Tgt: session.head.Tgt, Text: src, Terms: terms}, nil)
 				}
 				if op.ctx.Err() != nil {
 					return
@@ -371,7 +371,7 @@ func heard(entry history.Entry) string {
 	return entry.Src
 }
 
-func spokenIn(e history.Entry, h history.Head) string {
+func SpokenIn(e history.Entry, h history.Head) string {
 	if e.HeardLang != "" || h.Src == lang.Auto {
 		return e.HeardLang
 	}

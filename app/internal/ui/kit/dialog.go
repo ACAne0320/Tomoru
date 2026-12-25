@@ -16,7 +16,7 @@ func Dialog(c *ui.Context, open *bool, title, intro string, body func()) ui.Elem
 		panel.Width(DialogWidth).MaxWidth(w-Space(10)).MaxHeight(h-Space(10)).Padding(Space(6)).Gap(Space(4)).
 			Radius(RadiusCard).Background(p.Card).Shadow(0, 10, 30, 0, p.Shade.Alpha(.3))
 		ui.Column(c).Gap(Space(2)).Children(func() {
-			ui.Text(c, title).FontSize(TextTitle).FontWeight(WeightHeavy).TextColor(p.Ink)
+			ui.Text(c, title).FontSize(TextTitle).FontWeight(WeightHeavy).TextColor(p.Ink).Balance()
 			if intro != "" {
 				Caption(c, intro)
 			}
