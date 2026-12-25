@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Improved
+
+- History is easier to read. Long lines have more room between them, and with Tomoru in Chinese,
+  Japanese lines no longer use the Chinese shapes of characters such as 直 and 骨.
+  ([#278](https://github.com/ACAne0320/Tomoru/pull/278))
+
 ## 0.3.2
 
 On-device recognition can use Cohere Transcribe, and History can search every session at once.

@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
+	"tomoru/internal/core"
 	"tomoru/internal/history"
 	"tomoru/internal/prefs"
 	"tomoru/internal/scene"
@@ -237,12 +238,12 @@ func (s *Settings) record(c *ui.Context, r history.Record, q string) {
 				turn, last = l.Speaker, l.Speaker
 			}
 			ui.Row(c.Key(i)).Gap(kit.Space(3)).AlignItems(ui.Start).Padding(kit.Space(3), 0).BorderWidth(1, 0, 0).BorderColor(p.LineSoft).Children(func() {
-				ui.Text(c, said.Format("15:04:05")).FontSize(kit.TextCaption).FontFeatures(kit.Tabular).TextColor(p.InkWarm).Width(56).Shrink(0).Unselectable()
+				ui.Text(c, said.Format("15:04:05")).FontSize(kit.TextCaption).FixedLineHeight(kit.TextControl * kit.Leading).FontFeatures(kit.Tabular).TextColor(p.InkWarm).Width(56).Shrink(0).Unselectable()
 				ui.Column(c).Grow(1).MinWidth(0).Gap(kit.Space(1)).Children(func() {
 					if turn > 0 {
 						speakerTag(c, turn)
 					}
-					line(c, l, terms, r.Head.Untranslated)
+					line(c, l, terms, r.Head)
 				})
 				s.copyLine(c, r.Path, i, lineText(l, r.Head.Untranslated))
 			})
@@ -317,8 +318,8 @@ func recordLangs(r history.Record) string {
 	return shared.Langs(r.Head.Src, r.Head.Tgt)
 }
 
-func line(c *ui.Context, l history.Entry, terms []scene.Term, untranslated bool) {
-	untranslated = untranslated || l.InTargetLang
+func line(c *ui.Context, l history.Entry, terms []scene.Term, h history.Head) {
+	untranslated, spoken := h.Untranslated || l.InTargetLang, core.SpokenIn(l, h)
 	p := kit.Colors(c)
 	src := ui.Span{Size: kit.TextControl, Color: p.InkMuted}
 	if untranslated {
@@ -336,9 +337,9 @@ func line(c *ui.Context, l history.Entry, terms []scene.Term, untranslated bool)
 				spans[i].Weight, spans[i].Color, spans[i].Background, spans[i].Radius = kit.WeightBold, p.LanternText, p.LanternTint, kit.RadiusMark
 			}
 		}
-		ui.RichText(c, spans...)
+		ui.RichText(c, spans...).Lang(spoken).LineHeight(kit.Leading).Pretty()
 	} else {
-		t := ui.Text(c, l.Src).FontSize(src.Size).TextColor(src.Color)
+		t := ui.Text(c, l.Src).Lang(spoken).FontSize(src.Size).TextColor(src.Color).LineHeight(kit.Leading).Pretty()
 		if untranslated {
 			t.FontWeight(kit.WeightMedium)
 		}
@@ -346,7 +347,7 @@ func line(c *ui.Context, l history.Entry, terms []scene.Term, untranslated bool)
 	switch {
 	case untranslated:
 	case l.Tgt != "":
-		ui.Text(c, l.Tgt).FontSize(kit.TextBody).FontWeight(kit.WeightMedium).TextColor(p.Ink)
+		ui.Text(c, l.Tgt).Lang(h.Tgt).FontSize(kit.TextBody).FontWeight(kit.WeightMedium).TextColor(p.Ink).LineHeight(kit.Leading).Pretty()
 	case l.Err == history.Skipped:
 		kit.Warning(c, locales.TranslationSkipped()).MaxLines(2)
 	case l.Err != "":

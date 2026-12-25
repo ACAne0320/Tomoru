@@ -150,7 +150,7 @@ func OptionProgress(c *ui.Context, value float64, amount string) ui.Element {
 }
 
 func Caption(c *ui.Context, s string) ui.Element {
-	return ui.Text(c, s).FontSize(TextCaption).TextColor(Colors(c).InkMuted)
+	return ui.Text(c, s).FontSize(TextCaption).TextColor(Colors(c).InkMuted).Pretty()
 }
 
 func CaptionLink(c *ui.Context, s, link, url string) ui.Element {

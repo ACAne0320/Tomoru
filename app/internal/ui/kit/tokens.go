@@ -303,6 +303,8 @@ const (
 	WeightHeavy  = 800
 )
 
+const Leading = 1.4
+
 const Tabular = "tnum"
 
 func Space(n int) float32 { return 4 * float32(n) }

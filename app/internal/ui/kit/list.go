@@ -157,7 +157,7 @@ func Parts(c *ui.Context, parts []string, size float32, ink ui.Color) ui.Element
 func Notes(c *ui.Context, parts []string, size float32, ink ui.Color) ui.Element {
 	return ui.Row(c).Wrap().GapX(partGap).MinWidth(0).Children(func() {
 		for i, s := range parts {
-			ui.Text(c.Key(i), s).FontSize(size).TextColor(ink).MaxLines(2).MinWidth(0)
+			ui.Text(c.Key(i), s).FontSize(size).TextColor(ink).MaxLines(2).MinWidth(0).Pretty()
 		}
 	})
 }

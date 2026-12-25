@@ -71,7 +71,7 @@ func settingRow(c *ui.Context, i int, label, desc string, off bool, control, und
 					ui.Text(c, label).FontSize(TextBody).TextColor(ink).MaxLines(1)
 				}
 				if desc != "" {
-					ui.Text(c, desc).FontSize(TextCaption).TextColor(p.InkMuted).MaxLines(3)
+					ui.Text(c, desc).FontSize(TextCaption).TextColor(p.InkMuted).MaxLines(3).Pretty()
 				}
 			})
 			if control != nil {
