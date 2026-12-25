@@ -180,6 +180,32 @@ on the Mac, Vulkan on Windows), on the segments SenseVoice's VAD cut (not widene
   would compete with local translation models for the GPU. Not enough gain, so not now.
 - Fun-ASR-Nano makes things up for Korean (error rate 290–460%). Dolphin doesn't do English.
 
+## Cohere Transcribe 2 (evaluated 2026-12-25)
+
+Added beside Qwen3-ASR (#273, #276), not in place of it. Q8_0 GGUFs on llama.cpp b13683.
+Full benchmark: the 29 cases with references, `-j 2`, recognition only, Cohere through the
+OpenAI-compatible decoder given Qwen3-ASR's caps and `-n 256` (before its own decoder existed).
+
+| Model | Error rate, Arch (GTX 1650) | Error rate, Windows (RTX 5060) | Shown p50, Arch / Windows | Download |
+|---|---|---|---|---|
+| Qwen3-ASR 0.6B | 14.4% | 15.0% | 1.15 / 0.65 s | 972 MB |
+| Qwen3-ASR 1.7B | 13.2% | 13.4% | 2.02 / 0.51 s | 2.3 GB |
+| Cohere Transcribe Nano | 12.8% | 18.9% (14.1% without one looping case) | 1.01 / 0.42 s | 451 MB |
+| Cohere Transcribe 2B | 11.1% | 11.1% | 1.86 / 0.46 s | 2.1 GB |
+
+- By language on Arch (0.6B / 1.7B / Nano / 2B): en 12.3 / 10.9 / 10.9 / 10.1, ja 22.5 / 20.3 /
+  18.3 / 16.4, ko 14.3 / 13.4 / 10.7 / 9.0, zh 8.8 / 8.5 / 11.7 / 9.2. About half of the Korean gap
+  is numbers: Qwen3-ASR spells them in Hangul, the references use digits. Nano is weaker on Chinese.
+- Both sizes loop on some speech ("아, 막, 막, …"): without a token limit up to the context's 4,096
+  tokens (24–40 s a request). The Windows Nano loop was committed and then swallowed later lines
+  (#272, fixed in #274); the decoder now cuts loops off (ADR 003, item 7).
+- Quick set through the shipped decoder (4 cases, 120 s, with translation): Mac M5 Qwen3-ASR 1.7B
+  13.2% / 2B 12.2% / Nano 14.9%, shown in 1.77 / 0.83 / 0.54 s; Windows 11.6% / 12.9% / 15.8%,
+  0.63 / 0.60 / 0.53 s (2B's Japanese includes a PV's theme-song lyrics the reference leaves out);
+  Arch Qwen3-ASR 0.6B 14.3% / Nano 14.9%, 1.73 / 0.95 s. Cohere rewrites gray text more often.
+- Qwen3-ASR 1.7B stays recommended: Cohere takes no prompt, so a scene's names can't reach it, and
+  its lead isn't the same on every machine.
+
 ## Later
 
 - With a second local recognition model, mark one "recommended" by memory, cores and GPU.
