@@ -20,6 +20,9 @@
 
 ### Fixed
 
+- When the recognizer briefly repeated one sound over and over, the subtitles no longer go quiet for minutes after it.
+  ([#272](https://github.com/ACAne0320/Tomoru/issues/272),
+  [#274](https://github.com/ACAne0320/Tomoru/pull/274))
 - Pausing with on-device models no longer freezes the window for about half a second.
   ([#261](https://github.com/ACAne0320/Tomoru/issues/261),
   [#265](https://github.com/ACAne0320/Tomoru/pull/265))
