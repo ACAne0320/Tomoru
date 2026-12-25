@@ -395,3 +395,37 @@ func TestFlush(t *testing.T) {
 		t.Errorf("flushed twice: %q", texts(got))
 	}
 }
+
+func TestLoopCommittedFromVolatileDoesNotSwallowFinals(t *testing.T) {
+	said := []string{
+		"저를 이제 어떻게 알고 오셨는지를 모르겠는데 저 여자는 유키즈에 나왔던 여자의 생각을 하셨을 것 같고.",
+		"그다음 나는 저 여자보다 저 여자 아버지를 좋아하지 이런 생각을 또 하셨을 것 같기도 하고 그래요.",
+		"근데 저는 이제 유키즈 얼마 전에 나가서 이렇게 돈 봉투 상금 봉투를 받았어요.",
+	}
+	for _, grey := range []bool{true, false} {
+		s := zhVol()
+		var got []Segment
+		add := func(acts []Action) { got = append(got, commits(acts)...) }
+		add(s.Volatile(vol("아, "+strings.Repeat("막, ", 120), 0.3), 5.8, 0))
+		loopLines := len(got)
+		if loopLines == 0 {
+			t.Fatal("the loop was not committed by length")
+		}
+		at := 6.0
+		for _, line := range said {
+			toks := chars(line, at)
+			if grey {
+				add(s.Volatile(vol(line, at), toks[len(toks)-1].End, 0))
+			}
+			add(s.Final(toks))
+			at = toks[len(toks)-1].End + 1
+			add(s.Voice(false, at-0.9))
+			add(s.Tick(at))
+			add(s.Voice(true, at))
+		}
+		add(s.Flush())
+		if after := texts(got[loopLines:]); !slices.Equal(after, said) {
+			t.Errorf("grey %v: committed after the loop %q", grey, after)
+		}
+	}
+}
