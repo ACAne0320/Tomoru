@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- When a model download stops partway, its Continue button no longer sticks out of the card.
+  ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
+
 ## 0.3.2
 
 On-device recognition can use Cohere Transcribe, and History can search every session at once.

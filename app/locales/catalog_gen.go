@@ -2589,14 +2589,14 @@ func (msgs Messages) OfflineNote() string {
 	return Catalog.Format(msgs.locale, "offlineNote", nil)
 }
 
-// DownloadResume says "Continue download"
+// DownloadResume says "Continue"
 // in the language the app shows.
 //
 // Button that goes on with a download stopped before; how much is in shows
 // beside it.
 func DownloadResume() string { return In(i18n.Locale()).DownloadResume() }
 
-// DownloadResume says "Continue download"
+// DownloadResume says "Continue"
 // in the language of msgs.
 //
 // Button that goes on with a download stopped before; how much is in shows

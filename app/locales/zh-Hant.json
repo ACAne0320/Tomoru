@@ -175,7 +175,7 @@
   "guideMtLater": "建議先用雲端體驗。也可以現在下載本機模型：它在背景下載，不耽誤接下來的步驟，下載完成後自動切換。",
   "meteredNote": "目前是按流量計費的網路：下載會用掉 {size} 流量。",
   "offlineNote": "目前沒有網路：雲端和自訂介面需要連網，本機模型可以離線使用。",
-  "downloadResume": "繼續下載",
+  "downloadResume": "繼續",
   "downloading": "{done} / {size}",
   "verifying": "正在驗證…",
   "downloadDamaged": "下載的檔案損壞，已刪除，請重試。",
