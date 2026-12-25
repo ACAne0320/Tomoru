@@ -4,6 +4,11 @@
 
 ### New
 
+- On-device recognition can now use Cohere Transcribe, in two sizes. The 2B shows words sooner
+  than Qwen3-ASR and gets about as many right; the Nano is a 451 MB download. It isn't told a
+  scene's names before it listens, but the misheard spellings you add to a scene still get fixed.
+  ([#273](https://github.com/ACAne0320/Tomoru/issues/273),
+  [#276](https://github.com/ACAne0320/Tomoru/pull/276))
 - History: search every session at once, select text in a line, or copy a line with its button.
   Handy for finding a name a character used a few episodes back.
   ([#268](https://github.com/ACAne0320/Tomoru/issues/268),
