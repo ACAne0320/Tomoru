@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Pressing Start right after Pause no longer cancels the translation of the last sentence. Tomoru
+  waits up to 3 seconds for it before listening again.
+  ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
 - When a model download stops partway, its Continue button no longer sticks out of the card.
   ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
 

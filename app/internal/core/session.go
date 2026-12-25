@@ -26,7 +26,7 @@ func (c *Core) Toggle() {
 }
 
 func (c *Core) Start() {
-	if c.closed || c.work.ctx.Err() != nil {
+	if c.closed || c.work.ctx.Err() != nil || c.SessionController.wait(c.Start) {
 		return
 	}
 	run := c.Transcript.begin()
