@@ -175,7 +175,7 @@
   "guideMtLater": "まずはクラウドで。モデルは裏で取得できます。",
   "meteredNote": "従量制の接続です。ダウンロードで {size} のデータを使います。",
   "offlineNote": "オフラインです。クラウドと翻訳 API はインターネットが必要ですが、オンデバイスのモデルはオフラインでも使えます。",
-  "downloadResume": "ダウンロードを再開",
+  "downloadResume": "再開",
   "downloading": "{done} / {size}",
   "verifying": "ダウンロードを確認中…",
   "downloadDamaged": "ダウンロードしたファイルが壊れていたため削除しました。もう一度お試しください。",

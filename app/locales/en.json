@@ -791,7 +791,7 @@
   "@offlineNote": {
     "description": "Over the translation engines, while offline."
   },
-  "downloadResume": "Continue download",
+  "downloadResume": "Continue",
   "@downloadResume": {
     "description": "Button that goes on with a download stopped before; how much is in shows beside it."
   },

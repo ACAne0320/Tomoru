@@ -175,7 +175,7 @@
   "guideMtLater": "推荐先用云端体验。也可以现在下载本机模型：它在后台下载，不耽误接下来的步骤，下好后自动切换。",
   "meteredNote": "当前是按流量计费的网络：下载会用掉 {size} 流量。",
   "offlineNote": "当前没有网络：云端和自定义接口需要联网，本地模型可以离线使用。",
-  "downloadResume": "继续下载",
+  "downloadResume": "继续",
   "downloading": "{done} / {size}",
   "verifying": "正在校验…",
   "downloadDamaged": "下载的文件损坏，已删除，请重试。",

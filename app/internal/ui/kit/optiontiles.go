@@ -52,7 +52,7 @@ func optionTile(c *ui.Context, o Option) ui.Element {
 	box.Background(face).Children(func() {
 		ui.Row(c).Grow(1).AlignItems(ui.Start).Children(func() { pick = optionPick(c, o) })
 		if o.Amount != "" || o.Action != nil {
-			ui.Row(c).MinHeight(Small.IconSide()).Gap(Space(2)).AlignItems(ui.Center).Padding(0, 0, 0, dotSize+optGap).Children(func() {
+			ui.Row(c).Wrap().MinHeight(Small.IconSide()).Gap(Space(2)).AlignItems(ui.Center).Padding(0, 0, 0, dotSize+optGap).Children(func() {
 				if o.Meter != nil {
 					o.Meter().Grow(1).MinWidth(0)
 				} else {
