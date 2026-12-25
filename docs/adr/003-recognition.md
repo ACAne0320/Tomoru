@@ -45,7 +45,9 @@ record only what [recognition](../recognition.md), [local ASR](../local-asr.md) 
    tokens a second of audio plus 16 is measured against speech, which took 3.6 tokens a second, 7
    at the 99th percentile, over 1,400 decodes of an interview in English and Chinese. An answer
    that long is the model going on by itself, as over cheering ("Congratulations!" 250 times for
-   3 s).
+   3 s). Cohere Transcribe (`cohere.go`) keeps the limit: the benchmark's 29 reference subtitles
+   take it 5 tokens a second, 15 at most over 3 s. It also loops below the limit ("막, " over and
+   over), so a stretch repeated 5 times and over 20 characters ends the decode and is kept once.
 8. `Decoder.ask` (`llama.go`) always sends a system message, empty with no context: without one
    the model took noise for speech more often. It also asks for `reasoning_format: none`: the
    chat template of the Qwen3-ASR files uploaded on 2026-11-21 ends reasoning at `<asr_text>`, and

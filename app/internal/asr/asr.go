@@ -157,7 +157,7 @@ func specs(goos string) []Spec {
 		switch {
 		case !m.ASR:
 		case m.Served():
-			ss = append(ss, Spec{ID: m.ID, Langs: m.Langs, Auto: true, Model: m, CommitVolatileSentences: true, TakesScene: true, New: served})
+			ss = append(ss, Spec{ID: m.ID, Langs: m.Langs, Auto: true, Model: m, CommitVolatileSentences: true, TakesScene: m.Format != cohere, New: served})
 		default:
 			ss = append(ss, Spec{ID: m.ID, Langs: m.Langs, Auto: true, Model: m, New: local})
 		}
@@ -252,10 +252,24 @@ func served(env Env) (Factory, error) {
 	if err != nil {
 		return nil, err
 	}
+	if m, _ := models.ByPath(env.ModelPath); m.Format == cohere {
+		return func(lang string, on func(engine.Event)) (Recognizer, error) {
+			return env.batch(llama.NewCohere(url, lang), llama.Caps, on), nil
+		}, nil
+	}
 	hints := Scene{Names: env.Scene.Names}.Hints(", ", llama.ContextLimit)
 	return func(lang string, on func(engine.Event)) (Recognizer, error) {
 		return env.batch(llama.New(url, lang, hints), llama.Caps, on), nil
 	}, nil
+}
+
+const cohere = "cohere"
+
+func Warm(ctx context.Context, url, model string) error {
+	if m, _ := models.ByPath(model); m.Format == cohere {
+		return llama.WarmCohere(ctx, url)
+	}
+	return llama.Warm(ctx, url)
 }
 
 func local(env Env) (Factory, error) {

@@ -286,6 +286,7 @@ Qwen3-ASR 0.6B，2026-11-07 加入，给显存不够跑 1.7B 的 GPU：适配器
 | `qwen-cloud` | 流式 | `cloudasr` 挪到 `asr/qwencloud`；静音挂断挪到 `asr`，所有计费的适配器共用 |
 | `sensevoice-small` | 整段 | `tomoru-asr serve`，自动检测时 `--lang auto`；有时间；临时解码间隔 0.4 s；Gap 和 Longest 按实测（现在 0.5 s、12 s；改用引擎的检测器前是 0.25 s，见 local-asr_zh.md） |
 | `qwen3-asr-0.6b`、`qwen3-asr-1.7b` | 整段 | llama-server 加载模型的音频投影器，用 chat 接口把这段作为 `input_audio` WAV 发过去，带 `reasoning_format: none`；回复是 `language Japanese<asr_text>…`；语言由模型自己说，它确定不是会话的语言时照用（见“别的语言”），否则用语法把语言限定为会话的语言或 `None`（没有人声）再解一次；自动检测见“听到的语言”；始终带 system 消息（模型训练时的格式），放场景里的名字，没有就留空；`max_tokens` 按这一段的时长给（每秒 12 个，另加 16 个），用完的回答丢掉；没有时间。只用 GPU：CPU 跟不上 |
+| `cohere-transcribe-2-nano`、`cohere-transcribe-2-2b` | 整段 | llama-server 加载模型的音频投影器，用 chat 接口流式发送这段的 `input_audio` WAV；system 消息选转写模式和语言（`<\|verbatim\|><\|ja\|>`，自动检测或它不支持的语言用 `<\|unklang\|>`），所以场景里的名字没法给它（不设 `TakesScene`），自动检测时也没有听到的语言；临时解码间隔等参数和 `max_tokens` 同 Qwen3-ASR；1–16 个字的一段连续重复 5 次且超过 20 个字时提前结束解码，只留一遍（两个尺寸遇到某些语音都会打转），用完 token 的回答丢掉；去掉 `《》`；没有时间。只用 GPU |
 | `openai` | 流式 | 服务支持时用实时转写：WebSocket 会话，24 kHz，轮次由引擎的语音检测切分，每轮提交；`…transcription.delta` 作为临时结果，`…completed` 作为定稿，按条目提交的顺序，因为定稿可能乱序到达；计费 |
 | `openai` 服务没有实时转写 | 整段 | `POST {base}/v1/audio/transcriptions`，multipart WAV；`model`、`language`、`prompt`（只在 OpenAI 的地址：之前定稿文字的末尾，不用临时解码的结果：`batch.Context`）；每次请求等 10 s；临时解码 0.5 s，文字边说边出，按用量计费的服务会贵好几倍；Gap 0.5 s，Longest 5 s |
 

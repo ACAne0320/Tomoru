@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"tomoru/internal/asr"
-	"tomoru/internal/asr/llama"
 	"tomoru/internal/core"
 	"tomoru/internal/engine"
 	"tomoru/internal/models"
@@ -104,7 +103,7 @@ func recognizer(name string, roots ...string) (asr.Spec, asr.Env, func(), error)
 			if err != nil {
 				return spec, env, nil, err
 			}
-			srv := models.NewServer(bin, nil, models.WithProjectors(manager.ProjectorOf), models.WithWarm(llama.Warm))
+			srv := models.NewServer(bin, nil, models.WithProjectors(manager.ProjectorOf), models.WithWarm(asr.Warm))
 			env.Server, stop = srv, srv.Stop
 		} else if env.ASR, err = engine.ASRPath(roots...); err != nil {
 			return spec, env, nil, err

@@ -2,7 +2,9 @@ package asr
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -146,5 +148,32 @@ func TestHints(t *testing.T) {
 	}
 	if got := (Scene{Names: []string{"a", "b"}}).Hints(", ", 100); got != "a, b" {
 		t.Errorf("no description: %q", got)
+	}
+}
+
+func TestCohere(t *testing.T) {
+	qwen, _ := ByID("qwen3-asr-1.7b")
+	for _, id := range []string{"cohere-transcribe-2-nano", "cohere-transcribe-2-2b"} {
+		s, ok := ByID(id)
+		if !ok || s.TakesScene || !qwen.TakesScene || !s.Auto || !s.CommitVolatileSentences {
+			t.Errorf("%s: %+v", id, s)
+		}
+	}
+	var systems []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var got struct {
+			Messages []struct{ Content any }
+		}
+		json.NewDecoder(r.Body).Decode(&got)
+		systems = append(systems, fmt.Sprint(got.Messages[0].Content))
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Write([]byte(`data: {"choices":[{"delta":{"content":"language None"},"finish_reason":"stop"}]}` + "\n\ndata: [DONE]\n\n"))
+	}))
+	defer srv.Close()
+	for _, path := range []string{"/models/cohere-transcribe-2-2b/cohere-transcribe-2.0-Q8_0.gguf", "/models/qwen3-asr-1.7b/Qwen3-ASR-1.7B-Q8_0.gguf"} {
+		Warm(context.Background(), srv.URL, path)
+	}
+	if len(systems) != 2 || systems[0] != "<|verbatim|><|unklang|>" || systems[1] != "" {
+		t.Errorf("warm-ups told %q", systems)
 	}
 }

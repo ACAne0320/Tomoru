@@ -86,6 +86,11 @@ var Qwen3ASRLangs = []string{
 	"mk", "ms", "nl", "pl", "pt", "ro", "ru", "sv", "th", "tr", "vi",
 }
 
+var CohereLangs = []string{
+	"zh", "en", "ja", "ko",
+	"ar", "de", "el", "es", "fr", "it", "nl", "pl", "pt", "vi",
+}
+
 var All = []Model{
 	{ID: "local-2b", Family: "Index-Translate", Label: "2B", Size: 1312164352 + 361518144, Repo: "IndexTeam/Index-Translate-2B-GGUF", Rev: "3a0eca6ce931d88d00614d427ab3ed8ff0743902", MSRev: "b92a7c7bf499a6f05da1a66fab8549da3de5b603", Needs: needsGB(8, 4), NoAbout: true,
 		Format: "index", Projector: "Index-Translate-2B.mmproj-Q8_0.gguf",
@@ -150,6 +155,29 @@ var All = []Model{
 			{"Qwen3-ASR-1.7B-Q8_0.gguf", 2165034944, "58e22d0532d4eacaf034cfac17a6fed159f37c41390c710186783be439d1fc57"},
 			{"mmproj-Qwen3-ASR-1.7B-Q8_0.gguf", 355709344, "46c1d533af3f354ceb37ce855dbceff7da7fa7cf1e6a523df3b13440bd164c0d"},
 		}},
+	{ID: "cohere-transcribe-2-nano", Family: "Cohere Transcribe", Label: "Nano", Dir: "cohere-transcribe-2-nano", Size: 89564544 + 383457888, ASR: true, Runtime: RuntimeLlama, Langs: CohereLangs, Format: "cohere",
+		Repo: "ggml-org/cohere-transcribe-2.0-nano-GGUF", Rev: "b136349f147af4160b079e667e00601eda37a4a8", MSRev: "35e731e148e8aabd1d83b7aa8c9d4170167a6fb2", Needs: needsGB(2, 1),
+		Projector: "mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf",
+		Files: []File{
+			{"cohere-transcribe-2.0-nano-Q8_0.gguf", 89564544, "f74c2d3aad7fd4d21a35d4f073c52f773174f23f08e45714310defbc5ca711b7"},
+			{"mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf", 383457888, "8d63b09ac86cea21f190e35a3e7dabd0a1357499590fa9c7984c6e72c51ef90c"},
+		}},
+	{ID: "cohere-transcribe-2-2b", Family: "Cohere Transcribe", Label: "2B", Dir: "cohere-transcribe-2-2b", Size: 160930880 + 2105130240, ASR: true, Runtime: RuntimeLlama, Langs: CohereLangs, Format: "cohere",
+		Repo: "ggml-org/cohere-transcribe-2.0-GGUF", Rev: "b26fe47af11efd31155c56ae45299a56840fcfb8", MSRev: "ba4b2ca725f86cd935cabd6d18069c66d0e6a3be", Needs: needsGB(4, 3),
+		Projector: "mmproj-cohere-transcribe-2.0-Q8_0.gguf",
+		Files: []File{
+			{"cohere-transcribe-2.0-Q8_0.gguf", 160930880, "5f116bff673ecc27741874ee67d1a21e81afac19ea6bdf0444a49d91dbf1077b"},
+			{"mmproj-cohere-transcribe-2.0-Q8_0.gguf", 2105130240, "0e454afa0be67a1bd0b9bd9ee04ddd3edaec613a0ba709d0ef9b067000b94a7a"},
+		}},
+}
+
+func ByPath(path string) (Model, bool) {
+	for _, m := range All {
+		if len(m.Files) > 0 && filepath.Base(path) == m.MainFile().Name {
+			return m, true
+		}
+	}
+	return Model{}, false
 }
 
 func ByID(id string) (Model, bool) {

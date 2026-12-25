@@ -563,6 +563,8 @@ func home(family string) (label, url string) {
 		return "GitHub", "https://github.com/QwenAudio/SenseVoice"
 	case "Qwen3-ASR":
 		return "GitHub", "https://github.com/QwenLM/Qwen3-ASR"
+	case "Cohere Transcribe":
+		return "Hugging Face", "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
 	case "Index-Translate", "cloud":
 		return "GitHub", core.CloudRepo
 	case "Hy-MT":

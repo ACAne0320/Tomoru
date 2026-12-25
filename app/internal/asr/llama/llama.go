@@ -184,7 +184,7 @@ func (d *Decoder) ask(ctx context.Context, pcm []byte, grammar string, onPartial
 		case <-ctx.Done():
 		}
 	}()
-	r, err := d.post(ctx, body)
+	r, err := post(ctx, d.client, d.url, body)
 	if err != nil {
 		return reply{}, fmt.Errorf("llama: %w", err)
 	}
@@ -365,20 +365,20 @@ func Warm(ctx context.Context, url string) error {
 	return err
 }
 
-func (d *Decoder) post(ctx context.Context, body []byte) (*http.Response, error) {
+func post(ctx context.Context, client *http.Client, url string, body []byte) (*http.Response, error) {
 	var r *http.Response
 	var err error
 	for attempt := range 2 {
-		req, rerr := http.NewRequestWithContext(ctx, http.MethodPost, d.url+"/v1/chat/completions", bytes.NewReader(body))
+		req, rerr := http.NewRequestWithContext(ctx, http.MethodPost, url+"/v1/chat/completions", bytes.NewReader(body))
 		if rerr != nil {
 			return nil, rerr
 		}
 		req.Header.Set("Content-Type", "application/json")
-		r, err = d.client.Do(req)
+		r, err = client.Do(req)
 		if err == nil || attempt == 1 || ctx.Err() != nil || !neterr.Dropped(err) {
 			return r, err
 		}
-		d.client.CloseIdleConnections()
+		client.CloseIdleConnections()
 	}
 	return r, err
 }
