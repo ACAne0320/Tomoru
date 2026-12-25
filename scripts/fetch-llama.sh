@@ -1,24 +1,24 @@
 #!/bin/sh
 set -e
-TAG=b11960
+TAG=b13683
 platform=${1:-darwin-arm64}
 case $platform in
 darwin-arm64)
-	SHA256=58e5a5e1d7c2bf66cedd9c29e0323f3e570660a70a1e2156d32eed08f4cc1e3c
+	SHA256=6883f442716abeedd0aedb4cf896a27d2ac20d01a5c0b2acd3bfa02104e240c7
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-macos-arm64.tar.gz ;;
 windows-amd64)
 	mingw=x86_64-w64-mingw32
-	SHA256=bac6914b5e83523eb008c6789eaa12669f93fbc196c3b9e8237b6672323b33e9
+	SHA256=1ead5466700663b7229ec90b5634e68352a88eb206726462352778610ce95f3a
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-win-vulkan-x64.zip ;;
 windows-arm64)
 	mingw=aarch64-w64-mingw32
-	SHA256=cd375e330452496aadf8a872cde6d48c92e51d598088e5575a32a0d43bc0c9f0
+	SHA256=cf0e1acc32e0330aad8a882c70f50fdf05a69eccdf5cd9f84d41d881fa1623ba
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-win-vulkan-arm64.zip ;;
 linux-amd64)
-	SHA256=164199e978304bb32a8a6c24b8efa015528ddf286821596eab676c90b375feac
+	SHA256=73d78f3a5e5808b915a7e66f33e19a928196e54f0a74067049f5a9d4e27aaacc
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-ubuntu-vulkan-x64.tar.gz ;;
 linux-arm64)
-	SHA256=22d1f852055a95a5c969b90326a2b68b4618eca6c54638bae27b4ee603031d53
+	SHA256=461c6df93e337052a27404f8f9a366075e4003db1f0175004668cca055edb7f2
 	URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/llama-$TAG-bin-ubuntu-vulkan-arm64.tar.gz ;;
 *)
 	echo "unknown platform $platform" >&2

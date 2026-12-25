@@ -10,7 +10,7 @@
 llama.cpp `b9840` 从 Visual Studio 的 `debug_nonredist` 目录复制 `libomp140.x86_64.dll`，
 微软不允许再分发这个文件。自 [ggml-org/llama.cpp#26678](https://github.com/ggml-org/llama.cpp/pull/26678)
 起，它的 Windows 发布包改用 LLVM 20.1.8 官方 Windows 安装包里的 `libomp.dll`，并附上该版本的
-许可 `LICENSE-LLVM-OpenMP`。Tomoru 固定的 `b11960`（llama.cpp v0.8.0）已包含这项修改，许可收为
+许可 `LICENSE-LLVM-OpenMP`。Tomoru 固定的 `b13683` 已包含这项修改，许可收为
 `llvm-openmp.txt`。发布检查仍会拒绝 `libomp140.x86_64.dll`。
 
 ## MyGo 源码：已解决
@@ -39,10 +39,13 @@ Linux 修复的版本：Wayland 下字幕留在最上层，XWayland 下的全局
   组件。已收集 eSpeak NG 的 GPL、piper-phonemize、uni-algo、Kaldi、OpenFst、
   simple-sentencepiece、Darts、KISS FFT、Eigen 和 hclust-cpp 的声明。需要保留实际
   二进制对应的源码、构建说明和上游补丁；只附包装层的 Apache 许可不够。
-- **llama.cpp：** 记录 `b11960`（v0.8.0）、commit `8642541b255bfb5dc39cd351a178be09013a55d6`
-  以及 `scripts/fetch-llama.sh` 的平台归档哈希。清单包含已识别的 JSON、HTTP、图片、
-  子进程、哈希（xxHash、rotate-bits；SHA-1 和 SHA-256 属公有领域）和 BoringSSL 组件声明，
-  以及 Windows 上 LLVM 的 OpenMP 运行库。Linux 归档使用系统的 OpenSSL 3、GNU OpenMP 和 Vulkan
+- **llama.cpp：** 记录 `b13683`（1.2.0-dev）、commit `d5805a310531ead22814f7be4c148252bb0bcb4b`
+  以及 `scripts/fetch-llama.sh` 的平台归档哈希。清单包含已识别的 JSON、HTTP、图片（Wuffs，
+  已取代 stb_image）、子进程、哈希（xxHash、rotate-bits；SHA-1 和 SHA-256 属公有领域）和
+  BoringSSL 组件声明，以及 Windows 上 LLVM 的 OpenMP 运行库。自 ggml-org/llama.cpp#33639 起，
+  Windows 和 Linux 的 Vulkan 后端内置 Shaderc、SPIRV-Tools、glslang 和 SPIRV-Headers，版本见其
+  `ggml/src/ggml-vulkan/cmake/shaderc/sources.json`；声明为 `llama-shaderc.txt`、`glslang.txt`
+  和 `spirv-headers.txt`。Linux 归档使用系统的 OpenSSL 3、GNU OpenMP 和 Vulkan
   加载器，不复制这些库。仍需检查上游发布包内嵌的网页 UI 及其他启用功能是否有
   附加声明；本清单不是该上游二进制的完整 SBOM。
 - **Kubai Icons：** 线性图标来自 Go 模块 `github.com/kubai087/kubai-icons/packages/mygo`，
