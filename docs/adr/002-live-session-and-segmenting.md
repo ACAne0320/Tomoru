@@ -41,14 +41,17 @@ don't already say so.
    shrinks, and the rest of the translation streams in without waiting for the whole sentence.
    Only the line being heard streams in from blank. A committed line that scrolls out and comes
    back, as when a heard fragment is dropped, shows its text at once and streams only what is new.
-7. Pausing (`Session.Finish`, `app/internal/live/lifecycle.go`) stops the audio at once, commits
-   the sentence still being heard (`Segmenter.Flush`), and lets every committed line finish
-   translating before the session closes. Cancelling them lost the last thing said before a
-   pause (#253). The translators' own timeouts bound the wait. Tomoru shows paused at once; the
-   history, the run's usage and freeing local models wait until the session closes
-   (`SessionController.ended`), its models count as in use until then (`Core.heldEngines`), and
-   starting again or quitting before that closes it at once, cancelling what is left
-   (`SessionController.endNow`).
+7. Pausing (`Session.Finish`, `app/internal/live/lifecycle.go`) stops the audio at once, commits the
+   sentence still being heard (`Segmenter.Flush`), and lets every committed line finish translating
+   before the session closes. Cancelling them lost the last thing said before a pause (#253). The
+   translators' own timeouts bound the wait. Tomoru shows paused at once; the history, the run's
+   usage and freeing local models wait until the session closes (`SessionController.ended`), and its
+   models count as in use until then (`Core.heldEngines`). Starting again before that shows "Getting
+   ready to listen…" and waits for it (`SessionController.wait`): closing it cancelled the line
+   (#260), and two sessions at once would share one history, one run's usage and the models.
+   After 3 s it closes the session, so the start doesn't miss more speech than the line is worth;
+   the local models stay loaded for the new session. Quitting closes it at once, cancelling what
+   is left (`SessionController.endNow`).
 
 ## Consequences
 
@@ -63,7 +66,8 @@ its draft only until the live stream catches up in length, then takes over smoot
 - `app/internal/live/lifecycle_test.go`: `TestFinishKeepsSentenceInProgress`,
   `TestFinishWithNothingLeftStopsAtOnce`, `TestStopDuringFinishCancels`.
 - `app/internal/core/pause_test.go`: `TestPauseLetsTheLastSentenceFinish`,
-  `TestFinishingSessionKeepsItsModel`, `TestStartWhileFinishingClosesTheOldSession`.
+  `TestFinishingSessionKeepsItsModel`, `TestStartWhileFinishingWaitsForTheLastSentence`,
+  `TestStartGivesUpOnASlowLastSentence`, `TestPauseWhileWaitingKeepsPaused`.
 - `app/internal/live/live_test.go`: `TestDraftStreamAndPreview`, `TestSerialYieldsDrafts`.
 - `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible` (a shorter stream shows the draft),
   `TestStreamingTakesOverDraft`, `TestTextStreamRevealWave`, `TestCommittedLineKeepsTextWhenScrolledBack`.

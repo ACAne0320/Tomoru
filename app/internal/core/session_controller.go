@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log"
@@ -37,6 +38,9 @@ type SessionController struct {
 	idle         *time.Timer
 	session      Session
 	ending       *ending
+	waiting      func()
+	finishWait   time.Duration
+	cut          *time.Timer
 	prepare      context.CancelFunc
 	reports      *sessionReports
 	run          int
@@ -47,6 +51,8 @@ type ending struct {
 	prepare context.CancelFunc
 	reports *sessionReports
 }
+
+const finishWait = 3 * time.Second
 
 type sessionRequest struct {
 	Config  live.Config
@@ -120,6 +126,39 @@ func (s *SessionController) start(r sessionRequest) {
 	})
 }
 
+func (s *SessionController) wait(start func()) bool {
+	e := s.ending
+	if e == nil {
+		return false
+	}
+	again := s.waiting != nil
+	s.waiting = start
+	if again {
+		return true
+	}
+	s.Running, s.Started, s.Err, s.QuietFor = true, true, nil, 0
+	s.State, s.Since = live.State{Phase: live.PhaseStarting}, 0
+	s.cut = time.AfterFunc(cmp.Or(s.finishWait, finishWait), func() {
+		s.work.Post(func() {
+			if s.ending == e && s.waiting != nil {
+				s.work.Go(e.session.Close)
+			}
+		})
+	})
+	s.changed()
+	return true
+}
+
+func (s *SessionController) unwait() bool {
+	if s.waiting == nil {
+		return false
+	}
+	s.waiting, s.Running = nil, false
+	s.cut.Stop()
+	s.State, s.NoteAt = live.State{}, time.Now()
+	return true
+}
+
 func (s *SessionController) retire() {
 	s.run++
 	s.stopIdle()
@@ -131,6 +170,9 @@ func (s *SessionController) retire() {
 func (s *SessionController) pause() bool {
 	if !s.Running {
 		return false
+	}
+	if s.unwait() {
+		return true
 	}
 	if s.session == nil {
 		s.stop()
@@ -156,7 +198,13 @@ func (s *SessionController) ended(e *ending) {
 	}
 	s.ending = nil
 	s.close(e)
-	s.onEnded()
+	if start := s.waiting; start != nil {
+		s.unwait()
+		start()
+	}
+	if !s.Running {
+		s.onEnded()
+	}
 	s.changed()
 }
 
@@ -179,7 +227,7 @@ func (s *SessionController) endNow() {
 
 func (s *SessionController) stop() {
 	s.endNow()
-	if !s.Running {
+	if s.unwait() || !s.Running {
 		return
 	}
 	s.retire()
