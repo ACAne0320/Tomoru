@@ -233,7 +233,8 @@ repeated here.
     on. The panel is a frameless window of its own that keeps its own place and size
     (`StateKey` `meeting`), stays on top and never takes the focus, since it sits beside the
     meeting's window: on Windows it is a no-activate tool window (`toolWindow`), as the overlay. Its glass is blurred, not the overlay's clear glass: a page of text over a
-    bright page needs a quiet backdrop.
+    bright page needs a quiet backdrop. In the box style it takes no glass: the box's colour and
+    opacity alone, as the subtitles' box (ADR 016).
 48. The panel's rows are a `ui.List` with `FollowEnd`: it builds only the rows in view, so a long
     meeting stays cheap, and it follows the newest sentence until the user scrolls up, and again
     once back at the end. While scrolled up, a pill counts the sentences since and goes back down.

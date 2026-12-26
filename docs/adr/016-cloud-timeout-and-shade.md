@@ -26,8 +26,9 @@ Separately, in meeting mode the panel's shade came from `meetingShade`, which ne
    stalled (`translationStalled`), an empty reply (`translationEmpty`), only thinking
    (`translationOnlyThinking`), a timeout (`translationTimedOut`) or a connection that could
    not be made (`translationUnreachable`); the 401/402/403/429 and skipped notes stay.
-4. `meetingShade` returns `ui.RGBA(0, 0, 0, BoxOpacity/100)` when the style is a box, glass or
-   not; an immersive style keeps its fixed shade.
+4. `meetingShade` returns `ui.RGBA(0, 0, 0, BoxOpacity/100)` when the style is a box, and a box
+   style takes no glass (`meetingGlass`): at 0% the window behind shows as through the subtitles.
+   An immersive style keeps its blurred glass and fixed shade.
 
 ## Consequences
 

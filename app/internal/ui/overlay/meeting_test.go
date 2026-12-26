@@ -238,3 +238,15 @@ func TestMeetingBoxOpacity(t *testing.T) {
 		t.Errorf("immersive shade follows the greyed-out box opacity: %d", got)
 	}
 }
+
+func TestMeetingGlassOnlyImmersive(t *testing.T) {
+	p := prefs.Default("en")
+	p.Style = prefs.StyleBox
+	if meetingGlass(p) {
+		t.Error("box style uses the blurred glass instead of its own box")
+	}
+	p.Style = prefs.StyleImmersive
+	if meetingGlass(p) != hasGlass() {
+		t.Errorf("immersive glass: %v, hasGlass %v", meetingGlass(p), hasGlass())
+	}
+}

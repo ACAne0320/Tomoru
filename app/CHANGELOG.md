@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.4
+
+In the box subtitle style, the box opacity now goes all the way to clear: the meeting panel no
+longer blurs the window behind it.
+
+### Fixed
+
+- The box opacity setting now really shows the window behind the meeting panel: a box style
+  takes no blurred glass, so 0% is clear.
+
 ## 0.3.3
 
 The microphone is now a sound source, for meetings and voice chats as well as what your computer

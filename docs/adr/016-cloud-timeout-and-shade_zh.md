@@ -23,8 +23,8 @@ Date: 2026-12-26. Status: accepted.
    （`translationStalled`）、空回复（`translationEmpty`）、只有思考内容
    （`translationOnlyThinking`）、超时（`translationTimedOut`）或连不上
    （`translationUnreachable`）；401/402/403/429 和跳过的提示不变。
-4. 底框样式下 `meetingShade` 返回 `ui.RGBA(0, 0, 0, BoxOpacity/100)`，有没有玻璃都一样；
-   沉浸式保留原来的固定底色。
+4. 底框样式下 `meetingShade` 返回 `ui.RGBA(0, 0, 0, BoxOpacity/100)`，并且底框样式不用玻璃
+   （`meetingGlass`）：0% 时透过窗口能看到后面的内容。沉浸式保留磨砂玻璃和原来的固定底色。
 
 ## 后果
 
