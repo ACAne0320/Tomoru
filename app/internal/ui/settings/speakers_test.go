@@ -40,6 +40,14 @@ func stopsAfter(sent int, size int64) transport {
 	}
 }
 
+func speakersSettings(m core.Models) *Settings {
+	k := coretest.NewWith(func(d *core.Deps) { d.Models = m })
+	k.Prefs.ASR = "sensevoice-small"
+	s := New(k, &coretest.Nav{})
+	s.Tab = "engines"
+	return s
+}
+
 func speakersPage(t *testing.T, outdated bool, net transport) (*ui.Tester, *models.Manager) {
 	t.Helper()
 	if !models.Diarized() {
@@ -61,8 +69,7 @@ func speakersPage(t *testing.T, outdated bool, net transport) (*ui.Tester, *mode
 	}
 	m := models.NewManagerContext(t.Context(), dir, models.HuggingFaceFirst, nil, models.WithClient(&http.Client{Transport: net}))
 	t.Cleanup(m.Close)
-	s := New(coretest.NewWith(func(d *core.Deps) { d.Models = m }), &coretest.Nav{})
-	s.Tab = "engines"
+	s := speakersSettings(m)
 	tt := ui.NewTester(s.View, Width, 1900)
 	tt.Frame()
 	return tt, m
@@ -139,8 +146,7 @@ func TestSpeakersUpdateFits(t *testing.T) {
 	}
 	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
 	st := map[string]models.Status{models.DiarizerID: {Total: 21 << 20, Done: 1 << 20, Update: true, Err: models.ErrChecksum}}
-	s := New(coretest.NewWith(func(d *core.Deps) { d.Models = &coretest.Models{St: st} }), &coretest.Nav{})
-	s.Tab = "engines"
+	s := speakersSettings(&coretest.Models{St: st})
 	for _, lang := range []string{"en", "ja", "ko", "zh-Hans", "zh-Hant"} {
 		i18n.SetLocaleFunc(func() string { return lang })
 		tt := ui.NewTester(s.View, MinWidth, 1900)
