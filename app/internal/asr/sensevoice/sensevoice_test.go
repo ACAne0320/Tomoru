@@ -16,6 +16,9 @@ func TestMain(m *testing.M) {
 		os.Exit(m.Run())
 	}
 	fmt.Println(`{"type":"hello","protocol":1,"engine":"asr","version":"0.1.0"}`)
+	if os.Getenv("FAKE_TOMORU_ASR") == "loading" {
+		time.Sleep(time.Minute)
+	}
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(nil, 1<<20)
 	for sc.Scan() {
@@ -60,5 +63,28 @@ func TestDecoder(t *testing.T) {
 	}
 	if len(d.waiting) != 0 {
 		t.Fatalf("%d decodes still waiting", len(d.waiting))
+	}
+}
+
+func TestStopWhileTheModelLoads(t *testing.T) {
+	t.Setenv("FAKE_TOMORU_ASR", "loading")
+	d, err := Start(os.Args[0], t.TempDir(), "auto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded := make(chan error, 1)
+	go func() { _, err := d.Decode(context.Background(), make([]byte, 1<<20)); decoded <- err }()
+	time.Sleep(25 * time.Millisecond)
+	start := time.Now()
+	d.Stop()
+	<-d.Done()
+	if took := time.Since(start); took > 900*time.Millisecond {
+		t.Errorf("tomoru-asr took %v to end", took)
+	}
+	if d.Err() != nil {
+		t.Errorf("stopped with %v", d.Err())
+	}
+	if err := <-decoded; err == nil {
+		t.Error("decoded with tomoru-asr gone")
 	}
 }

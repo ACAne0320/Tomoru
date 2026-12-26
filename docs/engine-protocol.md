@@ -77,7 +77,7 @@ This is the first line of every command. The app refuses a `protocol` it doesn't
 Empty stdout is also an invalid handshake. Malformed JSON or an `error` event terminates the
 reader and the child, so a failed protocol stream cannot leave a process blocked on stdout.
 The app first closes stdin when stopping a child, then kills it if it has not exited after one
-second. A blocked audio write does not prevent this shutdown.
+second. A blocked audio write does not prevent this shutdown. `tomoru-asr serve` it kills at once.
 
 ### `state`
 

@@ -3,7 +3,6 @@ package live
 import (
 	"context"
 	"slices"
-	"sync"
 
 	"tomoru/internal/usage"
 )
@@ -85,28 +84,27 @@ func (s *Session) reportLoop() {
 	}
 }
 
-type child struct {
-	stopper
-	once sync.Once
+func (s *Session) processes() []stopper {
+	s.procMu.Lock()
+	defer s.procMu.Unlock()
+	return slices.Clone(s.procs)
 }
-
-func (c *child) Stop() { c.once.Do(c.stopper.Stop) }
 
 func (s *Session) installProcesses(fin finalizer, procs ...stopper) {
 	s.procMu.Lock()
 	if fin != nil {
 		s.proc = fin
 	}
-	var installed []*child
-	for _, p := range procs {
-		installed = append(installed, &child{stopper: p})
-	}
-	s.procs = append(s.procs, installed...)
+	s.procs = append(s.procs, procs...)
 	s.procMu.Unlock()
 	if s.ctx.Err() != nil {
-		for _, c := range installed {
-			c.Stop()
-		}
+		s.abort()
+	}
+}
+
+func (s *Session) abort() {
+	for _, p := range s.processes() {
+		p.Abort()
 	}
 }
 
@@ -134,11 +132,8 @@ func (s *Session) stop(err error) {
 	}
 	s.mu.Unlock()
 
-	s.procMu.Lock()
-	procs := slices.Clone(s.procs)
-	s.procMu.Unlock()
-	for _, p := range procs {
-		p.Stop()
+	if !s.finishing.Load() {
+		s.abort()
 	}
 	if s.speakers != nil {
 		s.speakers.Stop()
@@ -152,10 +147,7 @@ func (s *Session) Finish() {
 	}
 	s.finishing.Store(true)
 	s.eventMu.Unlock()
-	s.procMu.Lock()
-	procs := slices.Clone(s.procs)
-	s.procMu.Unlock()
-	for _, p := range procs {
+	for _, p := range s.processes() {
 		p.Stop()
 	}
 	if s.speakers != nil {
@@ -176,15 +168,13 @@ func (s *Session) stopWhenDone() {
 
 func (s *Session) Close() {
 	s.Stop()
+	s.abort()
 	s.wait()
 }
 
 func (s *Session) wait() {
 	<-s.workersDone
-	s.procMu.Lock()
-	procs := slices.Clone(s.procs)
-	s.procMu.Unlock()
-	for _, p := range procs {
+	for _, p := range s.processes() {
 		<-p.Done()
 	}
 	<-s.reportsDone

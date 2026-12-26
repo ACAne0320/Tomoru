@@ -108,7 +108,12 @@ func TestChildShutdown(t *testing.T) {
 	}
 }
 
-func TestStopUnblocksAudio(t *testing.T) {
+func TestStopUnblocksAudio(t *testing.T) { stopWhileWriting(t, (*Process).Stop, 3*time.Second) }
+
+func TestKillEndsAtOnce(t *testing.T) { stopWhileWriting(t, (*Process).Kill, shutdownGrace) }
+
+func stopWhileWriting(t *testing.T, stop func(*Process), limit time.Duration) {
+	t.Helper()
 	p, err := start(os.Args[0], childArgs("hang"), func(Event) {})
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +121,7 @@ func TestStopUnblocksAudio(t *testing.T) {
 	wrote := make(chan error, 1)
 	go func() { wrote <- p.Audio(Event{PCM: strings.Repeat("A", 2<<20)}) }()
 	time.Sleep(25 * time.Millisecond)
-	p.Stop()
+	stop(p)
 	select {
 	case <-wrote:
 	case <-time.After(2 * time.Second):
@@ -124,9 +129,12 @@ func TestStopUnblocksAudio(t *testing.T) {
 	}
 	select {
 	case <-p.Done():
-	case <-time.After(3 * time.Second):
+	case <-time.After(limit):
 		_ = p.cmd.Process.Kill()
 		t.Fatal("child survived Stop")
+	}
+	if p.Err() != nil {
+		t.Fatal(p.Err())
 	}
 }
 

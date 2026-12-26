@@ -415,3 +415,28 @@ func TestReal(t *testing.T) {
 		t.Errorf("a wrong key: %v", err)
 	}
 }
+
+func TestStopWaitsForNoAnswer(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.CloseNow()
+		c.Read(context.Background())
+		c.Write(context.Background(), websocket.MessageText, []byte(`{"header":{"event":"task-started"},"payload":{}}`))
+		close(started)
+		<-release
+	}))
+	defer srv.Close()
+	defer close(release)
+	s := Start(Config{Host: srv.URL, Key: "sk-1"}, "ja", func(engine.Event) {})
+	<-started
+	start := time.Now()
+	s.Abort()
+	<-s.Done()
+	if took := time.Since(start); took > 2*time.Second || s.Err() != nil {
+		t.Errorf("took %v, reported %v", took, s.Err())
+	}
+}

@@ -86,7 +86,7 @@ func (d *Decoder) Decode(ctx context.Context, pcm []byte) ([]batch.Piece, error)
 	}
 }
 
-func (d *Decoder) Stop() { d.p.Stop() }
+func (d *Decoder) Stop() { d.p.Kill() }
 
 func (d *Decoder) Done() <-chan struct{} { return d.p.Done() }
 

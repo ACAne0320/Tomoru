@@ -9,6 +9,8 @@
   ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
 - When a model download stops partway, its Continue button no longer sticks out of the card.
   ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
+- Changing the language, engine, source or scene in the middle of a sentence no longer freezes
+  Tomoru's windows. ([#282](https://github.com/ACAne0320/Tomoru/issues/282))
 
 ## 0.3.2
 

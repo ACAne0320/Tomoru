@@ -52,6 +52,12 @@ don't already say so.
    After 3 s it closes the session, so the start doesn't miss more speech than the line is worth;
    the local models stay loaded for the new session. Quitting closes it at once, cancelling what
    is left (`SessionController.endNow`).
+8. Closing (`Session.Close`), as when the language, engine, source or scene changes, a session ends
+   on an error or the app quits, also aborts the recognizers (`Recognizer.Abort`), even while
+   `Finish` waits. The session drops whatever they send by then, yet the UI thread waited for the
+   last sentence's text: 0.6 s with Qwen3-ASR, up to 8 s on a dead connection (#282). It still waits
+   for the recognizer and the engine to end, so two sessions never overlap. Pausing keeps `Stop`,
+   which lets them end by themselves, off the UI thread.
 
 ## Consequences
 
@@ -64,7 +70,8 @@ its draft only until the live stream catches up in length, then takes over smoot
 - `app/internal/segment/segment_test.go`: `TestClean`, `TestAlignEnd`, `TestFirstSentenceEnd`,
   `TestFlush`.
 - `app/internal/live/lifecycle_test.go`: `TestFinishKeepsSentenceInProgress`,
-  `TestFinishWithNothingLeftStopsAtOnce`, `TestStopDuringFinishCancels`.
+  `TestFinishWithNothingLeftStopsAtOnce`, `TestStopDuringFinishCancels`,
+  `TestCloseAbortsTheRecognizer`, `TestFinishDrainsTheRecognizer`.
 - `app/internal/core/pause_test.go`: `TestPauseLetsTheLastSentenceFinish`,
   `TestFinishingSessionKeepsItsModel`, `TestStartWhileFinishingWaitsForTheLastSentence`,
   `TestStartGivesUpOnASlowLastSentence`, `TestPauseWhileWaitingKeepsPaused`.

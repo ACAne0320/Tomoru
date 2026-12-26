@@ -110,6 +110,7 @@ type Speakers interface {
 
 type stopper interface {
 	Stop()
+	Abort()
 	Done() <-chan struct{}
 	Err() error
 }
@@ -120,7 +121,7 @@ type Session struct {
 	onChange func(State)
 	seg      *segment.Segmenter
 	proc     finalizer
-	procs    []*child
+	procs    []stopper
 	queue    chan queued
 	ctx      context.Context
 	cancel   context.CancelFunc
@@ -369,10 +370,7 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 		s.procMu.Unlock()
 	}
 	var once sync.Once
-	s.procMu.Lock()
-	procs := append([]*child(nil), s.procs...)
-	s.procMu.Unlock()
-	for _, p := range procs {
+	for _, p := range s.processes() {
 		go func() {
 			<-p.Done()
 			if s.finishing.Load() {

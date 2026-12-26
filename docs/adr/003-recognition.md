@@ -27,9 +27,16 @@ record only what [recognition](../recognition.md), [local ASR](../local-asr.md) 
    25 s of audio) is full, it doesn't wait. It stops the decoder and the runner ends with
    `ErrBehind`: waiting would hold the engine's events, and the subtitles, as long as the decode,
    and forever for one that hangs.
-5. `forced` (`batch.go`): `Stop` waits `finishing` (5 s) plus 1 s for the runner to end, then
-   stops the decoder, ending the decode in progress, so a llama-server that hangs can't hold the
-   session, or the app quitting, forever.
+5. `Runner.Abort` (`batch.go`) cancels the decode in progress and stops the decoder, for a session
+   that closes. `Stop`, for one that pauses, still decodes what was heard last; after `finishing`
+   (5 s) plus 1 s (`forced`) it aborts, so a llama-server that hangs can't hold the session forever.
+   `Realtime.Abort` (`app/internal/asr/openai/realtime.go`) gives up connecting or waiting for the
+   last text; Qwen cloud's `Stop` always did. All drop the WebSocket without its closing handshake,
+   which waits up to 10 s for a peer that is gone. tomoru-asr is killed (`Process.Kill`), not asked
+   to exit: it keeps nothing, and it took 0.07 s to exit, 0.3 s with a decode in progress. The
+   engine that captures sound is still asked. llama-server stops a cancelled request between its
+   steps, so the next decode may wait for the audio being encoded (about 0.4 s for 8 s of
+   audio on a GTX 1650).
 6. `Runner.early` (`batch.go`) cuts an early final halfway between the sentence's end mark and the
    next piece: a piece's time is about its middle, and cutting there lost the start of the next
    word. Volatile results also carry the unconfirmed tail in internal `Event.Preview` (`StreamDecoder`
@@ -72,14 +79,16 @@ record only what [recognition](../recognition.md), [local ASR](../local-asr.md) 
 ## Consequences
 
 A batch decoder that can't keep up ends the session with a reason instead of freezing it, and a
-hung one ends with `Stop`. Chinese on Apple's recognition commits sooner than other languages.
+hung one ends with `Stop` or `Abort`. Chinese on Apple's recognition commits sooner than other languages.
 Qwen cloud connects, and bills, from the start of each session until it first hangs up on silence.
 
 ## Evidence
 
 - `app/internal/asr/apple/apple_test.go`: `TestStill`, `TestClausePause`.
-- `app/internal/asr/batch/batch_test.go`: `TestBehind`, `TestStopStuck`, `TestEarly`,
+- `app/internal/asr/batch/batch_test.go`: `TestBehind`, `TestStopStuck`, `TestAbort`, `TestEarly`,
   `TestStreamAndEndedGap`.
 - `app/internal/asr/llama/llama_test.go`: `TestBound`, `TestDecode`, `TestDecodeStream`.
-- `app/internal/asr/openai/realtime_test.go`: `TestRealtimeOrder`.
-- `app/internal/asr/qwencloud/qwencloud_test.go`: `TestIdleSound`, `TestAuth`.
+- `app/internal/asr/openai/realtime_test.go`: `TestRealtimeOrder`, `TestRealtimeAbort`.
+- `app/internal/asr/sensevoice/sensevoice_test.go`: `TestStopWhileTheModelLoads`.
+- `app/internal/asr/qwencloud/qwencloud_test.go`: `TestIdleSound`, `TestAuth`,
+  `TestStopWaitsForNoAnswer`.
