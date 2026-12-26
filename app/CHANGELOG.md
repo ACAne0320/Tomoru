@@ -7,11 +7,11 @@
 - Pressing Start right after Pause no longer cancels the translation of the last sentence. Tomoru
   waits up to 3 seconds for it before listening again.
   ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
-- When a model download stops partway, its Continue button no longer sticks out of the card.
-  ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
 - When the speaker runtime is out of date, Settings says so, that speakers aren't numbered until
   it's updated, and how much is left to download. The update now also starts when Tomoru can't
   check the GPU. ([#283](https://github.com/ACAne0320/Tomoru/issues/283))
+- When a model download stops partway, its Continue button no longer sticks out of the card.
+  ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
 
 ## 0.3.2
 
