@@ -8501,6 +8501,24 @@ func (msgs Messages) SpeakersNeedModel(size string) string {
 	return Catalog.Format(msgs.locale, "speakersNeedModel", map[string]any{"size": size})
 }
 
+// SpeakersNeedUpdate says "The speaker runtime needs an update ({size}). Speakers aren't numbered until then."
+// in the language the app shows.
+//
+// Shown while the library that tells speakers apart is out of date, with
+// what is left to download. It says why the subtitles have no speaker
+// numbers.
+func SpeakersNeedUpdate(size string) string { return In(i18n.Locale()).SpeakersNeedUpdate(size) }
+
+// SpeakersNeedUpdate says "The speaker runtime needs an update ({size}). Speakers aren't numbered until then."
+// in the language of msgs.
+//
+// Shown while the library that tells speakers apart is out of date, with
+// what is left to download. It says why the subtitles have no speaker
+// numbers.
+func (msgs Messages) SpeakersNeedUpdate(size string) string {
+	return Catalog.Format(msgs.locale, "speakersNeedUpdate", map[string]any{"size": size})
+}
+
 // SpeakersNoGPU says "No usable GPU. Uses about 2 extra CPU cores."
 // in the language the app shows.
 //

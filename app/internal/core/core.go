@@ -151,6 +151,7 @@ type Core struct {
 	speakers     bool
 	speakersErr  error
 	diarizer     models.State
+	gpuProbed    bool
 	runtimeAsked bool
 	claim        *serverClaim
 	ledger       usage.Ledger

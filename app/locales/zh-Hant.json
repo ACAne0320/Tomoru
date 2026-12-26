@@ -569,6 +569,7 @@
   "speakers": "區分說話者",
   "speakersDesc": "給不同聲音編號，分開斷句和翻譯",
   "speakersNeedModel": "需要下載本機模型（{size}）",
+  "speakersNeedUpdate": "區分說話者的執行元件需要更新（{size}），更新前不會編號",
   "speakersNoGPU": "沒有可用的顯示卡，會多用約 2 個 CPU 核心",
   "speakersApple": "Apple 語音辨識不會把聲音傳給 Tomoru，換用其他語音辨識後可用",
   "speakersFailed": "區分說話者沒能執行：{reason}",

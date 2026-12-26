@@ -111,6 +111,12 @@ func TestGallery(t *testing.T) {
 		{"engines-speakers-failed", 1900, func() {
 			st[models.DiarizerID] = models.Status{State: models.Missing, Total: 109 << 20, Err: models.ErrChecksum}
 		}},
+		{"engines-speakers-update", 1900, func() {
+			st[models.DiarizerID] = models.Status{State: models.Missing, Done: 6 << 20, Total: 18 << 20, Update: true}
+		}},
+		{"engines-speakers-update-download", 1900, func() {
+			st[models.DiarizerID] = models.Status{State: models.Downloading, Done: 6 << 20, Total: 18 << 20, Update: true}
+		}},
 		{"engines-speakers-apple", 1900, func() {
 			st[models.DiarizerID] = models.Status{State: models.Missing, Total: 109 << 20}
 			k.Prefs.ASR = "apple"

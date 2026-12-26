@@ -108,7 +108,7 @@ func main() {
 			}
 			manager = models.NewManagerContext(ctx, dir, mirrors, func() { post(func() { k.Changed() }) },
 				models.WithClient(&http.Client{Transport: proxy.Transport()}),
-				models.WithGPU(func() bool { return gpuKnown.Load() && gpu.Load() > 0 }))
+				models.WithGPU(func() (bool, bool) { return gpu.Load() > 0, gpuKnown.Load() }))
 			deps.Models = manager
 		} else {
 			log.Println("models:", err)
@@ -132,10 +132,11 @@ func main() {
 					gpu.Store(max(gpu.Load(), d.Budget))
 				}
 				gpuKnown.Store(err == nil)
-				post(func() { k.Changed() })
+				post(func() { k.GPUProbed() })
 			}()
 		} else {
 			log.Println("models:", err)
+			post(func() { k.GPUProbed() })
 		}
 		k = core.New(p, deps)
 

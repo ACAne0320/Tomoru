@@ -31,6 +31,7 @@ const (
 type Status struct {
 	State       State
 	Done, Total int64
+	Update      bool
 	Err         error
 }
 
@@ -49,7 +50,7 @@ type Manager struct {
 	sampleInterval time.Duration
 	client         *http.Client
 	notices        chan struct{}
-	gpu            func() bool
+	gpu            func() (found, known bool)
 
 	ctx              context.Context
 	cancel           context.CancelFunc
@@ -68,6 +69,7 @@ type job struct {
 	exited      chan struct{}
 	state       State
 	done, total int64
+	update      bool
 }
 
 func NewManager(dir string, mirrors MirrorOrder, onChange func()) *Manager {
@@ -78,13 +80,15 @@ type ManagerOption func(*Manager)
 
 func WithClient(c *http.Client) ManagerOption { return func(m *Manager) { m.client = c } }
 
-func WithGPU(gpu func() bool) ManagerOption { return func(m *Manager) { m.gpu = gpu } }
+func WithGPU(gpu func() (found, known bool)) ManagerOption {
+	return func(m *Manager) { m.gpu = gpu }
+}
 
 func NewManagerContext(parent context.Context, dir string, mirrors MirrorOrder, onChange func(), opts ...ManagerOption) *Manager {
 	ctx, cancel := context.WithCancel(parent)
 	m := &Manager{dir: dir, mirrors: mirrors, minMirrorSpeed: 1 << 20, sampleInterval: 10 * time.Second, client: &http.Client{},
 		ctx: ctx, cancel: cancel, jobs: map[string]*job{}, errs: map[string]error{}, rename: os.Rename, notices: make(chan struct{}, 1),
-		gpu: func() bool { return false }}
+		gpu: func() (bool, bool) { return false, false }}
 	for _, o := range opts {
 		o(m)
 	}
@@ -149,7 +153,18 @@ func (m *Manager) model(id string) (Model, bool) {
 	return ByID(id)
 }
 
-func (m *Manager) diarizer() Model { return Diarizer(m.gpu()) }
+func (m *Manager) diarizer() Model {
+	found, known := m.gpu()
+	if !known {
+		found = hasGPURuntime(m.Dir())
+	}
+	return Diarizer(found)
+}
+
+func hasGPURuntime(dir string) bool {
+	libs, err := os.ReadDir(libPath(dir, Diarizer(false)))
+	return err == nil && slices.ContainsFunc(libs, func(e os.DirEntry) bool { return strings.Contains(e.Name(), "ggml-vulkan") })
+}
 
 func (m *Manager) catalogue() []Model {
 	all := slices.Clone(All)
@@ -191,12 +206,25 @@ func current(dir string, mod Model) bool {
 
 func (m *Manager) Outdated(id string) bool {
 	mod, ok := m.model(id)
-	if !ok || mod.Archive == nil {
+	return ok && outdated(m.Dir(), mod)
+}
+
+func outdated(dir string, mod Model) bool {
+	if mod.Archive == nil {
 		return false
 	}
-	dir := m.Dir()
 	fi, err := os.Stat(libPath(dir, mod))
 	return err == nil && fi.IsDir() && !current(dir, mod)
+}
+
+func toDownload(dir string, mod Model) (rest Model, update bool) {
+	files := mod
+	files.Archive = nil
+	if _, all := have(dir, files); !all || !outdated(dir, mod) {
+		return mod, false
+	}
+	mod.Files, mod.Size = nil, mod.Archive.Size
+	return mod, true
 }
 
 func have(dir string, mod Model) (done int64, all bool) {
@@ -234,7 +262,7 @@ func (m *Manager) Status(id string) Status {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if j := m.jobs[id]; j != nil {
-		return Status{State: j.state, Done: j.done, Total: j.total}
+		return Status{State: j.state, Done: j.done, Total: j.total, Update: j.update}
 	}
 	if st, ok := m.statusDuringMove[id]; ok {
 		return st
@@ -247,11 +275,12 @@ func (m *Manager) Status(id string) Status {
 }
 
 func onDisk(dir string, mod Model) Status {
+	mod, update := toDownload(dir, mod)
 	done, all := have(dir, mod)
 	if all {
 		return Status{State: Ready, Done: mod.Size, Total: mod.Size}
 	}
-	return Status{State: Missing, Done: done, Total: mod.Size}
+	return Status{State: Missing, Done: done, Total: mod.Size, Update: update}
 }
 
 func (m *Manager) Download(id string) {
@@ -262,6 +291,7 @@ func (m *Manager) Download(id string) {
 	if m.Status(id).State != Missing {
 		return
 	}
+	mod, update := toDownload(m.Dir(), mod)
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.mu.Lock()
 	if m.closed || m.ctx.Err() != nil || m.jobs[id] != nil || m.move.Active {
@@ -269,7 +299,7 @@ func (m *Manager) Download(id string) {
 		cancel()
 		return
 	}
-	j := &job{cancel: cancel, exited: make(chan struct{}), state: Downloading, total: mod.Size}
+	j := &job{cancel: cancel, exited: make(chan struct{}), state: Downloading, total: mod.Size, update: update}
 	m.jobs[id] = j
 	delete(m.errs, id)
 	m.wg.Add(1)
