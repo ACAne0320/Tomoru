@@ -20,6 +20,10 @@ func (f translateFunc) Translate(ctx context.Context, r translate.Request, delta
 	return f(ctx, r, delta)
 }
 
+type serialTranslateFunc struct{ translateFunc }
+
+func (serialTranslateFunc) Serial() bool { return true }
+
 type lifecycleLog struct {
 	mu     sync.Mutex
 	events []LineEvent
@@ -69,7 +73,7 @@ func TestLineEventsBacklogAndOverflow(t *testing.T) {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
 			started, release := make(chan struct{}), make(chan struct{})
 			var first sync.Once
-			tr := translateFunc(func(ctx context.Context, r translate.Request, delta func(string)) (string, error) {
+			tr := serialTranslateFunc{translateFunc(func(ctx context.Context, r translate.Request, delta func(string)) (string, error) {
 				first.Do(func() { close(started) })
 				select {
 				case <-release:
@@ -78,7 +82,7 @@ func TestLineEventsBacklogAndOverflow(t *testing.T) {
 				}
 				delta("partial")
 				return "translated " + r.Text, nil
-			})
+			})}
 			var got lifecycleLog
 			s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, OnLine: got.onLine}, got.onState)
 			t.Cleanup(func() { s.Stop(); s.wait() })
@@ -147,14 +151,14 @@ func checkLifecycle(t *testing.T, events []LineEvent, count int) {
 
 func TestStopPreservesPartialAndWaitsForWorker(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
-	tr := translateFunc(func(ctx context.Context, _ translate.Request, delta func(string)) (string, error) {
+	tr := serialTranslateFunc{translateFunc(func(ctx context.Context, _ translate.Request, delta func(string)) (string, error) {
 		delta("partial")
 		close(started)
 		<-ctx.Done()
 		<-release
 		delta("late delta")
 		return "late completion", nil
-	})
+	})}
 	var got lifecycleLog
 	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, OnLine: got.onLine}, got.onState)
 	commitSentence(s, 1)

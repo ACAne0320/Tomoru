@@ -1669,3 +1669,35 @@ func TestPointerExtension(t *testing.T) {
 		t.Errorf("still offered once it works: %q", tt.Texts())
 	}
 }
+
+func TestExportConfigRow(t *testing.T) {
+	s := New(coretest.New(), &coretest.Nav{})
+	s.Tab = shared.PageGeneral
+	tt := ui.NewTester(s.View, Width, 1200)
+	if !tt.HasText(locales.ExportConfig()) || !tt.HasText(locales.ExportConfigDesc()) {
+		t.Errorf("no export config row in %q", tt.Texts())
+	}
+	if !tt.HasText(locales.ImportConfig()) || !tt.HasText(locales.ImportConfigDesc()) {
+		t.Errorf("no import config row in %q", tt.Texts())
+	}
+}
+
+func TestImportConfirmUsesSave(t *testing.T) {
+	s := New(coretest.New(), &coretest.Nav{})
+	s.Tab = shared.PageGeneral
+	called := false
+	s.askKind(locales.ImportConfigAsk(), locales.ImportConfigReplace(), locales.Save(), kit.Primary, func(*ui.Context) { called = true })
+	tt := ui.NewTester(s.View, Width, 1400)
+	if !tt.HasText(locales.ImportConfigAsk()) || !tt.HasText(locales.Save()) {
+		t.Fatalf("no import confirm in %q", tt.Texts())
+	}
+	if tt.HasText(locales.Delete()) {
+		t.Fatalf("the import confirm shows Delete: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.Save()); err != nil {
+		t.Fatal(err)
+	}
+	if !called {
+		t.Error("Save did not confirm the import")
+	}
+}

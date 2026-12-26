@@ -94,9 +94,9 @@ type Config struct {
 	Finalizer               func(engine.Event) (through float64, ok bool)
 	Src, Tgt                string
 	App                     string
+	Mic                     bool
 	File                    string
 	Translator              translate.Translator
-	Parallel                int
 	Draft                   bool
 	Terms                   func(text string) (string, []translate.Term)
 	About                   func() string
@@ -332,7 +332,7 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 	}
 	locale := lang.Locale(cfg.Src)
 	if cfg.Recognize == nil {
-		p, err := engine.Listen(cfg.Engine, engine.ListenOptions{Locale: locale, App: cfg.App, File: cfg.File}, s.handle)
+		p, err := engine.Listen(cfg.Engine, engine.ListenOptions{Locale: locale, App: cfg.App, Mic: cfg.Mic, File: cfg.File}, s.handle)
 		if err != nil {
 			return nil, err
 		}
@@ -343,7 +343,7 @@ func Start(cfg Config, onChange func(State)) (session *Session, err error) {
 			return nil, err
 		}
 		s.installProcesses(nil, rec)
-		hear, err := engine.Listen(cfg.Engine, engine.ListenOptions{Locale: locale, App: cfg.App, File: cfg.File, NoRecognition: true}, func(ev engine.Event) {
+		hear, err := engine.Listen(cfg.Engine, engine.ListenOptions{Locale: locale, App: cfg.App, Mic: cfg.Mic, File: cfg.File, NoRecognition: true}, func(ev engine.Event) {
 			switch ev.Type {
 			case engine.EventAudio:
 				rec.Audio(ev)
@@ -430,9 +430,7 @@ func newStartingSession(cfg Config, onChange func(State)) *Session {
 	})
 	s.mu.Lock()
 	if cfg.Translator != nil {
-		for range max(1, cfg.Parallel) {
-			s.spawnLocked(s.translateLoop)
-		}
+		s.spawnLocked(s.translateLoop)
 	}
 	s.warmLocked()
 	s.mu.Unlock()
@@ -838,68 +836,79 @@ func (s *Session) translateLoop() {
 			if s.ctx.Err() != nil {
 				return
 			}
-			s.update(func(st *State) { st.Stats.Latency.Queue.Add(time.Since(l.at)) })
-			_, terms := s.terms(l.Src)
-			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Dialogue: l.dialogue}
-			shown := false
-			first := func(st *State) {
-				if shown {
-					return
-				}
-				shown = true
-				st.Stats.Latency.FirstTranslation.Add(time.Since(l.at))
-				s.pairEndLocked(st, l.seq, time.Time{}, time.Now())
+			if t, ok := s.cfg.Translator.(serialTranslator); ok && t.Serial() {
+				s.translateLine(l)
+				continue
 			}
-			out, err := s.cfg.Translator.Translate(s.ctx, r, func(partial string) {
-				tgt := strings.TrimSpace(partial)
-				s.update(func(st *State) {
-					if tgt != "" {
-						first(st)
-					}
-					x, ok := s.active[l.ID]
-					if !ok || x.Tgt == tgt {
-						return
-					}
-					x.Tgt = tgt
-					s.active[l.ID] = x
-					lineOf(st, l.ID, func(line *Line) { *line = x.Line })
-					s.emitLineLocked(LineProgress, x.Line, x.metadata)
-				})
-			})
-			s.update(func(st *State) {
-				x, ok := s.active[l.ID]
-				if !ok {
-					return
-				}
-				if err != nil {
-					x.Outcome, x.Err = Failed, err
-				} else {
-					x.Outcome, x.Tgt = Translated, out
-				}
-				delete(s.active, l.ID)
-				lineOf(st, l.ID, func(line *Line) { *line = x.Line })
-				s.emitLineLocked(LineCompleted, x.Line, x.metadata)
-				switch {
-				case err == nil:
-					first(st)
-					st.Stats.Latency.Translation.Add(time.Since(l.at))
-					st.Stats.Chars += utf8.RuneCountInString(strings.Join(strings.Fields(out), ""))
-				case s.ctx.Err() == nil:
-					st.Stats.Failed++
-				}
-				if !shown {
-					delete(s.ends, l.seq)
-				}
-				if len(s.active) == 0 {
-					s.maybeDraftLocked(st)
-				}
-			})
-			s.logErr(err)
-			if s.finishing.Load() {
-				s.stopWhenDone()
-			}
+			s.mu.Lock()
+			s.spawnLocked(func() { s.translateLine(l) })
+			s.mu.Unlock()
 		}
 	}
+}
+
+func (s *Session) translateLine(l queued) {
+	s.update(func(st *State) { st.Stats.Latency.Queue.Add(time.Since(l.at)) })
+	_, terms := s.terms(l.Src)
+	r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Dialogue: l.dialogue}
+	shown := false
+	first := func(st *State) {
+		if shown {
+			return
+		}
+		shown = true
+		st.Stats.Latency.FirstTranslation.Add(time.Since(l.at))
+		s.pairEndLocked(st, l.seq, time.Time{}, time.Now())
+	}
+	out, err := s.cfg.Translator.Translate(s.ctx, r, func(partial string) {
+		tgt := strings.TrimSpace(partial)
+		s.update(func(st *State) {
+			if tgt != "" {
+				first(st)
+			}
+			x, ok := s.active[l.ID]
+			if !ok || x.Tgt == tgt {
+				return
+			}
+			x.Tgt = tgt
+			s.active[l.ID] = x
+			lineOf(st, l.ID, func(line *Line) { *line = x.Line })
+			s.emitLineLocked(LineProgress, x.Line, x.metadata)
+		})
+	})
+	s.update(func(st *State) {
+		x, ok := s.active[l.ID]
+		if !ok {
+			return
+		}
+		if err != nil {
+			x.Outcome, x.Err = Failed, err
+		} else {
+			x.Outcome, x.Tgt = Translated, out
+		}
+		delete(s.active, l.ID)
+		lineOf(st, l.ID, func(line *Line) { *line = x.Line })
+		s.emitLineLocked(LineCompleted, x.Line, x.metadata)
+		switch {
+		case err == nil:
+			first(st)
+			st.Stats.Latency.Translation.Add(time.Since(l.at))
+			st.Stats.Chars += utf8.RuneCountInString(strings.Join(strings.Fields(out), ""))
+		case s.ctx.Err() == nil:
+			st.Stats.Failed++
+		}
+		if !shown {
+			delete(s.ends, l.seq)
+		}
+		if len(s.active) == 0 {
+			s.maybeDraftLocked(st)
+		}
+	})
+	s.logErr(err)
+	if s.finishing.Load() {
+		s.stopWhenDone()
+	}
+
 }
 
 func (s *Session) logErr(err error) {

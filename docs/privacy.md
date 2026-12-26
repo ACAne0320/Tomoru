@@ -6,12 +6,16 @@ This document explains what Tomoru reads, where data goes, and what stays on you
 
 ## Audio
 
-- Tomoru listens only to what your computer plays, never your microphone.
-- **macOS**: requests only System Audio Recording permission.
+- Tomoru listens to what your computer plays. The microphone is off unless you pick it as the sound
+  to hear; nothing else records it, and choosing it is what asks the system for the permission.
+- **macOS**: requests System Audio Recording permission, and Microphone permission only when you
+  choose the microphone.
 - **Windows**: "All system audio" captures the default playback device and follows output device
   changes. If calls such as Teams are silent in single-app capture, use all system audio and set
   the call's speaker to that same default device.
 - **Linux**: captures all system audio from the default output device.
+- **Microphone**, on all three: captures the default input device, follows it when the default
+  changes, and sends it where the chosen recognition engine goes, like any other sound.
 
 ## Recognition and translation
 

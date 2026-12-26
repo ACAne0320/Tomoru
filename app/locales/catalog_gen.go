@@ -193,22 +193,6 @@ func (msgs Messages) TranslationLimited() string {
 	return Catalog.Format(msgs.locale, "translationLimited", nil)
 }
 
-// TranslationNotAnswering says "The translation service isn't answering."
-// in the language the app shows.
-//
-// Under a subtitle line whose translation failed because the translation
-// service could not be reached or did not answer in time.
-func TranslationNotAnswering() string { return In(i18n.Locale()).TranslationNotAnswering() }
-
-// TranslationNotAnswering says "The translation service isn't answering."
-// in the language of msgs.
-//
-// Under a subtitle line whose translation failed because the translation
-// service could not be reached or did not answer in time.
-func (msgs Messages) TranslationNotAnswering() string {
-	return Catalog.Format(msgs.locale, "translationNotAnswering", nil)
-}
-
 // SpokenLanguage says "Spoken language"
 // in the language the app shows.
 //
@@ -277,6 +261,70 @@ func SourceAll() string { return In(i18n.Locale()).SourceAll() }
 // In the menu of what to hear: everything the computer plays.
 func (msgs Messages) SourceAll() string {
 	return Catalog.Format(msgs.locale, "sourceAll", nil)
+}
+
+// SourceMic says "Microphone only"
+// in the language the app shows.
+//
+// In the menu of what to hear: the computer's microphone alone, for a
+// meeting or a voice chat, with none of what the computer plays.
+func SourceMic() string { return In(i18n.Locale()).SourceMic() }
+
+// SourceMic says "Microphone only"
+// in the language of msgs.
+//
+// In the menu of what to hear: the computer's microphone alone, for a
+// meeting or a voice chat, with none of what the computer plays.
+func (msgs Messages) SourceMic() string {
+	return Catalog.Format(msgs.locale, "sourceMic", nil)
+}
+
+// StatusNoMicPermission says "Tomoru can't hear your microphone. Allow it in System Settings › Privacy & Security › Microphone."
+// in the language the app shows.
+//
+// Where the subtitles show, when the Microphone permission is off. Name the
+// settings as System Settings does in the language.
+func StatusNoMicPermission() string { return In(i18n.Locale()).StatusNoMicPermission() }
+
+// StatusNoMicPermission says "Tomoru can't hear your microphone. Allow it in System Settings › Privacy & Security › Microphone."
+// in the language of msgs.
+//
+// Where the subtitles show, when the Microphone permission is off. Name the
+// settings as System Settings does in the language.
+func (msgs Messages) StatusNoMicPermission() string {
+	return Catalog.Format(msgs.locale, "statusNoMicPermission", nil)
+}
+
+// AllowMicrophone says "Allow"
+// in the language the app shows.
+//
+// Button that asks the system for the Microphone permission, beside the
+// notice that it is off.
+func AllowMicrophone() string { return In(i18n.Locale()).AllowMicrophone() }
+
+// AllowMicrophone says "Allow"
+// in the language of msgs.
+//
+// Button that asks the system for the Microphone permission, beside the
+// notice that it is off.
+func (msgs Messages) AllowMicrophone() string {
+	return Catalog.Format(msgs.locale, "allowMicrophone", nil)
+}
+
+// MicAskNote says "Tomoru needs your microphone to subtitle what you say. Allow it in the window the system shows."
+// in the language the app shows.
+//
+// Beside the button that asks the system for the Microphone permission,
+// before it is given.
+func MicAskNote() string { return In(i18n.Locale()).MicAskNote() }
+
+// MicAskNote says "Tomoru needs your microphone to subtitle what you say. Allow it in the window the system shows."
+// in the language of msgs.
+//
+// Beside the button that asks the system for the Microphone permission,
+// before it is given.
+func (msgs Messages) MicAskNote() string {
+	return Catalog.Format(msgs.locale, "micAskNote", nil)
 }
 
 // SourcePlaying says "Playing"
@@ -6091,6 +6139,194 @@ func (msgs Messages) Copy() string {
 	return Catalog.Format(msgs.locale, "copy", nil)
 }
 
+// CopySource says "Copy original"
+// in the language the app shows.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// original text.
+func CopySource() string { return In(i18n.Locale()).CopySource() }
+
+// CopySource says "Copy original"
+// in the language of msgs.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// original text.
+func (msgs Messages) CopySource() string {
+	return Catalog.Format(msgs.locale, "copySource", nil)
+}
+
+// CopyTranslation says "Copy translation"
+// in the language the app shows.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// translation.
+func CopyTranslation() string { return In(i18n.Locale()).CopyTranslation() }
+
+// CopyTranslation says "Copy translation"
+// in the language of msgs.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// translation.
+func (msgs Messages) CopyTranslation() string {
+	return Catalog.Format(msgs.locale, "copyTranslation", nil)
+}
+
+// PrefsConfig says "Backup"
+// in the language the app shows.
+//
+// Settings, General: heading of the group that exports the configuration.
+func PrefsConfig() string { return In(i18n.Locale()).PrefsConfig() }
+
+// PrefsConfig says "Backup"
+// in the language of msgs.
+//
+// Settings, General: heading of the group that exports the configuration.
+func (msgs Messages) PrefsConfig() string {
+	return Catalog.Format(msgs.locale, "prefsConfig", nil)
+}
+
+// ExportConfig says "Export config"
+// in the language the app shows.
+//
+// Settings, General: button that saves the settings and translation scenes
+// to a file.
+func ExportConfig() string { return In(i18n.Locale()).ExportConfig() }
+
+// ExportConfig says "Export config"
+// in the language of msgs.
+//
+// Settings, General: button that saves the settings and translation scenes
+// to a file.
+func (msgs Messages) ExportConfig() string {
+	return Catalog.Format(msgs.locale, "exportConfig", nil)
+}
+
+// ExportConfigDesc says "Save your settings and translation scenes to a file."
+// in the language the app shows.
+//
+// Settings, General: what the Export config button does.
+func ExportConfigDesc() string { return In(i18n.Locale()).ExportConfigDesc() }
+
+// ExportConfigDesc says "Save your settings and translation scenes to a file."
+// in the language of msgs.
+//
+// Settings, General: what the Export config button does.
+func (msgs Messages) ExportConfigDesc() string {
+	return Catalog.Format(msgs.locale, "exportConfigDesc", nil)
+}
+
+// ExportConfigType says "Configuration"
+// in the language the app shows.
+//
+// The file type name in the Export config save dialog.
+func ExportConfigType() string { return In(i18n.Locale()).ExportConfigType() }
+
+// ExportConfigType says "Configuration"
+// in the language of msgs.
+//
+// The file type name in the Export config save dialog.
+func (msgs Messages) ExportConfigType() string {
+	return Catalog.Format(msgs.locale, "exportConfigType", nil)
+}
+
+// ImportConfig says "Import config"
+// in the language the app shows.
+//
+// Settings, General: button that loads an exported config file.
+func ImportConfig() string { return In(i18n.Locale()).ImportConfig() }
+
+// ImportConfig says "Import config"
+// in the language of msgs.
+//
+// Settings, General: button that loads an exported config file.
+func (msgs Messages) ImportConfig() string {
+	return Catalog.Format(msgs.locale, "importConfig", nil)
+}
+
+// ImportAction says "Import"
+// in the language the app shows.
+//
+// Settings, General: the Import config button label.
+func ImportAction() string { return In(i18n.Locale()).ImportAction() }
+
+// ImportAction says "Import"
+// in the language of msgs.
+//
+// Settings, General: the Import config button label.
+func (msgs Messages) ImportAction() string {
+	return Catalog.Format(msgs.locale, "importAction", nil)
+}
+
+// ImportConfigDesc says "Load settings and translation scenes from an exported file."
+// in the language the app shows.
+//
+// Settings, General: what the Import config button does.
+func ImportConfigDesc() string { return In(i18n.Locale()).ImportConfigDesc() }
+
+// ImportConfigDesc says "Load settings and translation scenes from an exported file."
+// in the language of msgs.
+//
+// Settings, General: what the Import config button does.
+func (msgs Messages) ImportConfigDesc() string {
+	return Catalog.Format(msgs.locale, "importConfigDesc", nil)
+}
+
+// ImportConfigAsk says "Import this config?"
+// in the language the app shows.
+//
+// The question of the dialog that confirms importing a config.
+func ImportConfigAsk() string { return In(i18n.Locale()).ImportConfigAsk() }
+
+// ImportConfigAsk says "Import this config?"
+// in the language of msgs.
+//
+// The question of the dialog that confirms importing a config.
+func (msgs Messages) ImportConfigAsk() string {
+	return Catalog.Format(msgs.locale, "importConfigAsk", nil)
+}
+
+// ImportConfigReplace says "It will replace your current settings and translation scenes."
+// in the language the app shows.
+//
+// The detail of the dialog that confirms importing a config.
+func ImportConfigReplace() string { return In(i18n.Locale()).ImportConfigReplace() }
+
+// ImportConfigReplace says "It will replace your current settings and translation scenes."
+// in the language of msgs.
+//
+// The detail of the dialog that confirms importing a config.
+func (msgs Messages) ImportConfigReplace() string {
+	return Catalog.Format(msgs.locale, "importConfigReplace", nil)
+}
+
+// ImportConfigDone says "Config imported"
+// in the language the app shows.
+//
+// The toast after a config file was imported.
+func ImportConfigDone() string { return In(i18n.Locale()).ImportConfigDone() }
+
+// ImportConfigDone says "Config imported"
+// in the language of msgs.
+//
+// The toast after a config file was imported.
+func (msgs Messages) ImportConfigDone() string {
+	return Catalog.Format(msgs.locale, "importConfigDone", nil)
+}
+
+// ImportConfigFailed says "Couldn't import: {error}"
+// in the language the app shows.
+//
+// The toast when a config file could not be imported.
+func ImportConfigFailed(error string) string { return In(i18n.Locale()).ImportConfigFailed(error) }
+
+// ImportConfigFailed says "Couldn't import: {error}"
+// in the language of msgs.
+//
+// The toast when a config file could not be imported.
+func (msgs Messages) ImportConfigFailed(error string) string {
+	return Catalog.Format(msgs.locale, "importConfigFailed", map[string]any{"error": error})
+}
+
 // Copied says "Copied"
 // in the language the app shows.
 //
@@ -6295,13 +6531,13 @@ func (msgs Messages) PrivacySound() string {
 	return Catalog.Format(msgs.locale, "privacySound", nil)
 }
 
-// PrivacySoundDetail says "What your Mac plays is only turned into live subtitles, and not kept."
+// PrivacySoundDetail says "What your Mac plays, or your microphone when you pick it, is only turned into live subtitles, and not kept."
 // in the language the app shows.
 //
 // Under privacySound.
 func PrivacySoundDetail() string { return In(i18n.Locale()).PrivacySoundDetail() }
 
-// PrivacySoundDetail says "What your Mac plays is only turned into live subtitles, and not kept."
+// PrivacySoundDetail says "What your Mac plays, or your microphone when you pick it, is only turned into live subtitles, and not kept."
 // in the language of msgs.
 //
 // Under privacySound.
@@ -8751,4 +8987,100 @@ func NewLines(n int) string { return In(i18n.Locale()).NewLines(n) }
 // came since, and a click goes down to the newest.
 func (msgs Messages) NewLines(n int) string {
 	return Catalog.Format(msgs.locale, "newLines", map[string]any{"n": n})
+}
+
+// TranslationTimedOut says "The translation service timed out."
+// in the language the app shows.
+//
+// Under a subtitle line whose translation failed because the translation
+// service took too long to answer.
+func TranslationTimedOut() string { return In(i18n.Locale()).TranslationTimedOut() }
+
+// TranslationTimedOut says "The translation service timed out."
+// in the language of msgs.
+//
+// Under a subtitle line whose translation failed because the translation
+// service took too long to answer.
+func (msgs Messages) TranslationTimedOut() string {
+	return Catalog.Format(msgs.locale, "translationTimedOut", nil)
+}
+
+// TranslationUnreachable says "Couldn't reach the translation service."
+// in the language the app shows.
+//
+// Under a subtitle line whose translation failed because the translation
+// service could not be connected to.
+func TranslationUnreachable() string { return In(i18n.Locale()).TranslationUnreachable() }
+
+// TranslationUnreachable says "Couldn't reach the translation service."
+// in the language of msgs.
+//
+// Under a subtitle line whose translation failed because the translation
+// service could not be connected to.
+func (msgs Messages) TranslationUnreachable() string {
+	return Catalog.Format(msgs.locale, "translationUnreachable", nil)
+}
+
+// TranslationHTTPStatus says "The translation service answered HTTP {status}."
+// in the language the app shows.
+//
+// Under a subtitle line whose translation failed because the translation
+// service answered with an HTTP error. {status} is the number.
+func TranslationHTTPStatus(status int) string { return In(i18n.Locale()).TranslationHTTPStatus(status) }
+
+// TranslationHTTPStatus says "The translation service answered HTTP {status}."
+// in the language of msgs.
+//
+// Under a subtitle line whose translation failed because the translation
+// service answered with an HTTP error. {status} is the number.
+func (msgs Messages) TranslationHTTPStatus(status int) string {
+	return Catalog.Format(msgs.locale, "translationHTTPStatus", map[string]any{"status": status})
+}
+
+// TranslationStalled says "The translation service stopped answering mid-reply."
+// in the language the app shows.
+//
+// Under a subtitle line whose translation failed because the translation
+// service stopped answering partway through.
+func TranslationStalled() string { return In(i18n.Locale()).TranslationStalled() }
+
+// TranslationStalled says "The translation service stopped answering mid-reply."
+// in the language of msgs.
+//
+// Under a subtitle line whose translation failed because the translation
+// service stopped answering partway through.
+func (msgs Messages) TranslationStalled() string {
+	return Catalog.Format(msgs.locale, "translationStalled", nil)
+}
+
+// TranslationEmpty says "The translation service sent an empty reply."
+// in the language the app shows.
+//
+// Under a subtitle line whose translation failed because the translation
+// service sent an empty reply.
+func TranslationEmpty() string { return In(i18n.Locale()).TranslationEmpty() }
+
+// TranslationEmpty says "The translation service sent an empty reply."
+// in the language of msgs.
+//
+// Under a subtitle line whose translation failed because the translation
+// service sent an empty reply.
+func (msgs Messages) TranslationEmpty() string {
+	return Catalog.Format(msgs.locale, "translationEmpty", nil)
+}
+
+// TranslationOnlyThinking says "The translation service sent only its thinking."
+// in the language the app shows.
+//
+// Under a subtitle line whose translation failed because the translation
+// service sent only its thinking.
+func TranslationOnlyThinking() string { return In(i18n.Locale()).TranslationOnlyThinking() }
+
+// TranslationOnlyThinking says "The translation service sent only its thinking."
+// in the language of msgs.
+//
+// Under a subtitle line whose translation failed because the translation
+// service sent only its thinking.
+func (msgs Messages) TranslationOnlyThinking() string {
+	return Catalog.Format(msgs.locale, "translationOnlyThinking", nil)
 }

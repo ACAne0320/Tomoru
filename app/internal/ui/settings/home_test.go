@@ -97,6 +97,38 @@ func TestHomeError(t *testing.T) {
 	}
 }
 
+func TestHomeMicPermission(t *testing.T) {
+	k := coretest.New()
+	k.Prefs.Source = prefs.MicSource
+	s := New(k, &coretest.Nav{})
+	tt := ui.NewTester(s.View, Width, Height)
+	tt.Frame()
+	if !tt.HasText(locales.MicAskNote()) {
+		t.Fatalf("no notice: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.AllowMicrophone()); err != nil {
+		t.Fatal(err)
+	}
+	if !k.MicAsking {
+		t.Error("asking: not started")
+	}
+	k.MicAsking, k.MicAccess = false, core.PermissionGranted
+	tt.Frame()
+	if tt.HasText(locales.MicAskNote()) || tt.HasText(locales.StatusNoMicPermission()) {
+		t.Errorf("still asking with the permission given: %q", tt.Texts())
+	}
+	k.MicAccess = core.PermissionDenied
+	tt.Frame()
+	if !tt.HasText(locales.StatusNoMicPermission()) {
+		t.Errorf("no denied notice: %q", tt.Texts())
+	}
+	k.Prefs.Source = ""
+	tt.Frame()
+	if tt.HasText(locales.StatusNoMicPermission()) {
+		t.Errorf("the notice outlived the microphone: %q", tt.Texts())
+	}
+}
+
 func TestHomeSwap(t *testing.T) {
 	k := coretest.New()
 	k.Err = nil

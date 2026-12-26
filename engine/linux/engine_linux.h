@@ -13,7 +13,7 @@ enum { TC_NONE = 0 };
 
 typedef struct tc_capture tc_capture;
 
-int tc_open(tc_capture **out, char *why, int n);
+int tc_open(tc_capture **out, int mic, char *why, int n);
 const char *tc_sink(tc_capture *c);
 int tc_read(tc_capture *c, int16_t *buf, int n, int ms);
 const char *tc_why(tc_capture *c);

@@ -166,6 +166,49 @@ func TestStartStop(t *testing.T) {
 	}
 }
 
+func TestSourceReachesTheSession(t *testing.T) {
+	c, f := newCore(t)
+	until := func(n int) {
+		t.Helper()
+		for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(time.Millisecond) {
+			f.mu.Lock()
+			posted := f.posted
+			f.posted = nil
+			f.mu.Unlock()
+			for _, fn := range posted {
+				fn()
+			}
+			f.mu.Lock()
+			got := len(f.sessions)
+			f.mu.Unlock()
+			if got >= n {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%d sessions, want %d", got, n)
+			}
+		}
+	}
+	c.Start()
+	until(1)
+	if f.sessions[0].cfg.Mic || f.sessions[0].cfg.App != "" {
+		t.Fatalf("all system sound: mic %v, app %q", f.sessions[0].cfg.Mic, f.sessions[0].cfg.App)
+	}
+	c.SetSource(prefs.MicSource, "")
+	until(2)
+	if !f.sessions[1].cfg.Mic || f.sessions[1].cfg.App != "" {
+		t.Fatalf("the microphone: mic %v, app %q", f.sessions[1].cfg.Mic, f.sessions[1].cfg.App)
+	}
+	if c.Prefs.SourceName != "" {
+		t.Errorf("the microphone kept the name %q", c.Prefs.SourceName)
+	}
+	c.SetSource("com.example.player", "Example Player")
+	until(3)
+	if f.sessions[2].cfg.Mic || f.sessions[2].cfg.App != "com.example.player" {
+		t.Fatalf("one app: mic %v, app %q", f.sessions[2].cfg.Mic, f.sessions[2].cfg.App)
+	}
+}
+
 func TestSessionError(t *testing.T) {
 	c, f := newCore(t)
 	c.Start()

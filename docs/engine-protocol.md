@@ -37,13 +37,15 @@ Alibaba Cloud Model Studio) takes the same `audio` in the app, and reports in th
 ## Commands
 
 ```
-tomoru-engine listen --locale <bcp47> [--app <id> | --file <audio>] [--vad <model> | none] [--asr none]
+tomoru-engine listen --locale <bcp47> [--app <id> | --mic | --file <audio>] [--vad <model> | none] [--asr none]
                                                      recognize until stdin closes; with --asr none, only hear
 tomoru-engine locales                                the locales recognition hears
 tomoru-engine prepare --locale <bcp47>               get recognition for a language ready
 tomoru-engine speak --file <wav>                     play a WAV sample through the default output
 tomoru-engine access                                 may the engine hear the system?
 tomoru-engine request-access                         have the system ask the user
+tomoru-engine microphone-access                      may the engine hear the microphone?
+tomoru-engine request-microphone-access              have the system ask the user for it
 tomoru-engine screen-access                          may the app capture the screen (Screen Recording)?
 tomoru-engine request-screen-access                  have the system ask the user for it
 tomoru-engine apps                                   the apps that can be heard on their own
@@ -61,6 +63,12 @@ on Windows (`chrome.exe`), whose process tree is heard, helpers included. An app
 running yet is heard once it starts. Without it the engine hears everything the system plays
 but itself. `--file` hears a recording instead, played at its own pace and then silence, as if the
 system played it: benchmarks (`bench/`) and tests use it, with no speakers and no permission.
+`--mic` hears the microphone alone: the default input device, on macOS through `AVAudioEngine`'s
+input tap, on Windows WASAPI's default capture endpoint, on Linux PulseAudio's `@DEFAULT_SOURCE@`.
+Nothing of what the computer plays is mixed in, and no other source is opened: a tap of the system
+and a tap of the input would record the speakers' sound twice. It follows the system's default
+input when that changes, as the other sources follow the default output. `--mic` with `--app` or
+`--file` is refused, not quietly resolved to one of them.
 
 Every command first prints `hello`. A command that fails prints `error` and exits with a
 non-zero status. One that succeeds exits with 0.
@@ -167,6 +175,7 @@ time goes on as the audio does.
 | code | meaning |
 |---|---|
 | `no-permission` | the system doesn't let the engine hear its audio, or read selected text |
+| `no-mic-permission` | the system doesn't let the engine hear the microphone |
 | `unsupported-locale` | recognition doesn't support the language |
 | `assets-failed` | the recognition assets didn't download |
 | `capture-failed` | capture stopped, or didn't start |
@@ -195,6 +204,11 @@ whether to start again.
   app has the focus. `request-screen-access` answers once the user did, however late: the
   desktop asks by taking a screenshot, which the engine removes. Under X11 the answer is
   `granted`.
+- `microphone-access` and `request-microphone-access` answer the same way for the microphone,
+  which `listen --mic` takes. On macOS that is the Microphone permission, and the system's own
+  prompt comes the first time an engine asks to record; on Windows it is the system's microphone
+  privacy switch, which the engine only reads; on Linux the sound server decides, and both
+  commands answer `granted`. A platform without a microphone fails with `internal`.
 - `locales` sends one `locale` object per locale the system's recognition hears (macOS:
   `SpeechTranscriber.supportedLocales`), by BCP 47 tag, then exits; the app offers those languages
   to speak. Apple's `zh-HK` is Cantonese. `supportedLocale(equivalentTo:)` is no test of a locale:

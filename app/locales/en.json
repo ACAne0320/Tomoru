@@ -47,10 +47,6 @@
   "@translationLimited": {
     "description": "Under a subtitle line whose translation failed because the translation API is rate limiting, or the account's quota or balance ran out (HTTP 429 or 402)."
   },
-  "translationNotAnswering": "The translation service isn't answering.",
-  "@translationNotAnswering": {
-    "description": "Under a subtitle line whose translation failed because the translation service could not be reached or did not answer in time."
-  },
   "spokenLanguage": "Spoken language",
   "@spokenLanguage": {
     "description": "Label of the menu of the language spoken in the video."
@@ -70,6 +66,22 @@
   "sourceAll": "All system sound",
   "@sourceAll": {
     "description": "In the menu of what to hear: everything the computer plays."
+  },
+  "sourceMic": "Microphone only",
+  "@sourceMic": {
+    "description": "In the menu of what to hear: the computer's microphone alone, for a meeting or a voice chat, with none of what the computer plays."
+  },
+  "statusNoMicPermission": "Tomoru can't hear your microphone. Allow it in System Settings › Privacy & Security › Microphone.",
+  "@statusNoMicPermission": {
+    "description": "Where the subtitles show, when the Microphone permission is off. Name the settings as System Settings does in the language."
+  },
+  "allowMicrophone": "Allow",
+  "@allowMicrophone": {
+    "description": "Button that asks the system for the Microphone permission, beside the notice that it is off."
+  },
+  "micAskNote": "Tomoru needs your microphone to subtitle what you say. Allow it in the window the system shows.",
+  "@micAskNote": {
+    "description": "Beside the button that asks the system for the Microphone permission, before it is given."
   },
   "sourcePlaying": "Playing",
   "@sourcePlaying": {
@@ -2086,8 +2098,66 @@
     "description": "The tooltip of the picture's thumbnail on its card: clicked, the picture shows whole, as large as it was on the screen."
   },
   "copy": "Copy",
+  "copySource": "Copy original",
+  "copyTranslation": "Copy translation",
+  "prefsConfig": "Backup",
+  "exportConfig": "Export config",
+  "exportConfigDesc": "Save your settings and translation scenes to a file.",
+  "exportConfigType": "Configuration",
+  "importConfig": "Import config",
+  "importAction": "Import",
+  "importConfigDesc": "Load settings and translation scenes from an exported file.",
+  "importConfigAsk": "Import this config?",
+  "importConfigReplace": "It will replace your current settings and translation scenes.",
+  "importConfigDone": "Config imported",
+  "importConfigFailed": "Couldn't import: {error}",
   "@copy": {
     "description": "Button that copies the translation."
+  },
+  "@copySource": {
+    "description": "The tooltip and label of the Copy button at the end of a subtitle's original text."
+  },
+  "@copyTranslation": {
+    "description": "The tooltip and label of the Copy button at the end of a subtitle's translation."
+  },
+  "@prefsConfig": {
+    "description": "Settings, General: heading of the group that exports the configuration."
+  },
+  "@exportConfig": {
+    "description": "Settings, General: button that saves the settings and translation scenes to a file."
+  },
+  "@exportConfigDesc": {
+    "description": "Settings, General: what the Export config button does."
+  },
+  "@exportConfigType": {
+    "description": "The file type name in the Export config save dialog."
+  },
+  "@importConfig": {
+    "description": "Settings, General: button that loads an exported config file."
+  },
+  "@importAction": {
+    "description": "Settings, General: the Import config button label."
+  },
+  "@importConfigDesc": {
+    "description": "Settings, General: what the Import config button does."
+  },
+  "@importConfigAsk": {
+    "description": "The question of the dialog that confirms importing a config."
+  },
+  "@importConfigReplace": {
+    "description": "The detail of the dialog that confirms importing a config."
+  },
+  "@importConfigDone": {
+    "description": "The toast after a config file was imported."
+  },
+  "@importConfigFailed": {
+    "description": "The toast when a config file could not be imported.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "unexpected end of JSON input"
+      }
+    }
   },
   "copied": "Copied",
   "@copied": {
@@ -2151,7 +2221,7 @@
   "@privacySound": {
     "description": "Privacy: the sound."
   },
-  "privacySoundDetail": "What your Mac plays is only turned into live subtitles, and not kept.",
+  "privacySoundDetail": "What your Mac plays, or your microphone when you pick it, is only turned into live subtitles, and not kept.",
   "@privacySoundDetail": {
     "description": "Under privacySound."
   },
@@ -2928,5 +2998,35 @@
         "example": "4"
       }
     }
+  },
+  "translationTimedOut": "The translation service timed out.",
+  "@translationTimedOut": {
+    "description": "Under a subtitle line whose translation failed because the translation service took too long to answer."
+  },
+  "translationUnreachable": "Couldn't reach the translation service.",
+  "@translationUnreachable": {
+    "description": "Under a subtitle line whose translation failed because the translation service could not be connected to."
+  },
+  "translationHTTPStatus": "The translation service answered HTTP {status}.",
+  "@translationHTTPStatus": {
+    "description": "Under a subtitle line whose translation failed because the translation service answered with an HTTP error. {status} is the number.",
+    "placeholders": {
+      "status": {
+        "type": "int",
+        "example": "500"
+      }
+    }
+  },
+  "translationStalled": "The translation service stopped answering mid-reply.",
+  "@translationStalled": {
+    "description": "Under a subtitle line whose translation failed because the translation service stopped answering partway through."
+  },
+  "translationEmpty": "The translation service sent an empty reply.",
+  "@translationEmpty": {
+    "description": "Under a subtitle line whose translation failed because the translation service sent an empty reply."
+  },
+  "translationOnlyThinking": "The translation service sent only its thinking.",
+  "@translationOnlyThinking": {
+    "description": "Under a subtitle line whose translation failed because the translation service sent only its thinking."
   }
 }

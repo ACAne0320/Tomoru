@@ -215,6 +215,8 @@ func ErrorText(err error) string {
 	switch e.Code {
 	case "no-permission":
 		return locales.StatusNoPermission()
+	case "no-mic-permission":
+		return locales.StatusNoMicPermission()
 	case "unsupported-locale":
 		return locales.ErrUnsupportedLocale()
 	case "assets-failed":
@@ -231,6 +233,7 @@ const (
 	FixRetry Fix = iota
 	FixEngines
 	FixAccess
+	FixMicAccess
 )
 
 func ErrorFix(err error) Fix {
@@ -244,6 +247,8 @@ func ErrorFix(err error) Fix {
 		return FixEngines
 	case errors.As(err, &e) && e.Code == "no-permission":
 		return FixAccess
+	case errors.As(err, &e) && e.Code == "no-mic-permission":
+		return FixMicAccess
 	case errors.As(err, &e) && e.Code == "unsupported-locale":
 		return FixEngines
 	}
@@ -257,6 +262,8 @@ func FixButton(c *ui.Context, k *core.Core, err error, engines func()) {
 		icon, label, do = assets.Languages, locales.OpenEngines(), engines
 	case FixAccess:
 		icon, label, do = assets.Settings, locales.OpenSystemSettings(), kit.OpenScreenSettings
+	case FixMicAccess:
+		icon, label, do = assets.Settings, locales.OpenSystemSettings(), kit.OpenMicSettings
 	}
 	if kit.Button(c, kit.Plain, kit.Small, icon, label).Clicked() {
 		do()

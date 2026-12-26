@@ -83,6 +83,8 @@ const (
 
 const ScreenPrimary = ""
 
+const MicSource = "mic"
+
 type Prefs struct {
 	Onboarded          bool
 	GuidePage          string
@@ -204,6 +206,10 @@ func (p *Prefs) migrate(old legacy) {
 
 func (p Prefs) HearsAll() bool { return p.Source == "" }
 
+func (p Prefs) HearsMic() bool { return p.Source == MicSource }
+
+func (p Prefs) HearsApp() bool { return !p.HearsAll() && !p.HearsMic() }
+
 func (p Prefs) Translates() bool { return p.Display != DisplaySrc }
 
 func (p *Prefs) APIs() []Service { return slices.Concat(p.ASRAPIs, p.MTAPIs) }
@@ -323,8 +329,11 @@ func (p *Prefs) fix(d Prefs) {
 			*c.v = c.d
 		}
 	}
-	if !p.HearsAll() && p.SourceName == "" {
+	if p.HearsApp() && p.SourceName == "" {
 		p.SourceName = p.Source
+	}
+	if !p.HearsApp() {
+		p.SourceName = ""
 	}
 	if p.MT == "" {
 		p.MT = d.MT

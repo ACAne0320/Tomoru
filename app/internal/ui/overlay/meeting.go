@@ -211,7 +211,7 @@ func (m *meeting) View(c *ui.Context) {
 	root.Children(func() {
 		block := ui.Column(c.Key("block")).Absolute().Left(0).Right(0).Top(0).Bottom(toolbarH+10).Radius(14).
 			Background(meetingShade(p)).Border(1, ui.RGBA(255, 255, 255, .12)).Clip()
-		if hasGlass() {
+		if meetingGlass(p) {
 			block = block.Material(onGlass{shade: meetingShade(p), blurred: true})
 		}
 		block.Children(func() {
@@ -277,12 +277,14 @@ func (m *meeting) hovering(root ui.Element) bool {
 	return over && time.Since(m.movedAt) < peekFor
 }
 
+func meetingGlass(p prefs.Prefs) bool { return p.Style != prefs.StyleBox && hasGlass() }
+
 func meetingShade(p prefs.Prefs) ui.Color {
+	if p.Style == prefs.StyleBox {
+		return ui.RGBA(0, 0, 0, float32(p.BoxOpacity)/100)
+	}
 	if hasGlass() {
 		return ui.RGBA(12, 12, 18, .64)
-	}
-	if p.Style == prefs.StyleBox {
-		return ui.RGBA(0, 0, 0, max(.72, float32(p.BoxOpacity)/100))
 	}
 	return ui.RGBA(14, 14, 20, .78)
 }

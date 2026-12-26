@@ -2,7 +2,7 @@
 
 [English](architecture.md)
 
-本文描述维护中的代码边界。开发与验证入口见 [开发指南](development_zh.md)，边界决策见 [ADR 001](adr/001-state-events-and-runtime-boundaries_zh.md)。代码不写注释：各部分背后的决定都在 [`adr/`](adr/)，从 [ADR 002](adr/002-live-session-and-segmenting_zh.md)（实时会话）到 [ADR 014](adr/014-speaker-diarization_zh.md)（分辨说话人）。
+本文描述维护中的代码边界。开发与验证入口见 [开发指南](development_zh.md)，边界决策见 [ADR 001](adr/001-state-events-and-runtime-boundaries_zh.md)。代码不写注释：各部分背后的决定都在 [`adr/`](adr/)，从 [ADR 002](adr/002-live-session-and-segmenting_zh.md)（实时会话）到 [ADR 015](adr/015-microphone-source_zh.md)（麦克风作为音源）。
 
 ## 目录与职责
 
@@ -24,10 +24,10 @@
 | `app/internal/ui/shell/` | 窗口、导航、全局快捷键和主线程调度 |
 | `app/internal/ui/{guide,settings,panel,overlay,imagecard,lookup}/` | 各界面；互不导入，复用 kit、shared 和 subtitle |
 | `app/cmd/tomoru-bench/` | 命令行组装、用例、会话记录、参考字幕和 WAV 处理，按文件分工 |
-| `engine/mac/` | Swift 引擎：音频采集、Apple 识别和读取选中的文字（辅助功能） |
+| `engine/mac/` | Swift 引擎：从系统或麦克风采集音频、Apple 识别和读取选中的文字（辅助功能） |
 | `engine/shared/` | 独立 Go module；各 Go 引擎共用的部分：协议、命令行、收听音源或 WAV 文件、人声检测 |
-| `engine/windows/` | 独立 Go module（cgo）；Windows 音频采集（默认播放设备用 WASAPI 设备环回，指定应用用进程环回）、朗读、框选截图和读取选中的文字（UI Automation）；不识别 |
-| `engine/linux/` | 独立 Go module（cgo）；用 PulseAudio 的 API 收听默认输出的监听源并播放示例语音（PipeWire 也提供这套 API），在截图上用自己的 GTK 窗口框选（截图在 Wayland 下来自截图门户，在 X11 下来自根窗口），并读取 PRIMARY 选区，每种桌面一个文件夹：`plasma/`（data-control 和 KWin）、`gnome/`（引擎自带并安装的 Shell 扩展）、`x11/`（XInput 2）；不识别，暂不支持指定应用 |
+| `engine/windows/` | 独立 Go module（cgo）；Windows 音频采集（默认播放设备用 WASAPI 设备环回，指定应用用进程环回，麦克风用默认录音端点）、朗读、框选截图和读取选中的文字（UI Automation）；不识别 |
+| `engine/linux/` | 独立 Go module（cgo）；用 PulseAudio 的 API 收听默认输出的监听源或默认输入源并播放示例语音（PipeWire 也提供这套 API），在截图上用自己的 GTK 窗口框选（截图在 Wayland 下来自截图门户，在 X11 下来自根窗口），并读取 PRIMARY 选区，每种桌面一个文件夹：`plasma/`（data-control 和 KWin）、`gnome/`（引擎自带并安装的 Shell 扩展）、`x11/`（XInput 2）；不识别，暂不支持指定应用 |
 | `engine/asr/` | 独立 Go module；`tomoru-asr`，用下载的模型解码一段段语音 |
 | `protocol/fixtures.json` | 三个协议实现共用的 wire fixtures |
 | `bench/` | 用例、评分和评测材料；运行产物不进入源码 |
@@ -47,7 +47,7 @@
 
 `live.State.Lines` 是供字幕使用的显示快照，最多保留十句。任何完整记录都不得从它推断句子是否完成。
 
-`Config.OnLine` 接收完整 `LineEvent`，包括 committed、progress、completed；每个已提交 ID 都有一次最终结果，翻译落后和取消也有明确结果；没有翻译器时（`Config.Translator` 为 nil，字幕仅显示原文），提交即是最终结果，没有译文也没有错误，不做草稿、不排队、不预热。回调有序分发并必须快速返回。队列溢出、或几句同时翻译（`Config.Parallel`，云端为三句）时，较新 ID 可能先完成，写入顺序记录的消费者需要按 ID 排序、等待前句完成。`LineMetadata` 在实际提交时同步取得不可变的场景与记录策略，随后由事件携带，避免异步分发期间的场景切换改写归属。关闭历史记录会使此前未写入的记录授权失效。
+`Config.OnLine` 接收完整 `LineEvent`，包括 committed、progress、completed；每个已提交 ID 都有一次最终结果，翻译落后和取消也有明确结果；没有翻译器时（`Config.Translator` 为 nil，字幕仅显示原文），提交即是最终结果，没有译文也没有错误，不做草稿、不排队、不预热。回调有序分发并必须快速返回。队列溢出、或几句同时翻译时，较新 ID 可能先完成，写入顺序记录的消费者需要按 ID 排序、等待前句完成。`LineMetadata` 在实际提交时同步取得不可变的场景与记录策略，随后由事件携带，避免异步分发期间的场景切换改写归属。关闭历史记录会使此前未写入的记录授权失效。
 
 `Core.Transcript` 为会议模式的面板保留 Tomoru 启动以来听到的每一句，来自同样的事件，并按来源会话区分：暂停、长时间安静后的自动暂停、换了语言、音频来源或场景而重新开始，都接着追加，因为会议过了休息还会继续。它只在内存里，直到 Tomoru 退出，与历史记录开关无关。
 

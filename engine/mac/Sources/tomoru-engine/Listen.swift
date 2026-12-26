@@ -53,12 +53,14 @@ final class Listener {
 
     let vadModel: URL?
     let file: String?
+    let mic: Bool
 
-    init(locale: Locale, app: String?, vad: URL?, file: String?) {
+    init(locale: Locale, app: String?, vad: URL?, file: String?, mic: Bool = false) {
         self.locale = locale
         self.app = app
         vadModel = vad
         self.file = file
+        self.mic = mic
     }
 
     func audioClock() -> Double {
@@ -91,11 +93,11 @@ final class Listener {
         }
 
         do {
-            let c = makeSource(file: file) { [weak self] pcm in self?.feed(pcm) }
+            let c = makeSource(file: file, mic: mic) { [weak self] pcm in self?.feed(pcm) }
             try c.start(app: app)
             capture = c
         } catch {
-            fail("capture-failed", "\(error)")
+            fail(error is MicDenied ? "no-mic-permission" : "capture-failed", "\(error)")
         }
         send(.state("listening"))
 

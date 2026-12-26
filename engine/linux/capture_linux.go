@@ -16,10 +16,12 @@ import (
 
 func systemSource(string) shared.Source { return monitor{} }
 
-type monitor struct{}
+func micSource() shared.Source { return monitor{mic: true} }
 
-func (monitor) Start(feed func([]int16)) error {
-	c, err := open()
+type monitor struct{ mic bool }
+
+func (m monitor) Start(feed func([]int16)) error {
+	c, err := open(m.mic)
 	if err != nil {
 		return err
 	}
@@ -33,7 +35,7 @@ func (monitor) Start(feed func([]int16)) error {
 			if !changed {
 				time.Sleep(time.Second)
 			}
-			if c, err = open(); err != nil {
+			if c, err = open(m.mic); err != nil {
 				log.Print(err)
 			}
 		}
@@ -41,10 +43,14 @@ func (monitor) Start(feed func([]int16)) error {
 	return nil
 }
 
-func open() (*C.tc_capture, error) {
+func open(mic bool) (*C.tc_capture, error) {
 	var c *C.tc_capture
 	var why [256]C.char
-	if C.tc_open(&c, &why[0], C.int(len(why))) < 0 {
+	n := 0
+	if mic {
+		n = 1
+	}
+	if C.tc_open(&c, C.int(n), &why[0], C.int(len(why))) < 0 {
 		return nil, fmt.Errorf("capture: %s", C.GoString(&why[0]))
 	}
 	log.Printf("capturing %s", C.GoString(C.tc_sink(c)))
@@ -58,7 +64,7 @@ func hear(c *C.tc_capture, feed func([]int16)) (changed bool) {
 	for {
 		switch n := C.tc_read(c, (*C.int16_t)(unsafe.Pointer(&buf[0])), C.int(len(buf)), 100); {
 		case n == C.TC_CHANGED:
-			log.Print("default output changed")
+			log.Print("the default device changed")
 			return true
 		case n == C.TC_NONE:
 		case n == C.TC_ENDED:

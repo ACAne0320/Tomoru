@@ -5,6 +5,63 @@ protocol AudioSource: AnyObject {
     func start(app: String?) throws
 }
 
+struct MicDenied: Error, CustomStringConvertible {
+    let description: String
+}
+
+final class MicCapture: AudioSource {
+    let onBuffer: (AVAudioPCMBuffer) -> Void
+    let engine = AVAudioEngine()
+    var format: AVAudioFormat!
+    var frames = 0, peak: Float = 0, lastReport = Date()
+
+    init(onBuffer: @escaping (AVAudioPCMBuffer) -> Void) { self.onBuffer = onBuffer }
+
+    func start(app _: String?) throws {
+        if micAccess() == "unknown" { _ = requestMicAccess() }
+        if micAccess() != "granted" {
+            throw MicDenied(description: "Microphone is off for this app")
+        }
+        let input = engine.inputNode
+        format = input.inputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw CaptureError(description: "no microphone to hear")
+        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] pcm, _ in
+            guard let self else { return }
+            self.report(pcm)
+            self.onBuffer(pcm)
+        }
+        do {
+            engine.prepare()
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            if micAccess() == "denied" {
+                throw MicDenied(description: "Microphone is off for this app")
+            }
+            throw CaptureError(description: "start the microphone: \(error)")
+        }
+        log("microphone \(format.sampleRate) Hz, \(format.channelCount) ch")
+    }
+
+    func stop() {
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+    }
+
+    func report(_ pcm: AVAudioPCMBuffer) {
+        if let ch = pcm.floatChannelData?[0] {
+            for i in 0..<Int(pcm.frameLength) { peak = max(peak, abs(ch[i])) }
+        }
+        frames += Int(pcm.frameLength)
+        if Date().timeIntervalSince(lastReport) >= 30 {
+            log(String(format: "microphone: %.1f s of audio, peak %.4f", Double(frames) / format.sampleRate, peak))
+            frames = 0; peak = 0; lastReport = Date()
+        }
+    }
+}
+
 extension TapCapture: AudioSource {}
 
 final class FileCapture: AudioSource {
@@ -55,7 +112,10 @@ final class FileCapture: AudioSource {
     }
 }
 
-func makeSource(file: String?, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) -> AudioSource {
+func makeSource(file: String?, mic: Bool, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) -> AudioSource {
+    if mic {
+        return MicCapture(onBuffer: onBuffer)
+    }
     if let file {
         return FileCapture(url: URL(fileURLWithPath: file), onBuffer: onBuffer)
     }

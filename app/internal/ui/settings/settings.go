@@ -110,7 +110,7 @@ func (s *Settings) toastFinished(c *ui.Context) {
 			}
 		case core.ModelsMoved:
 			c.Toast(locales.ModelsMoved())
-		case core.HistoryExported:
+		case core.HistoryExported, core.ConfigExported:
 			if f.Err != nil {
 				c.Toast(locales.ExportFailed(f.Err.Error()))
 			} else {

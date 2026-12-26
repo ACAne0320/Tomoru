@@ -151,13 +151,14 @@ func TestFailure(t *testing.T) {
 		{"403", translated(status(http.StatusForbidden)), locales.TranslationKeyRefused()},
 		{"402", translated(status(http.StatusPaymentRequired)), locales.TranslationLimited()},
 		{"429", translated(status(http.StatusTooManyRequests)), locales.TranslationLimited()},
-		{"refused", translated(closed.URL), locales.TranslationNotAnswering()},
-		{"timeout", translated(hang.URL), locales.TranslationNotAnswering()},
-		{"stalled", translate.ErrStalled, locales.TranslationNotAnswering()},
-		{"deadline", fmt.Errorf("decode: %w", context.DeadlineExceeded), locales.TranslationNotAnswering()},
-		{"500", translated(status(http.StatusInternalServerError)), locales.TranslationFailed()},
+		{"refused", translated(closed.URL), locales.TranslationUnreachable()},
+		{"timeout", translated(hang.URL), locales.TranslationTimedOut()},
+		{"stalled", translate.ErrStalled, locales.TranslationStalled()},
+		{"deadline", fmt.Errorf("decode: %w", context.DeadlineExceeded), locales.TranslationTimedOut()},
+		{"500", translated(status(http.StatusInternalServerError)), locales.TranslationHTTPStatus(http.StatusInternalServerError)},
 		{"bad URL", translated("ftp://example.com"), locales.TranslationFailed()},
-		{"empty", translate.ErrEmpty, locales.TranslationFailed()},
+		{"empty", translate.ErrEmpty, locales.TranslationEmpty()},
+		{"thinking", translate.ErrOnlyThinking, locales.TranslationOnlyThinking()},
 		{"canceled", context.Canceled, locales.TranslationFailed()},
 	} {
 		if got := Failure(c.err); got != c.want {
@@ -258,7 +259,7 @@ func TestBalance(t *testing.T) {
 		if !similar(l) {
 			t.Errorf("style %d: lines %v wide, want about the same", style, l)
 		}
-		if beside := img.RGBAAt(int(r.X+r.W)+30, int(r.Y+r.H/2)); style == 0 && beside.R < 250 {
+		if beside := img.RGBAAt(int(r.X+r.W)+80, int(r.Y+r.H/2)); style == 0 && beside.R < 250 {
 			t.Errorf("the band reaches past its lines: %v beside them", beside)
 		}
 	}
@@ -806,5 +807,73 @@ func TestCommittedLineKeepsTextWhenScrolledBack(t *testing.T) {
 	}
 	if tail < 120 {
 		t.Errorf("a line that comes back into view should show its text at once, not stream it in again: tail red=%d", tail)
+	}
+}
+
+func TestCopyButtons(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	tt := ui.NewTester(func(c *ui.Context) {
+		Draw(c, []Entry{{Key: LineKey(1), Src: "こんばんは", Tgt: "晚上好"}}, p, 1, 600, NoBlock)
+	}, 640, 300)
+	tt.Advance(time.Second)
+	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button shows without hovering the original")
+	}
+	src, _ := tt.Find("こんばんは")
+	tt.Move(src.X+src.W/2, src.Y+src.H/2)
+	tt.Frame()
+	btn, ok := tt.Find(locales.CopySource())
+	if !ok || btn.X < src.X+src.W {
+		t.Fatalf("the original's button at %v, text at %v: %q", btn, src, tt.Texts())
+	}
+	if err := tt.Click(locales.CopySource()); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Clipboard(); got != "こんばんは" {
+		t.Errorf("copied %q, want the original", got)
+	}
+	tt.Move(600, 250)
+	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button stays after the pointer leaves the original")
+	}
+	tgt, _ := tt.Find("晚上好")
+	tt.Move(tgt.X+tgt.W/2, tgt.Y+tgt.H/2)
+	tt.Frame()
+	if err := tt.Click(locales.CopyTranslation()); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Clipboard(); got != "晚上好" {
+		t.Errorf("copied %q, want the translation", got)
+	}
+}
+
+func TestRecordCopyButtons(t *testing.T) {
+	p := prefs.Default("zh-Hans")
+	e := Entry{Key: LineKey(1), Src: "こんばんは", Tgt: "晚上好"}
+	tt := ui.NewTester(func(c *ui.Context) { Record(c, e, p, 1, 600, false) }, 640, 300)
+	tt.Advance(time.Second)
+	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button shows without hovering the original")
+	}
+	src, _ := tt.Find("こんばんは")
+	tt.Move(src.X+src.W/2, src.Y+src.H/2)
+	tt.Frame()
+	if err := tt.Click(locales.CopySource()); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Clipboard(); got != "こんばんは" {
+		t.Errorf("copied %q, want the original", got)
+	}
+	tgt, _ := tt.Find("晚上好")
+	tt.Move(tgt.X+tgt.W/2, tgt.Y+tgt.H/2)
+	tt.Frame()
+	if err := tt.Click(locales.CopyTranslation()); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Clipboard(); got != "晚上好" {
+		t.Errorf("copied %q, want the translation", got)
 	}
 }

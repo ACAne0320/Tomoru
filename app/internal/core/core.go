@@ -154,6 +154,11 @@ type Core struct {
 	runtimeAsked bool
 	claim        *serverClaim
 	ledger       usage.Ledger
+
+	MicAccess    Permission
+	MicChecking  bool
+	MicAsking    bool
+	MicCheckedAt time.Time
 }
 
 type App struct {

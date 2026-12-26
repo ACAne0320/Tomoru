@@ -16,13 +16,15 @@ macOS 引擎是 `engine/mac`（Swift：Core Audio tap + SpeechAnalyzer），构�
 ## 命令
 
 ```
-tomoru-engine listen --locale <bcp47> [--app <id> | --file <audio>] [--vad <model> | none] [--asr none]
+tomoru-engine listen --locale <bcp47> [--app <id> | --mic | --file <audio>] [--vad <model> | none] [--asr none]
                                                      识别直到 stdin 关闭；带 --asr none 时只收听
 tomoru-engine locales                                识别能听的 locale
 tomoru-engine prepare --locale <bcp47>               准备好一种语言的识别
 tomoru-engine speak --file <wav>                     从默认输出播放示例 WAV 音频
 tomoru-engine access                                 引擎能听系统的声音吗？
 tomoru-engine request-access                         让系统询问用户
+tomoru-engine microphone-access                      引擎能听麦克风吗？
+tomoru-engine request-microphone-access              让系统向用户申请这个权限
 tomoru-engine screen-access                          app 能截屏吗（屏幕录制）？
 tomoru-engine request-screen-access                  让系统向用户申请这个权限
 tomoru-engine apps                                   可以单独收听的应用
@@ -36,6 +38,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 ```
 
 `--app` 只听一个应用；它的 ID 按平台而定：macOS 上是 bundle ID，Windows 上是程序的文件名（`chrome.exe`），收听它的整个进程树，包括辅助进程。还没运行的应用，启动后开始收听。不带它时，引擎收听系统播放的一切声音，除了它自己。`--file` 改为收听一个录音，按它自己的速度播放，之后是静音，就像系统在播放它一样：评测（`bench/`）和测试用它，不需要扬声器，也不需要权限。
+`--mic` 只麦克风，不混别的：默认输入设备，macOS 上经由 `AVAudioEngine` 的输入 tap，Windows 上是 WASAPI 的默认录音端点，Linux 上是 PulseAudio 的 `@DEFAULT_SOURCE@`。电脑播放的声音一点都不会混进来，也不会另开一个音源：同时开系统 tap 和输入 tap 会把扬声器的声音录两遍。系统默认输入变了，它跟着变，和别的音源跟着默认输出一样。`--mic` 配上 `--app` 或 `--file` 会被拒绝，而不是悄悄选中其中一个。
 
 每个命令先输出 `hello`。失败的命令输出 `error`，以非零状态退出；成功的以 0 退出。
 
@@ -117,6 +120,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 | code | 含义 |
 |---|---|
 | `no-permission` | 系统不让引擎听它的声音，或读取选中的文字 |
+| `no-mic-permission` | 系统不让引擎听麦克风 |
 | `unsupported-locale` | 识别不支持这种语言 |
 | `assets-failed` | 识别资源没下载下来 |
 | `capture-failed` | 采集停止了，或者没能开始 |
@@ -135,6 +139,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 ```
 
 - `access` 和 `request-access` 用一个 `access` 对象回答。它的 `state` 是 `granted`、`denied` 或 `unknown`（还没问过用户）。`screen-access` 和 `request-screen-access` 对屏幕录制做同样的回答，框选翻译需要它；系统把引擎的权限算作 app 的。在 Linux 的 Wayland 下，它们回答的是桌面的截图权限，引擎以 app 的身份（它的桌面条目 ID）申请：用户允许之前都是 `unknown`，拒绝过也一样，因为 `request-screen-access` 会忘掉拒绝并再问一次；GNOME 只在 app 拥有焦点时询问。`request-screen-access` 等用户回答后才回答，多晚都等：桌面借一次截图来询问，截下的图由引擎删掉。在 X11 下回答 `granted`。
+- `microphone-access` 和 `request-microphone-access` 对麦克风做同样的回答，`listen --mic` 要用它。macOS 上是麦克风权限，引擎第一次请求录音时系统会自己弹出询问；Windows 上是系统的麦克风隐私开关，引擎只读它；Linux 上由声音服务器决定，两个命令都回答 `granted`。没有麦克风的平台以 `internal` 失败。
 - `locales` 对系统识别能听的每个 locale 发一个 `locale` 对象（macOS：`SpeechTranscriber.supportedLocales`），用 BCP 47 标签，然后退出；app 只让用户选这些语言作为说的语言。Apple 的 `zh-HK` 是粤语。`supportedLocale(equivalentTo:)` 不能用来判断支不支持：它对 `th-TH` 也有返回，而泰语并不在列表里。Windows 引擎没有识别，app 不会问它。
 - `apps` 对每个可以单独收听声音的应用发一个 `app` 对象：在程序坞里有图标的运行中应用（Windows 上是在任务栏上有窗口的），以及任何正在播放声音的应用（`playing`），正在播放的排在前面。然后退出。
 - Windows 收听播放的声音和截屏都不需要权限：几个权限命令都回答 `granted`。

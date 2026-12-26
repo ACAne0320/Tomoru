@@ -56,9 +56,13 @@ func ResultMark(c *ui.Context, icon *ui.SVG, s string, ok bool) ui.Element {
 }
 
 func Confirm(c *ui.Context, open *bool, question, detail, action string) bool {
+	return ConfirmKind(c, open, question, detail, action, Danger)
+}
+
+func ConfirmKind(c *ui.Context, open *bool, question, detail, action string, kind Kind) bool {
 	chosen := false
 	Dialog(c, open, question, detail, func() {
-		confirmActions(c, open, &chosen, action)
+		confirmActionsKind(c, open, &chosen, action, kind)
 	})
 	return chosen
 }
@@ -84,12 +88,16 @@ func Popconfirm(c *ui.Context, anchor ui.Element, open *bool, question, detail, 
 }
 
 func confirmActions(c *ui.Context, open, chosen *bool, action string) {
+	confirmActionsKind(c, open, chosen, action, Danger)
+}
+
+func confirmActionsKind(c *ui.Context, open, chosen *bool, action string, kind Kind) {
 	DialogActions(c, func() {
 		ui.Spacer(c)
 		if Button(c, Plain, Small, nil, locales.Cancel()).AutoFocus().Clicked() {
 			*open = false
 		}
-		if Button(c, Danger, Small, nil, action).Clicked() {
+		if Button(c, kind, Small, nil, action).Clicked() {
 			*open, *chosen = false, true
 		}
 	})

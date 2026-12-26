@@ -636,3 +636,36 @@ func TestHiddenInMeetingMode(t *testing.T) {
 		t.Errorf("back from meeting mode: %q", tt.Texts())
 	}
 }
+
+func TestCopyFromSubtitles(t *testing.T) {
+	k := coretest.New()
+	area := mygo.Rectangle{Width: 1400, Height: 820}
+	o := &Overlay{core: k, nav: &coretest.Nav{}, area: area, display: mygo.Display{Bounds: area, WorkArea: area}}
+	k.Running, k.Updated = true, time.Now()
+	k.State = live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "Hello there.", Tgt: "你好。", Outcome: live.Translated}}}
+	o.hover = true
+	tt := ui.NewTester(o.View, 1400, 900)
+	tt.Advance(time.Second)
+	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button shows without hovering the original")
+	}
+	src, _ := tt.Find("Hello there.")
+	tt.Move(src.X+src.W/2, src.Y+src.H/2)
+	tt.Frame()
+	if err := tt.Click(locales.CopySource()); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Clipboard(); got != "Hello there." {
+		t.Errorf("copied %q, want the original", got)
+	}
+	tgt, _ := tt.Find("你好。")
+	tt.Move(tgt.X+tgt.W/2, tgt.Y+tgt.H/2)
+	tt.Frame()
+	if err := tt.Click(locales.CopyTranslation()); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Clipboard(); got != "你好。" {
+		t.Errorf("copied %q, want the translation", got)
+	}
+}

@@ -6,6 +6,7 @@
 
 typedef struct tc_capture tc_capture;
 long tc_open(unsigned long pid, int rate, int channels, tc_capture **out);
+long tc_open_mic(int rate, int channels, tc_capture **out);
 enum { TC_DEVICE_SAME = 0, TC_DEVICE_CHANGED = 1 };
 long tc_default_changed(tc_capture *c);
 long tc_read(tc_capture *c, int16_t *buf, int cap, int ms);

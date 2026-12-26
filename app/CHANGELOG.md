@@ -1,6 +1,80 @@
 # Changelog
 
-## Unreleased
+## 0.3.8
+
+The interface language dropdown in Preferences is now a full-width control and opens reliably
+when clicked.
+
+### Fixed
+
+- The dropdown pickers in Preferences, such as the interface language one, now have a full,
+  stable click target and their menu opens every time.
+
+## 0.3.7
+
+A subtitle's copy button now waits for the pointer to rest on its line, and Import asks to save.
+
+### Improved
+
+- A subtitle's copy button now shows only while the pointer is over its original or translation
+  text.
+
+### Fixed
+
+- The Import config confirmation asks to Save instead of showing a Delete button, and its button
+  says Import.
+
+## 0.3.6
+
+Preferences can now import a config file made by Export config: Import config restores the
+settings and translation scenes.
+
+### New
+
+- Preferences has an Import config button: it loads a config file saved by Export config and
+  replaces the settings and translation scenes.
+
+## 0.3.5
+
+Preferences can now export your settings and translation scenes to a JSON file, and the end of
+every subtitle original and translation has a copy button.
+
+### New
+
+- Preferences has an Export config button: it saves the settings and translation scenes to a
+  JSON file.
+- Every subtitle line has a copy button at the end of its original and of its translation;
+  clicking it copies that text.
+
+## 0.3.4
+
+In the box subtitle style, the box opacity now goes all the way to clear: the meeting panel no
+longer blurs the window behind it.
+
+### Fixed
+
+- The box opacity setting now really shows the window behind the meeting panel: a box style
+  takes no blurred glass, so 0% is clear.
+
+## 0.3.3
+
+The microphone is now a sound source, for meetings and voice chats as well as what your computer
+plays. Cloud translation waits longer for a slow answer without holding up the sentences after
+it, a line that cannot be translated says why, and the meeting panel follows the box opacity
+setting.
+
+### New
+
+- The sound to hear can now be your microphone, beside all system sound and one app: for a
+  meeting, a voice chat, or someone speaking in the room. Tomoru asks for the Microphone
+  permission only when you pick it, and the subtitles say so when it is off.
+
+### Improved
+
+- The cloud translation waits up to 30 seconds for a slow answer, and a slow sentence no longer
+  holds up the sentences after it.
+- A subtitle line that could not be translated now says why: a timeout, a connection that could
+  not be made, an HTTP status, a reply that stalled or came back empty.
 
 ### Fixed
 
@@ -9,6 +83,7 @@
   ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
 - When a model download stops partway, its Continue button no longer sticks out of the card.
   ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
+- The box opacity of the subtitle style now also applies to the meeting panel.
 
 ## 0.3.2
 

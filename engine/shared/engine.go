@@ -19,10 +19,12 @@ type Platform struct {
 
 	Source       func(app string) Source
 	HearsOneApp  bool
+	Mic          func() Source
 	Apps         func()
 	Speak        func(path string)
 	Select       func(path string) (image.Rectangle, error)
 	ScreenAccess func(request bool) Access
+	MicAccess    func(request bool) Access
 
 	SelectionAccess func(request bool) Access
 	WatchSelection  func(found func(text string, at image.Point), dismissed func(at image.Point)) error
@@ -36,6 +38,7 @@ type Platform struct {
 var (
 	ErrCancelled = errors.New("cancelled")
 	ErrNoAccess  = errors.New("no access")
+	ErrNoMic     = errors.New("the microphone is not allowed")
 )
 
 func noScreenPermission(bool) Access { return AccessGranted }
@@ -45,7 +48,7 @@ func Run(p Platform) {
 	log.SetPrefix("[engine] ")
 	Send(Event{Type: "hello", Protocol: 1, Engine: p.Engine, Version: version})
 	usage := func() {
-		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | screen-access | request-screen-access | apps | selection-access | request-selection-access | watch-selection | pointer-access | request-pointer-access | watch-pointer\n", p.App)
+		fmt.Fprintf(os.Stderr, "usage: tomoru-engine listen --locale <bcp47> --asr none [--app %s | --mic | --file <wav>] [--vad <model> | none] | speak --file <wav> | select --out <png> | access | request-access | microphone-access | request-microphone-access | screen-access | request-screen-access | apps | selection-access | request-selection-access | watch-selection | pointer-access | request-pointer-access | watch-pointer\n", p.App)
 		os.Exit(2)
 	}
 	if len(os.Args) < 2 {
@@ -61,6 +64,16 @@ func Run(p Platform) {
 
 	case "access", "request-access":
 		Send(Event{Type: "access", State: string(AccessGranted)})
+
+	case "microphone-access", "request-microphone-access":
+		if p.Mic == nil {
+			Fail("internal", "%s has no microphone to hear", p.System)
+		}
+		state := AccessGranted
+		if p.MicAccess != nil {
+			state = p.MicAccess(cmd == "request-microphone-access")
+		}
+		Send(Event{Type: "access", State: string(state)})
 
 	case "selection-access", "request-selection-access":
 		if p.WatchSelection == nil {
@@ -147,19 +160,16 @@ func Run(p Platform) {
 		fs.String("locale", "", "the language spoken, BCP 47: the recognizer's business")
 		asr := fs.String("asr", "", "none: hear only")
 		app := fs.String("app", "", "the app to hear alone, "+p.App)
+		mic := fs.Bool("mic", false, "hear the microphone instead of what the system plays")
 		file := fs.String("file", "", "a WAV recording to hear instead of the system")
 		vad := fs.String("vad", defaultVAD(), "Silero VAD's ONNX model, or none")
 		fs.Parse(args)
 		if *asr != "none" {
 			Fail("unsupported-locale", "%s: listen --asr none", noASR)
 		}
-		var src Source = &FileSource{path: *file}
-		switch {
-		case *file != "":
-		case *app != "" && !p.HearsOneApp:
-			Fail("capture-failed", "hearing one app alone is not supported on %s yet", p.System)
-		default:
-			src = p.Source(*app)
+		src, serr := selectSource(p, *app, *file, *mic)
+		if serr != nil {
+			Fail(serr.code, "%s", serr.why)
 		}
 		listen(src, *vad)
 		select {}
@@ -167,6 +177,29 @@ func Run(p Platform) {
 	default:
 		usage()
 	}
+}
+
+type sourceError struct {
+	code string
+	why  string
+}
+
+func selectSource(p Platform, app, file string, mic bool) (Source, *sourceError) {
+	switch {
+	case mic && app != "":
+		return nil, &sourceError{"capture-failed", "the microphone is heard alone, not with an app"}
+	case mic && file != "":
+		return nil, &sourceError{"capture-failed", "the microphone is heard alone, not with a recording"}
+	case file != "":
+		return &FileSource{path: file}, nil
+	case mic && p.Mic == nil:
+		return nil, &sourceError{"no-microphone", "hearing the microphone is not supported on " + p.System}
+	case mic:
+		return p.Mic(), nil
+	case app != "" && !p.HearsOneApp:
+		return nil, &sourceError{"capture-failed", "hearing one app alone is not supported on " + p.System + " yet"}
+	}
+	return p.Source(app), nil
 }
 
 func untilStdinCloses(stop func()) {
@@ -208,6 +241,9 @@ func listen(src Source, vad string) {
 		}
 	}
 	if err := NewHearer(Send, voice).Start(src); err != nil {
+		if errors.Is(err, ErrNoMic) {
+			Fail("no-mic-permission", "the microphone: %v", err)
+		}
 		Fail("capture-failed", "%v", err)
 	}
 }

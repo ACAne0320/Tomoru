@@ -189,8 +189,8 @@
     },
     "capture": {
       "artLabel": "In Tomoru's panel, the sound source changes from all system sound to Chrome alone",
-      "title": "Native loopback, no microphone",
-      "body": "Captures system audio output directly without ever calling the microphone. Listen globally, or isolate a single app (like translating a stream in your browser while gaming)."
+      "title": "Native loopback, or the microphone",
+      "body": "Captures system audio output directly, or your microphone when you pick it. Listen globally, or isolate a single app (like translating a stream in your browser while gaming)."
     },
     "engines": {
       "artLabel": "Switch between local and cloud: data stays on your machine locally, or goes only to the chosen service",
@@ -294,8 +294,8 @@
     "eyebrow": "Privacy",
     "title": "Works offline, data stays on your device",
     "mic": {
-      "title": "No microphone access",
-      "body": "Captures only internal system audio without requesting microphone permissions. Audio streams are discarded immediately after use."
+      "title": "The microphone is yours to pick",
+      "body": "By default only internal system audio is captured, with no microphone permission asked. Pick the microphone as the sound to hear and Tomoru asks then. Audio streams are discarded immediately after use."
     },
     "local": {
       "title": "On-device processing",
@@ -327,8 +327,8 @@
   "ld": {
     "features": [
       "Live bilingual subtitles for audio the computer plays",
-      "System audio capture, without the microphone",
-      "All system sound, or one app on macOS and Windows",
+      "System audio capture, or the microphone",
+      "All system sound, one app, or the microphone",
       "Subtitles that stay on top, lock for click-through, and can hide from screen recordings",
       "A draft translation before the sentence ends",
       "Scenes and glossaries that keep names consistent",

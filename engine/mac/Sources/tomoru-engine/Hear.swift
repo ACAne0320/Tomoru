@@ -6,6 +6,7 @@ final class Hearer {
     static let chunk = 512
 
     let app: String?
+    let mic: Bool
     let vadModel: URL?
     var voice: VoiceDetector?
     let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Hearer.rate, channels: 1, interleaved: true)!
@@ -23,10 +24,11 @@ final class Hearer {
 
     let file: String?
 
-    init(app: String?, vad: URL?, file: String?,
+    init(app: String?, vad: URL?, file: String?, mic: Bool = false,
          now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
          emit: @escaping (WireEvent) -> Void = send) {
         self.app = app
+        self.mic = mic
         vadModel = vad
         self.file = file
         self.now = now
@@ -36,11 +38,11 @@ final class Hearer {
 
     func start() {
         do {
-            let c = makeSource(file: file) { [weak self] pcm in self?.feed(pcm) }
+            let c = makeSource(file: file, mic: mic) { [weak self] pcm in self?.feed(pcm) }
             try c.start(app: app)
             capture = c
         } catch {
-            fail("capture-failed", "\(error)")
+            fail(error is MicDenied ? "no-mic-permission" : "capture-failed", "\(error)")
         }
         lock.lock()
         started = now() - Double(sent + Int64(pending.count)) / Hearer.rate

@@ -8,6 +8,7 @@ const (
 	ModelReady Finish = iota
 	ModelsMoved
 	HistoryExported
+	ConfigExported
 )
 
 type Finished struct {

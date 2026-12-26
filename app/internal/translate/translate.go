@@ -86,7 +86,6 @@ type Endpoint struct {
 	Llama                   bool
 	Client                  *http.Client
 	FirstWait, Gap, Timeout time.Duration
-	Parallel                int
 	WarmIdle                time.Duration
 	ImageSide               int
 	ImageWait               time.Duration
@@ -113,7 +112,7 @@ const (
 
 func Cloud() *Endpoint {
 	return &Endpoint{URL: CloudURL, Model: CloudModel, Format: Index,
-		FirstWait: 1500 * time.Millisecond, Gap: 2 * time.Second, Timeout: 8 * time.Second, Parallel: 3, WarmIdle: 30 * time.Second,
+		FirstWait: 1500 * time.Millisecond, Gap: 2 * time.Second, Timeout: 30 * time.Second, WarmIdle: 30 * time.Second,
 		ImageWait: 10 * time.Second}
 }
 

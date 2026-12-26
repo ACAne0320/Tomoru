@@ -15,6 +15,7 @@ struct tc_capture {
 	pa_threaded_mainloop *loop;
 	pa_context *ctx;
 	pa_stream *stream;
+	int mic;
 	char sink[512];
 	char monitor[512];
 
@@ -97,7 +98,9 @@ static void stream_read(pa_stream *s, size_t nbytes, void *data) {
 static void server_info(pa_context *ctx, const pa_server_info *i, void *data) {
 	tc_capture *c = data;
 	(void)ctx;
-	if (!i || !i->default_sink_name || strcmp(i->default_sink_name, c->sink) == 0) return;
+	if (!i) return;
+	const char *now = c->mic ? i->default_source_name : i->default_sink_name;
+	if (!now || strcmp(now, c->sink) == 0) return;
 	pthread_mutex_lock(&c->mu);
 	if (c->state == TC_RUNNING) c->state = TC_CHANGED;
 	pthread_cond_broadcast(&c->cond);
@@ -131,6 +134,21 @@ static void sink_info(pa_context *ctx, const pa_sink_info *i, int eol, void *dat
 	}
 }
 
+static void source_info(pa_context *ctx, const pa_source_info *i, int eol, void *data) {
+	struct lookup *l = data;
+	(void)ctx;
+	if (eol) {
+		l->done = 1;
+		pa_threaded_mainloop_signal(l->c->loop, 0);
+		return;
+	}
+	if (i && i->monitor_of_sink == PA_INVALID_INDEX) {
+		snprintf(l->c->sink, sizeof l->c->sink, "%s", i->name);
+		snprintf(l->c->monitor, sizeof l->c->monitor, "%s", i->name);
+		l->found = 1;
+	}
+}
+
 static int failed(tc_capture *c, char *why, int n, const char *what) {
 	const char *reason = c->state == TC_ENDED ? c->why : pa_strerror(pa_context_errno(c->ctx));
 	snprintf(why, n, "%s: %s", what, reason);
@@ -157,13 +175,19 @@ static int open_locked(tc_capture *c, char *why, int n) {
 	}
 
 	struct lookup l = {c, 0, 0};
-	pa_operation *op = pa_context_get_sink_info_by_name(c->ctx, "@DEFAULT_SINK@", sink_info, &l);
-	if (!op) return failed(c, why, n, "find the default output");
+	pa_operation *op = NULL;
+	if (c->mic) {
+		op = pa_context_get_source_info_by_name(c->ctx, "@DEFAULT_SOURCE@", source_info, &l);
+		if (!op) return failed(c, why, n, "find the default microphone");
+	} else {
+		op = pa_context_get_sink_info_by_name(c->ctx, "@DEFAULT_SINK@", sink_info, &l);
+		if (!op) return failed(c, why, n, "find the default output");
+	}
 	while (!l.done && PA_CONTEXT_IS_GOOD(pa_context_get_state(c->ctx)))
 		pa_threaded_mainloop_wait(c->loop);
 	pa_operation_unref(op);
 	if (!l.found) {
-		snprintf(why, n, "no output device");
+		snprintf(why, n, "%s", c->mic ? "no microphone" : "no output device");
 		return -1;
 	}
 
@@ -178,22 +202,23 @@ static int open_locked(tc_capture *c, char *why, int n) {
 	pa_stream_set_read_callback(c->stream, stream_read, c);
 	pa_buffer_attr attr = {.maxlength = (uint32_t)-1, .fragsize = 3200};
 	if (pa_stream_connect_record(c->stream, c->monitor, &attr, PA_STREAM_ADJUST_LATENCY | PA_STREAM_DONT_MOVE) < 0)
-		return failed(c, why, n, "record the default output");
+		return failed(c, why, n, c->mic ? "record the microphone" : "record the default output");
 	while (pa_stream_get_state(c->stream) != PA_STREAM_READY) {
 		if (!PA_STREAM_IS_GOOD(pa_stream_get_state(c->stream)))
-			return failed(c, why, n, "record the default output");
+			return failed(c, why, n, c->mic ? "record the microphone" : "record the default output");
 		pa_threaded_mainloop_wait(c->loop);
 	}
 	return 0;
 }
 
-int tc_open(tc_capture **out, char *why, int n) {
+int tc_open(tc_capture **out, int mic, char *why, int n) {
 	*out = NULL;
 	tc_capture *c = calloc(1, sizeof *c);
 	if (!c) {
 		snprintf(why, n, "out of memory");
 		return -1;
 	}
+	c->mic = mic;
 	pthread_mutex_init(&c->mu, NULL);
 	pthread_condattr_t ca;
 	pthread_condattr_init(&ca);

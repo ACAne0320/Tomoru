@@ -33,7 +33,8 @@ your screen.
 > bilingual subtitles are Tomoru's.
 
 - **Subtitles for anything**: videos, streams, games, meetings. Listen to all of your computer's
-  sound, or just one app's (say, a stream in the browser while you play a game). Drag the subtitles
+  sound, just one app's (say, a stream in the browser while you play a game), or your microphone.
+  Drag the subtitles
   anywhere, onto another screen too, resize and lock them so clicks pass through, and hide them
   from screen recordings.
 - **On your computer or in the cloud, your call**: speech recognition and translation can both run
@@ -86,7 +87,7 @@ irm https://github.com/ACAne0320/Tomoru/releases/latest/download/install.ps1 | i
 
 ## Privacy
 
-- **No microphone**: Tomoru listens only to what your computer plays, never your microphone.
+- **Microphone only if you pick it**: Tomoru hears what your computer plays by default; the microphone is a source you choose, and it asks for the permission only then.
 - **Local or cloud, your choice**: Local engines keep audio and text on your computer. Cloud engines send data only to the service you pick.
 - **Nothing saved unless you want it**: Subtitle history is off by default and stays on your computer when turned on. Screen and selection translations are not saved.
 - **Selection translation is opt-in**: Off by default, never touches your clipboard, and translates text only when you click the button.
