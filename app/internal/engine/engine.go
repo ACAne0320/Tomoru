@@ -146,14 +146,22 @@ const shutdownGrace = time.Second
 type ListenOptions struct {
 	Locale        string
 	App           string
+	Mic           bool
 	File          string
 	NoRecognition bool
 }
 
 func Listen(bin string, o ListenOptions, onEvent func(Event)) (*Process, error) {
+	return start(bin, listenArgs(o), onEvent)
+}
+
+func listenArgs(o ListenOptions) []string {
 	args := []string{"listen", "--locale", o.Locale}
 	if o.App != "" {
 		args = append(args, "--app", o.App)
+	}
+	if o.Mic {
+		args = append(args, "--mic")
 	}
 	if o.File != "" {
 		args = append(args, "--file", o.File)
@@ -161,7 +169,7 @@ func Listen(bin string, o ListenOptions, onEvent func(Event)) (*Process, error) 
 	if o.NoRecognition {
 		args = append(args, "--asr", "none")
 	}
-	return start(bin, args, onEvent)
+	return args
 }
 
 func Serve(bin, dir, lang string, onEvent func(Event)) (*Process, error) {

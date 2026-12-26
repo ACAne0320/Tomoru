@@ -40,6 +40,7 @@ func (s *Settings) home(c *ui.Context) {
 		if why := homeState(s); why != "" {
 			ui.Text(c, why).FontSize(kit.TextControl).TextColor(p.InkMuted).MaxLines(3)
 		}
+		micAccess(c, s)
 		if err := shared.ErrorText(k.Err); err != "" {
 			kit.NoticeCard(c, err, func() {
 				shared.FixButton(c, k, k.Err, func() { s.Tab = shared.PageEngines })
@@ -52,6 +53,34 @@ func (s *Settings) home(c *ui.Context) {
 	homeStats(c, s)
 	homeActivity(c, s)
 	homeRecent(c, s)
+}
+
+func micAccess(c *ui.Context, s *Settings) {
+	k := s.core
+	if !k.Preferences().HearsMic() || k.MicAsking {
+		return
+	}
+	if wait := 1500*time.Millisecond - time.Since(k.MicCheckedAt); wait > 0 {
+		c.After(wait)
+	} else {
+		k.CheckMicAccess()
+	}
+	switch k.MicAccess {
+	case core.PermissionGranted:
+		return
+	case core.PermissionDenied:
+		kit.NoticeCard(c, locales.StatusNoMicPermission(), func() {
+			if kit.Button(c, kit.Plain, kit.Small, assets.Settings, locales.OpenSystemSettings()).Clicked() {
+				kit.OpenMicSettings()
+			}
+		})
+	default:
+		kit.NoticeCard(c, locales.MicAskNote(), func() {
+			if kit.Button(c, kit.Plain, kit.Small, assets.Mic, locales.AllowMicrophone()).Clicked() {
+				k.RequestMicAccess()
+			}
+		})
+	}
 }
 
 func homeState(s *Settings) string {

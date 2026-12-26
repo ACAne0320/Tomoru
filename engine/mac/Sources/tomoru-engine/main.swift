@@ -10,7 +10,7 @@ func option(_ name: String) -> String? {
 }
 
 func usage() -> Never {
-    FileHandle.standardError.write(Data("usage: tomoru-engine listen --locale <bcp47> [--app <bundle id>] | locales | prepare --locale <bcp47> | speak --file <wav> | access | request-access | screen-access | request-screen-access | apps | select --out <png> | selection-access | request-selection-access | watch-selection\n".utf8))
+    FileHandle.standardError.write(Data("usage: tomoru-engine listen --locale <bcp47> [--app <bundle id> | --mic] | locales | prepare --locale <bcp47> | speak --file <wav> | access | request-access | microphone-access | request-microphone-access | screen-access | request-screen-access | apps | select --out <png> | selection-access | request-selection-access | watch-selection\n".utf8))
     exit(2)
 }
 
@@ -27,6 +27,14 @@ case "request-access":
         for _ in 0..<300 where audioAccess() == "unknown" { usleep(200_000) }
     }
     send(.access(audioAccess()))
+    exit(0)
+
+case "microphone-access":
+    send(.access(micAccess()))
+    exit(0)
+
+case "request-microphone-access":
+    send(.access(requestMicAccess()))
     exit(0)
 
 case "screen-access":
@@ -96,15 +104,22 @@ case "listen":
         exit(0)
     }
     signal(SIGINT) { _ in exit(0) }
+    let mic = args.contains("--mic")
+    if mic, option("--app") != nil {
+        fail("capture-failed", "the microphone is heard alone, not with an app")
+    }
+    if mic, option("--file") != nil {
+        fail("capture-failed", "the microphone is heard alone, not with a recording")
+    }
     var vad = VoiceDetector.modelURL()
     if let v = option("--vad") { vad = v == "none" ? nil : URL(fileURLWithPath: v) }
     if option("--asr") == "none" {
-        let h = Hearer(app: option("--app"), vad: vad, file: option("--file"))
+        let h = Hearer(app: option("--app"), vad: vad, file: option("--file"), mic: mic)
         h.start()
         dispatchMain()
     }
     Task {
-        let l = Listener(locale: await supportedLocale(tag), app: option("--app"), vad: vad, file: option("--file"))
+        let l = Listener(locale: await supportedLocale(tag), app: option("--app"), vad: vad, file: option("--file"), mic: mic)
         listener = l
         await l.start()
     }

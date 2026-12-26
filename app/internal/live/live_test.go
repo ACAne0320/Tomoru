@@ -357,31 +357,21 @@ func (h held) Translate(ctx context.Context, r translate.Request, onDelta func(s
 	return r.Text, nil
 }
 
-func TestParallel(t *testing.T) {
-	for _, parallel := range []int{0, 2} {
-		var mu sync.Mutex
-		var last State
-		tr := held{make(chan struct{})}
-		s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr, Parallel: parallel}, func(st State) {
-			mu.Lock()
-			defer mu.Unlock()
-			last = st
-		})
-		s.proc = &finalizes{}
-		s.handle(engine.Event{Type: "result", Start: 0, End: 2, Tokens: []engine.Token{{Text: "今日はいい天気です。明日も晴れます。"}}})
-		time.Sleep(100 * time.Millisecond)
+func TestSlowLineDoesNotHoldNext(t *testing.T) {
+	var mu sync.Mutex
+	var last State
+	tr := held{make(chan struct{})}
+	s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: tr}, func(st State) {
 		mu.Lock()
-		second := len(last.Lines) == 2 && last.Lines[1].Done() && !last.Lines[0].Done()
-		mu.Unlock()
-		if second != (parallel > 1) {
-			t.Errorf("parallel %d: the second translated while the first was held: %v", parallel, second)
-		}
-		close(tr.hold)
-		waitFor(t, &mu, func() bool {
-			return len(last.Lines) == 2 && last.Lines[0].Done() && last.Lines[1].Done() && last.Stats.Latency.Queue.N == 2
-		})
-		s.Stop()
-	}
+		defer mu.Unlock()
+		last = st
+	})
+	s.proc = &finalizes{}
+	s.handle(engine.Event{Type: "result", Start: 0, End: 2, Tokens: []engine.Token{{Text: "今日はいい天気です。明日も晴れます。"}}})
+	waitFor(t, &mu, func() bool { return len(last.Lines) == 2 && last.Lines[1].Done() && !last.Lines[0].Done() })
+	close(tr.hold)
+	waitFor(t, &mu, func() bool { return len(last.Lines) == 2 && last.Lines[0].Done() && last.Lines[1].Done() })
+	s.Stop()
 }
 
 type stuck struct {

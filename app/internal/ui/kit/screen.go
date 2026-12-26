@@ -12,7 +12,11 @@ const screenSettings = "x-apple.systempreferences:com.apple.preference.security?
 
 const accessibilitySettings = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 
+const micSettings = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
+
 func OpenScreenSettings() { mygo.Shell.OpenExternal(screenSettings) }
+
+func OpenMicSettings() { mygo.Shell.OpenExternal(micSettings) }
 
 func GuideAccessibility() {
 	go func() {

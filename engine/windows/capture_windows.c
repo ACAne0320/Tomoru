@@ -67,6 +67,7 @@ struct tc_capture {
 	IAudioCaptureClient *capture;
 	HANDLE ready;
 	int channels;
+	int mic;
 	int com_initialized;
 	IMMDeviceEnumerator *devices;
 	wchar_t *device_id;
@@ -118,13 +119,14 @@ static HRESULT open_process(unsigned long pid, IAudioClient **client) {
 	return hr;
 }
 
-long tc_open(unsigned long pid, int rate, int channels, tc_capture **out) {
+static long open_capture(tc_capture **out, unsigned long pid, int rate, int channels, int mic) {
 	*out = NULL;
 	tc_capture *c = calloc(1, sizeof *c);
 	if (!c) {
 		return E_OUTOFMEMORY;
 	}
 	c->channels = channels;
+	c->mic = mic;
 	HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	c->com_initialized = SUCCEEDED(hr);
 	if (hr == RPC_E_CHANGED_MODE) {
@@ -137,7 +139,7 @@ long tc_open(unsigned long pid, int rate, int channels, tc_capture **out) {
 			&iidEnumerator, (void **)&c->devices);
 		IMMDevice *device = NULL;
 		if (SUCCEEDED(hr)) {
-			hr = IMMDeviceEnumerator_GetDefaultAudioEndpoint(c->devices, eRender, eMultimedia, &device);
+			hr = IMMDeviceEnumerator_GetDefaultAudioEndpoint(c->devices, mic ? eCapture : eRender, eMultimedia, &device);
 		}
 		if (SUCCEEDED(hr)) {
 			hr = IMMDevice_GetId(device, &c->device_id);
@@ -157,7 +159,7 @@ long tc_open(unsigned long pid, int rate, int channels, tc_capture **out) {
 		wf.wBitsPerSample = 16;
 		wf.nBlockAlign = channels * 2;
 		wf.nAvgBytesPerSec = rate * wf.nBlockAlign;
-		DWORD flags = AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK |
+		DWORD flags = (mic ? 0 : AUDCLNT_STREAMFLAGS_LOOPBACK) | AUDCLNT_STREAMFLAGS_EVENTCALLBACK |
 			AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
 		hr = IAudioClient_Initialize(c->client, AUDCLNT_SHAREMODE_SHARED, flags, 2000000, 0, &wf, NULL);
 	}
@@ -179,10 +181,18 @@ long tc_open(unsigned long pid, int rate, int channels, tc_capture **out) {
 	return S_OK;
 }
 
+long tc_open(unsigned long pid, int rate, int channels, tc_capture **out) {
+	return open_capture(out, pid, rate, channels, 0);
+}
+
+long tc_open_mic(int rate, int channels, tc_capture **out) {
+	return open_capture(out, 0, rate, channels, 1);
+}
+
 long tc_default_changed(tc_capture *c) {
 	IMMDevice *device = NULL;
 	wchar_t *id = NULL;
-	HRESULT hr = IMMDeviceEnumerator_GetDefaultAudioEndpoint(c->devices, eRender, eMultimedia, &device);
+	HRESULT hr = IMMDeviceEnumerator_GetDefaultAudioEndpoint(c->devices, c->mic ? eCapture : eRender, eMultimedia, &device);
 	if (SUCCEEDED(hr)) {
 		hr = IMMDevice_GetId(device, &id);
 	}

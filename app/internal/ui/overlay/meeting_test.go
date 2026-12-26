@@ -220,3 +220,21 @@ func TestMeetingResizeSides(t *testing.T) {
 		}
 	}
 }
+
+func TestMeetingBoxOpacity(t *testing.T) {
+	p := prefs.Default("en")
+	p.Style = prefs.StyleBox
+	p.BoxOpacity = 17
+	if got := meetingShade(p).A; got != 43 {
+		t.Errorf("box opacity 17%%: shade alpha %d, want 43", got)
+	}
+	p.BoxOpacity = 100
+	if got := meetingShade(p).A; got != 255 {
+		t.Errorf("box opacity 100%%: shade alpha %d, want 255", got)
+	}
+	p.Style = prefs.StyleImmersive
+	p.BoxOpacity = 17
+	if got := meetingShade(p).A; got == 43 {
+		t.Errorf("immersive shade follows the greyed-out box opacity: %d", got)
+	}
+}

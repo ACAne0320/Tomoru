@@ -162,8 +162,8 @@ func (s *Settings) records(c *ui.Context, shown []history.Record, found map[stri
 func (s *Settings) recordItem(c *ui.Context, r history.Record, on bool, at string) kit.ListItem {
 	p := kit.Colors(c)
 	meta := []string{recordLangs(r), locales.HistoryLines(r.Lines)}
-	if r.Head.App != "" {
-		meta = append(meta, r.Head.App)
+	if name := recordSource(r.Head.App); name != "" {
+		meta = append(meta, name)
 	}
 	return kit.ListItem{Key: r.Path, Shown: on, Title: s.recordScene(r), Meta: meta, Lead: func() {
 		ui.Text(c, at).FontSize(kit.TextControl).FontWeight(kit.WeightBold).FontFeatures(kit.Tabular).TextColor(p.InkWarm).Width(44).Shrink(0)
@@ -183,8 +183,8 @@ func (s *Settings) record(c *ui.Context, r history.Record, q string) {
 		hours += " – " + lines[n-1].KeptAt.Format("15:04")
 	}
 	var from []string
-	if r.Head.App != "" {
-		from = []string{locales.RecordSource(r.Head.App)}
+	if name := recordSource(r.Head.App); name != "" {
+		from = []string{locales.RecordSource(name)}
 	}
 	ui.Column(c).Gap(kit.Space(1)).Children(func() {
 		ui.Text(c, s.recordScene(r)).FontSize(kit.TextTitle).FontWeight(kit.WeightHeavy).TextColor(p.Ink).MaxLines(2)
@@ -316,6 +316,13 @@ func recordLangs(r history.Record) string {
 		return shared.LangName(r.Head.Src)
 	}
 	return shared.Langs(r.Head.Src, r.Head.Tgt)
+}
+
+func recordSource(app string) string {
+	if app == prefs.MicSource {
+		return locales.SourceMic()
+	}
+	return app
 }
 
 func line(c *ui.Context, l history.Entry, terms []scene.Term, h history.Head) {

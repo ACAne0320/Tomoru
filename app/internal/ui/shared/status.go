@@ -11,7 +11,10 @@ import (
 
 func SourceName(k *core.Core) string {
 	p := k.Preferences()
-	if p.HearsAll() {
+	switch {
+	case p.HearsMic():
+		return locales.SourceMic()
+	case p.HearsAll():
 		return locales.SourceAll()
 	}
 	return p.SourceName
@@ -22,6 +25,9 @@ func SourceMenu(k *core.Core) func(menu *ui.Menu) {
 		p := k.Preferences()
 		if menu.Item(locales.SourceAll()).ID("all").Checked(p.HearsAll()).Chosen() {
 			k.SetSource("", "")
+		}
+		if menu.Item(locales.SourceMic()).ID(prefs.MicSource).Checked(p.HearsMic()).Chosen() {
+			k.SetSource(prefs.MicSource, "")
 		}
 		running := false
 		section := func(title string, playing bool) {
@@ -43,7 +49,7 @@ func SourceMenu(k *core.Core) func(menu *ui.Menu) {
 		}
 		section(locales.SourcePlaying(), true)
 		section(locales.SourceOtherApps(), false)
-		if !running && !p.HearsAll() {
+		if !running && p.HearsApp() {
 			menu.Separator()
 			menu.Item(locales.SourceNotRunning(p.SourceName)).ID("gone").Checked(true)
 		}

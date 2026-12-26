@@ -15,6 +15,7 @@ import (
 	"tomoru/internal/lang"
 	"tomoru/internal/live"
 	"tomoru/internal/models"
+	"tomoru/internal/prefs"
 )
 
 func (c *Core) Toggle() {
@@ -66,8 +67,14 @@ func (c *Core) Start() {
 		}
 	}
 	c.syncHistoryPolicy()
+	if p.HearsMic() {
+		c.CheckMicAccess()
+	}
 	record := c.HistoryService.begin()
-	cfg := live.Config{Now: c.now, Engine: bin, Recognize: recognize, Src: p.Src, Tgt: p.Tgt, App: p.Source, Draft: p.Draft && p.Translates(), Terms: c.applyTerms}
+	cfg := live.Config{Now: c.now, Engine: bin, Recognize: recognize, Src: p.Src, Tgt: p.Tgt, Mic: p.HearsMic(), Draft: p.Draft && p.Translates(), Terms: c.applyTerms}
+	if p.HearsApp() {
+		cfg.App = p.Source
+	}
 	if spec, ok := asr.ByID(p.ASR); ok {
 		cfg.CommitVolatileSentences, cfg.FinalsEndUtterances = spec.CommitVolatileSentences, spec.FinalsEndUtterances
 		if spec.Finalizer != nil {
@@ -310,6 +317,12 @@ func (c *Core) SetSource(id, name string) {
 		return
 	}
 	c.Prefs.Source, c.Prefs.SourceName = id, name
+	if id == "" || id == prefs.MicSource {
+		c.Prefs.SourceName = ""
+	}
+	if id == prefs.MicSource {
+		c.RequestMicAccess()
+	}
 	c.RestartIfRunning()
 	c.settingsChanged()
 }

@@ -6,7 +6,7 @@ This document describes the code boundaries as they are maintained. For setting 
 your work, see the [development guide](development.md); for the decisions behind the boundaries,
 see [ADR 001](adr/001-state-events-and-runtime-boundaries.md). The code carries no comments: the
 decisions behind each area are in [`adr/`](adr/), from [ADR 002](adr/002-live-session-and-segmenting.md)
-(the live session) to [ADR 014](adr/014-speaker-diarization.md) (speaker diarization).
+(the live session) to [ADR 015](adr/015-microphone-source.md) (the microphone as a source).
 
 ## Directories
 
@@ -28,10 +28,10 @@ decisions behind each area are in [`adr/`](adr/), from [ADR 002](adr/002-live-se
 | `app/internal/ui/shell/` | Windows, navigation, global shortcuts and main-thread scheduling |
 | `app/internal/ui/{guide,settings,panel,overlay,imagecard,lookup}/` | The surfaces; they don't import each other, and share kit, shared and subtitle |
 | `app/cmd/tomoru-bench/` | The benchmark's command line, cases, session recording, reference subtitles and WAV handling, a file each |
-| `engine/mac/` | The Swift engine: audio capture, Apple's recognition and reading selected text (Accessibility) |
+| `engine/mac/` | The Swift engine: audio capture from the system or the microphone, Apple's recognition and reading selected text (Accessibility) |
 | `engine/shared/` | Its own Go module: what the Go engines share, the protocol, the command line, hearing a source or a WAV file, and voice detection |
-| `engine/windows/` | Its own Go module (cgo): Windows audio capture (WASAPI endpoint loopback for the default playback device, process loopback for a selected app), speaking, selecting a part of the screen and reading selected text (UI Automation); no recognition |
-| `engine/linux/` | Its own Go module (cgo): hearing the default output's monitor and playing sample speech through PulseAudio's API, which PipeWire serves too, and selecting a part of the screen in a GTK window of its own, over a screenshot (the Screenshot portal under Wayland, the root window under X11), and reading the PRIMARY selection, one folder per desktop: `plasma/` (data-control and KWin), `gnome/` (a Shell extension the engine carries and installs), `x11/` (XInput 2); no recognition, and no apps yet |
+| `engine/windows/` | Its own Go module (cgo): Windows audio capture (WASAPI endpoint loopback for the default playback device, process loopback for a selected app, the default capture endpoint for the microphone), speaking, selecting a part of the screen and reading selected text (UI Automation); no recognition |
+| `engine/linux/` | Its own Go module (cgo): hearing the default output's monitor or the default source, and playing sample speech, through PulseAudio's API, which PipeWire serves too, and selecting a part of the screen in a GTK window of its own, over a screenshot (the Screenshot portal under Wayland, the root window under X11), and reading the PRIMARY selection, one folder per desktop: `plasma/` (data-control and KWin), `gnome/` (a Shell extension the engine carries and installs), `x11/` (XInput 2); no recognition, and no apps yet |
 | `engine/asr/` | Its own Go module: `tomoru-asr`, which decodes stretches of speech with a downloaded model |
 | `protocol/fixtures.json` | Wire fixtures shared by the three protocol implementations |
 | `bench/` | Cases, scoring and benchmark material; run output stays out of the source |
@@ -69,8 +69,8 @@ gets exactly one final result, including when translation falls behind or is can
 translator (`Config.Translator` nil: the subtitles show the original only) it is final as it is
 committed, with no translation and no error, and nothing is drafted, queued or warmed. Callbacks
 are dispatched in order and must return quickly. A newer ID may finish first, when the queue
-overflows or sentences are translated at once (`Config.Parallel`, the cloud's three): consumers
-that write an ordered record sort by ID and wait for the sentence before.
+overflows or sentences are translated at once: consumers that write an ordered record sort by
+ID and wait for the sentence before.
 `LineMetadata` captures the scene and recording policy at the moment of commit and travels with
 the event, so a scene change during asynchronous dispatch can't reassign a sentence. Turning the
 history off revokes permission to write records not yet written.

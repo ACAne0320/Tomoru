@@ -39,6 +39,7 @@ var (
 	Pause, Play, Swap = lined(line.Pause()), lined(line.Play()), lined(line.ArrowLeftRight())
 
 	Sound, Waves, Pointer = lined(line.Volume2()), layer(lined(line.AudioLines()), kubai.AudioLines()), lined(line.Cursor())
+	Mic                   = lined(line.Mic())
 	Cloud, Captions, Stop = layer(lined(line.Cloud()), kubai.Cloud()), layer(lined(line.ClosedCaption()), kubai.Subtitles()), lined(line.Square())
 	Keyboard              = lined(line.Keyboard())
 

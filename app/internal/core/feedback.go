@@ -79,7 +79,7 @@ func (c *Core) Feedback(kind FeedbackKind, what string) string {
 	line("- Engines: %s", engines)
 	line("- Pictures: %s", mtName(p, p.ImageMT))
 	line("- App language: %s", or(p.UILang, "the system's"))
-	line("- Listening to: %s", choose(p.HearsAll(), "all the computer's sound", "one app"))
+	line("- Listening to: %s", sourceName(p))
 	line("- Scene: %s", choose(p.Scene == scene.GeneralID, "general", "one of my own"))
 	line("- Translate while spoken: %s; history: %s", onOff(p.Draft), onOff(p.History))
 	line("- Network: %s", proxyName(p))
@@ -208,6 +208,16 @@ func proxyName(p *prefs.Prefs) string {
 }
 
 func or(s, otherwise string) string { return choose(s != "", s, otherwise) }
+
+func sourceName(p *prefs.Prefs) string {
+	switch {
+	case p.HearsMic():
+		return "the microphone"
+	case p.HearsApp():
+		return "one app"
+	}
+	return "all the computer's sound"
+}
 
 func onOff(on bool) string { return choose(on, "on", "off") }
 

@@ -132,6 +132,23 @@ func audioAccess() -> String {
     CGPreflightScreenCaptureAccess() ? "granted" : tccPreflight("kTCCServiceAudioCapture")
 }
 
+func micAccess() -> String {
+    switch AVCaptureDevice.authorizationStatus(for: .audio) {
+    case .authorized: return "granted"
+    case .denied, .restricted: return "denied"
+    default: return "unknown"
+    }
+}
+
+func requestMicAccess() -> String {
+    let status = micAccess()
+    if status != "unknown" { return status }
+    let done = DispatchSemaphore(value: 0)
+    AVCaptureDevice.requestAccess(for: .audio) { _ in done.signal() }
+    _ = done.wait(timeout: .now() + 60)
+    return micAccess()
+}
+
 func screenAccess() -> String { tccPreflight("kTCCServiceScreenCapture") }
 
 func requestScreenAccess() -> String {

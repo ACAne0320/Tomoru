@@ -21,11 +21,27 @@ import (
 
 func systemSource(app string) shared.Source { return &loopback{app: strings.ToLower(app)} }
 
-type loopback struct{ app string }
+func micSource() shared.Source { return &loopback{mic: true} }
+
+type loopback struct {
+	app string
+	mic bool
+}
 
 var formats = []struct{ rate, channels int }{{shared.Rate, 1}, {48000, 2}}
 
 func (l *loopback) Start(feed func([]int16)) error {
+	if l.mic {
+		opened := make(chan error, 1)
+		go func(opened chan error) {
+			for {
+				l.run(0, feed, opened, nil)
+				time.Sleep(time.Second)
+				opened = make(chan error, 1)
+			}
+		}(opened)
+		return <-opened
+	}
 	if l.app == "" {
 		opened := make(chan error, 1)
 		go func(opened chan error) {
@@ -66,16 +82,28 @@ func (l *loopback) run(pid uint32, feed func([]int16), opened chan<- error, ende
 	var hr C.long = -1
 	var f struct{ rate, channels int }
 	what := "default playback device"
+	if l.mic {
+		what = "the microphone"
+	}
 	if pid != 0 {
 		what = fmt.Sprintf("%s (%d)", l.app, pid)
 	}
 	for _, f = range formats {
-		if hr = C.tc_open(C.ulong(pid), C.int(f.rate), C.int(f.channels), &c); hr >= 0 {
+		if l.mic {
+			hr = C.tc_open_mic(C.int(f.rate), C.int(f.channels), &c)
+		} else {
+			hr = C.tc_open(C.ulong(pid), C.int(f.rate), C.int(f.channels), &c)
+		}
+		if hr >= 0 {
 			break
 		}
 		log.Printf("capture at %d Hz, %d channels: %v", f.rate, f.channels, hresult(hr))
 	}
 	if hr < 0 {
+		if l.mic && denied(hr) {
+			opened <- shared.ErrNoMic
+			return
+		}
 		opened <- fmt.Errorf("capture %s: %v", what, hresult(hr))
 		return
 	}
@@ -109,9 +137,9 @@ func (l *loopback) run(pid uint32, feed func([]int16), opened chan<- error, ende
 			if pid == 0 {
 				if hr := C.tc_default_changed(c); hr != C.TC_DEVICE_SAME {
 					if hr < 0 {
-						log.Printf("default playback device unavailable: %v", hresult(hr))
+						log.Printf("%s unavailable: %v", what, hresult(hr))
 					} else {
-						log.Print("default playback device changed")
+						log.Printf("%s changed", what)
 					}
 					return
 				}
@@ -190,3 +218,5 @@ func processes() map[uint32]process {
 }
 
 func hresult(hr C.long) error { return fmt.Errorf("%#08x: %v", uint32(hr), windows.Errno(uint32(hr))) }
+
+func denied(hr C.long) bool { return uint32(hr) == 0x80070005 }

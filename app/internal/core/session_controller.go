@@ -104,9 +104,6 @@ func (s *SessionController) start(r sessionRequest) {
 			defer s.changed()
 			if err == nil {
 				r.Config.Translator = tr
-				if ep, ok := tr.(*translate.Endpoint); ok {
-					r.Config.Parallel = ep.Parallel
-				}
 				s.session, err = s.startSession(r.Config, func(st live.State) {
 					st = reports.store(st, s.now)
 					s.work.Post(func() {

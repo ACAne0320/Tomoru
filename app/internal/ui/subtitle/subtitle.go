@@ -164,9 +164,18 @@ func Failure(err error) string {
 		return locales.TranslationKeyRefused()
 	case errors.As(err, &status) && (status.Status == http.StatusPaymentRequired || status.Status == http.StatusTooManyRequests):
 		return locales.TranslationLimited()
-	case errors.Is(err, translate.ErrStalled), errors.Is(err, context.DeadlineExceeded),
-		errors.As(err, &netErr) && netErr.Timeout(), errors.As(err, &opErr):
-		return locales.TranslationNotAnswering()
+	case errors.As(err, &status):
+		return locales.TranslationHTTPStatus(status.Status)
+	case errors.Is(err, translate.ErrStalled):
+		return locales.TranslationStalled()
+	case errors.Is(err, translate.ErrEmpty):
+		return locales.TranslationEmpty()
+	case errors.Is(err, translate.ErrOnlyThinking):
+		return locales.TranslationOnlyThinking()
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &netErr) && netErr.Timeout():
+		return locales.TranslationTimedOut()
+	case errors.As(err, &opErr):
+		return locales.TranslationUnreachable()
 	}
 	return locales.TranslationFailed()
 }

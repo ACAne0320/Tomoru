@@ -1,2 +1,5 @@
 /* The reason macOS shows as it asks for the System Audio Recording permission. */
 "NSAudioCaptureUsageDescription" = "Mac で再生中の音声から字幕を作るために使います。";
+
+/* The reason macOS shows as it asks for the Microphone permission. */
+"NSMicrophoneUsageDescription" = "「マイク」の音源でマイクを聞き、会議やボイスチャットの字幕を作るために使います。";

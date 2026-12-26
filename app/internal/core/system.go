@@ -73,6 +73,30 @@ func (c *Core) setAccess(evs []engine.Event) {
 	}
 }
 
+func (c *Core) CheckMicAccess() {
+	if c.MicChecking || c.MicAsking {
+		return
+	}
+	c.MicChecking = true
+	c.ask(10*time.Second, func(evs []engine.Event) { c.MicChecking = false; c.setMicAccess(evs) }, "microphone-access")
+}
+
+func (c *Core) RequestMicAccess() {
+	if c.MicAsking {
+		return
+	}
+	c.MicAsking = true
+	c.changed()
+	c.ask(accessDialogWait, func(evs []engine.Event) { c.MicAsking = false; c.setMicAccess(evs) }, "request-microphone-access")
+}
+
+func (c *Core) setMicAccess(evs []engine.Event) {
+	c.MicAccess, c.MicCheckedAt = PermissionDenied, time.Now()
+	if len(evs) > 0 {
+		c.MicAccess = Permission(evs[len(evs)-1].State)
+	}
+}
+
 func (c *Core) ListApps() {
 	if time.Since(c.listedAt) < RefreshEvery {
 		return

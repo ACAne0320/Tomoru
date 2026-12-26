@@ -1,7 +1,7 @@
 {
   "name": "Tomoru",
   "identifier": "dev.acane.tomoru",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "copyright": "Copyright © 2026 Tomoru contributors. Licensed under GPL-3.0-or-later.",
   "icon": "internal/ui/assets/icon.png",
   "out": "build",
@@ -19,7 +19,8 @@
     "minimumSystemVersion": "26.0",
     "infoPlist": {
       "LSUIElement": true,
-      "NSAudioCaptureUsageDescription": "Used to make subtitles from the sound your Mac plays."
+      "NSAudioCaptureUsageDescription": "Used to make subtitles from the sound your Mac plays.",
+      "NSMicrophoneUsageDescription": "Used to make subtitles from your microphone when you pick it as the sound to hear."
     },
     "signingIdentity": "Tomoru Self-Signed",
     "helperEntitlements": {

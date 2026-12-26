@@ -165,3 +165,20 @@ func TestSetStyle(t *testing.T) {
 		t.Errorf("an edge chosen was changed to %v", p.Edge)
 	}
 }
+
+func TestSource(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(path, []byte(`{"Source": "mic", "SourceName": "left over"}`), 0o644)
+	p, err := Load(path, "en")
+	if err != nil || !p.HearsMic() || p.HearsAll() || p.HearsApp() || p.SourceName != "" {
+		t.Errorf("mic: %+v, %v", p.Source, err)
+	}
+	p.Source, p.SourceName = "com.apple.Safari", "Safari"
+	if !p.HearsApp() || p.HearsAll() || p.HearsMic() {
+		t.Errorf("an app: %v %v %v", p.HearsApp(), p.HearsAll(), p.HearsMic())
+	}
+	p.Source = ""
+	if !p.HearsAll() || p.HearsApp() || p.HearsMic() {
+		t.Errorf("all: %v %v %v", p.HearsAll(), p.HearsApp(), p.HearsMic())
+	}
+}

@@ -6,6 +6,24 @@ import (
 	"testing"
 )
 
+func TestListenArgs(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		o    ListenOptions
+		want []string
+	}{
+		{"all", ListenOptions{Locale: "ja-JP"}, []string{"listen", "--locale", "ja-JP"}},
+		{"an app", ListenOptions{Locale: "ja-JP", App: "com.apple.Safari"}, []string{"listen", "--locale", "ja-JP", "--app", "com.apple.Safari"}},
+		{"mic", ListenOptions{Locale: "ja-JP", Mic: true}, []string{"listen", "--locale", "ja-JP", "--mic"}},
+		{"hear only", ListenOptions{Locale: "ja-JP", Mic: true, NoRecognition: true}, []string{"listen", "--locale", "ja-JP", "--mic", "--asr", "none"}},
+	} {
+		got := listenArgs(c.o)
+		if strings.Join(got, " ") != strings.Join(c.want, " ") {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 func TestRead(t *testing.T) {
 	const hello = `{"type":"hello","protocol":1,"engine":"mac","version":"0.1.0"}` + "\n"
 	var got []Event

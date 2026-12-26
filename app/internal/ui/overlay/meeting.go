@@ -278,11 +278,11 @@ func (m *meeting) hovering(root ui.Element) bool {
 }
 
 func meetingShade(p prefs.Prefs) ui.Color {
+	if p.Style == prefs.StyleBox {
+		return ui.RGBA(0, 0, 0, float32(p.BoxOpacity)/100)
+	}
 	if hasGlass() {
 		return ui.RGBA(12, 12, 18, .64)
-	}
-	if p.Style == prefs.StyleBox {
-		return ui.RGBA(0, 0, 0, max(.72, float32(p.BoxOpacity)/100))
 	}
 	return ui.RGBA(14, 14, 20, .78)
 }

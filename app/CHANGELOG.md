@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.3.3
+
+The microphone is now a sound source, for meetings and voice chats as well as what your computer
+plays. Cloud translation waits longer for a slow answer without holding up the sentences after
+it, a line that cannot be translated says why, and the meeting panel follows the box opacity
+setting.
+
+### New
+
+- The sound to hear can now be your microphone, beside all system sound and one app: for a
+  meeting, a voice chat, or someone speaking in the room. Tomoru asks for the Microphone
+  permission only when you pick it, and the subtitles say so when it is off.
+
+### Improved
+
+- The cloud translation waits up to 30 seconds for a slow answer, and a slow sentence no longer
+  holds up the sentences after it.
+- A subtitle line that could not be translated now says why: a timeout, a connection that could
+  not be made, an HTTP status, a reply that stalled or came back empty.
 
 ### Fixed
 
@@ -9,6 +27,7 @@
   ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
 - When a model download stops partway, its Continue button no longer sticks out of the card.
   ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
+- The box opacity of the subtitle style now also applies to the meeting panel.
 
 ## 0.3.2
 

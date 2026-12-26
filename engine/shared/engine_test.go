@@ -71,6 +71,69 @@ func TestSharedProtocolFixtures(t *testing.T) {
 	}
 }
 
+type recordingSource struct{ name string }
+
+func (s *recordingSource) Start(func([]int16)) error { return nil }
+
+func micPlatform() Platform {
+	return Platform{System: "Test", App: "<app>",
+		Source:      func(app string) Source { return &recordingSource{"system " + app} },
+		Mic:         func() Source { return &recordingSource{"microphone"} },
+		HearsOneApp: true}
+}
+
+func sourceName(t *testing.T, s Source) string {
+	t.Helper()
+	r, ok := s.(*recordingSource)
+	if !ok {
+		t.Fatalf("source %T", s)
+	}
+	return r.name
+}
+
+func TestSelectSource(t *testing.T) {
+	p := micPlatform()
+	for _, c := range []struct {
+		name, app string
+		mic       bool
+		want      string
+	}{
+		{"all system sound", "", false, "system "},
+		{"one app", "com.apple.Safari", false, "system com.apple.Safari"},
+		{"the microphone alone", "", true, "microphone"},
+	} {
+		src, err := selectSource(p, c.app, "", c.mic)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := sourceName(t, src); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+	for _, c := range []struct {
+		name, app, file string
+		mic             bool
+		code            string
+	}{
+		{"the microphone with an app", "com.apple.Safari", "", true, "capture-failed"},
+		{"the microphone with a recording", "", "speech.wav", true, "capture-failed"},
+	} {
+		if _, err := selectSource(p, c.app, c.file, c.mic); err == nil || err.code != c.code {
+			t.Errorf("%s: %+v, want %s", c.name, err, c.code)
+		}
+	}
+	without := p
+	without.Mic = nil
+	if _, err := selectSource(without, "", "", true); err == nil || err.code != "no-microphone" {
+		t.Errorf("a platform without a microphone: %+v", err)
+	}
+	if src, err := selectSource(without, "", "speech.wav", false); err != nil {
+		t.Errorf("a recording: %v", err)
+	} else if f, ok := src.(*FileSource); !ok || f.path != "speech.wav" {
+		t.Errorf("a recording is %T, want the file", src)
+	}
+}
+
 func TestHearer(t *testing.T) {
 	var events []Event
 	var voiced int

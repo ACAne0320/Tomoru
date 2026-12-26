@@ -242,4 +242,36 @@ func TestPanelSourceKeepsItsApp(t *testing.T) {
 	}
 }
 
+func TestPanelMicSource(t *testing.T) {
+	k := coretest.New()
+	tt := ui.NewTester(New(k, &coretest.Nav{}).View, Width, shotHeight)
+	if err := tt.Click(locales.Source()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.SourceMic()); err != nil {
+		t.Fatalf("%v: menu %q", err, tt.Menu())
+	}
+	if !k.Prefs.HearsMic() || k.Prefs.SourceName != "" {
+		t.Errorf("source %q, name %q", k.Prefs.Source, k.Prefs.SourceName)
+	}
+	tt.Frame()
+	if !tt.HasText(locales.SourceMic()) {
+		t.Errorf("no %q in %q", locales.SourceMic(), tt.Texts())
+	}
+	gallery(t, tt, "panel-mic")
+	if err := tt.Click(locales.Source()); err != nil {
+		t.Fatal(err)
+	}
+	gallery(t, tt, "panel-source-menu")
+	if err := tt.Click(locales.Source()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.SourceAll()); err != nil {
+		t.Fatalf("%v: menu %q", err, tt.Menu())
+	}
+	if !k.Prefs.HearsAll() {
+		t.Errorf("source %q", k.Prefs.Source)
+	}
+}
+
 const shotHeight = 297

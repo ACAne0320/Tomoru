@@ -45,11 +45,12 @@ translation engines offered (`core/cloud.go`) and how `translate` asks them, and
 8. `unfinished` (`translate.go`) ends a translation the token limit cut with "…", so that it
    doesn't read as finished; its start is still worth showing.
 9. `Cloud` (`translate.go`): the Index-Translate cloud asks again after 1.5 s without first words
-   (`FirstWait`), gives up after a 2 s gap or 8 s in all, runs 3 at once and warms a connection
-   idle for 30 s (`WarmIdle`). Measured 2026-10-26: first words in 0.5 s typically, 1.2 s at most
-   with 4 requests at a time, or now and then (half the requests, for some hours) after 6 s if at
-   all, once after 30 s; a whole line within 1.5 s; it closes a connection unused for 40 to 60 s,
-   and a new one takes 0.4 to 0.5 s more.
+   (`FirstWait`), gives up after a 2 s gap or a 30 s timeout, and warms a connection idle for
+   30 s (`WarmIdle`). Measured 2026-10-26: first words in 0.5 s typically, 1.2 s at most with 4
+   requests at a time, or now and then (half the requests, for some hours) after 6 s if at all,
+   once after 30 s; a whole line within 1.5 s; it closes a connection unused for 40 to 60 s, and
+   a new one takes 0.4 to 0.5 s more. Measured again 2026-12-26: first words in 7 to 21 s, so
+   the timeout is 30 s and every line has its own request (ADR 016).
 10. `Endpoint.do` (`translate.go`) sends `User-Agent: Index-Translate-Client/1.0` with every
     request: the public endpoint's firewall wants it.
 11. `ErrEmpty` (`translate.go`): a reply with no text is an error, not an empty translation. The
