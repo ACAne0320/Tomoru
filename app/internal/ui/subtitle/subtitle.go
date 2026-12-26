@@ -18,6 +18,7 @@ import (
 	"tomoru/internal/prefs"
 	"tomoru/internal/samples"
 	"tomoru/internal/translate"
+	"tomoru/internal/ui/kit"
 	"tomoru/locales"
 )
 
@@ -384,7 +385,13 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 						n = 1
 					}
 					bal := !e.Pending && !srcStream.streamed
-					line(c, p, srcText, srcLang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), n, bal, width-28*k, srcChip, chipIn, srcRuns, srcVaried, srcBlurred, e.Pending).Opacity(srcDim * opacity)
+					if e.Src == "" {
+						line(c, p, srcText, srcLang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), n, bal, width-28*k, srcChip, chipIn, srcRuns, srcVaried, srcBlurred, e.Pending).Opacity(srcDim * opacity)
+					} else {
+						copyable(c, e.Src, true, ui.Hex(p.SrcColor), float32(p.SrcSize)*k, func() ui.Element {
+							return line(c, p, srcText, srcLang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), n, bal, width-28*k, srcChip, chipIn, srcRuns, srcVaried, srcBlurred, e.Pending).Opacity(srcDim * opacity)
+						})
+					}
 				}
 				tgt := func() {
 					if !showsTgt {
@@ -402,7 +409,17 @@ func Draw(c *ui.Context, entries []Entry, p prefs.Prefs, k, width, bareBelow flo
 						tgtLang = appLang
 					}
 					bal := !e.Pending && !e.Grows && !tgtStream.streamed
-					line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, bal, width-28*k, tgtChip, chipIn, tgtRuns, tgtVaried, tgtBlurred, tgtLive).Opacity(tgtDim * opacity)
+					tgtCopy := e.Tgt
+					if tgtCopy == "" {
+						tgtCopy = e.TgtPreview
+					}
+					if tgtCopy == "" {
+						line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, bal, width-28*k, tgtChip, chipIn, tgtRuns, tgtVaried, tgtBlurred, tgtLive).Opacity(tgtDim * opacity)
+					} else {
+						copyable(c, tgtCopy, false, ui.Hex(p.TgtColor), float32(p.TgtSize)*k, func() ui.Element {
+							return line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), n, bal, width-28*k, tgtChip, chipIn, tgtRuns, tgtVaried, tgtBlurred, tgtLive).Opacity(tgtDim * opacity)
+						})
+					}
 				}
 				if p.TgtFirst {
 					tgt()
@@ -502,6 +519,39 @@ func streamSpan(r streamRun, col ui.Color, blurRadius float32, font, lang string
 		sp.Shadow = ui.NewTextShadow(0, 0, blurRadius, col.Alpha(r.blurAlpha))
 	}
 	return sp
+}
+
+func copyable(c *ui.Context, text string, source bool, col ui.Color, size float32, content func() ui.Element) ui.Element {
+	return ui.Row(c).Gap(size * .25).AlignItems(ui.Center).Children(func() {
+		content()
+		label := locales.CopyTranslation()
+		if source {
+			label = locales.CopySource()
+		}
+		side := max(float32(18), size*.85)
+		b := ui.ButtonBase(c).Label(label).Tooltip(label).Size(side, side).Shrink(0).Radius(side / 2).
+			Justify(ui.Center).AlignItems(ui.Center).TextColor(col.Alpha(.62))
+		if b.Hovered() {
+			b = b.Background(ui.RGBA(255, 255, 255, .16)).TextColor(col.Alpha(1))
+		}
+		if b.Clicked() {
+			c.Services().WriteClipboard(text)
+			c.Toast(locales.Copied())
+		}
+		b = b.Children(func() { kit.CopyIcon(c, size*.62) })
+		ui.Overlay(c, func() {
+			hit := ui.ButtonBase(c).Label(label).Tooltip(label).Size(side, side).Shrink(0).Radius(side/2).
+				Justify(ui.Center).AlignItems(ui.Center).TextColor(col.Alpha(.62)).AttachTo(b, ui.AnchorTopLeft, ui.AnchorTopLeft)
+			if hit.Hovered() {
+				hit = hit.Background(ui.RGBA(255, 255, 255, .16)).TextColor(col.Alpha(1))
+			}
+			if hit.Clicked() {
+				c.Services().WriteClipboard(text)
+				c.Toast(locales.Copied())
+			}
+			hit.Children(func() { kit.CopyIcon(c, size*.62) })
+		})
+	})
 }
 
 func line(c *ui.Context, p prefs.Prefs, s, lang string, size float32, col ui.Color, lines int, balance bool, width float32, chip int, chipIn float32, runs []streamRun, varied, blurred, live bool) ui.Element {

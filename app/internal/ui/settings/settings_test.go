@@ -1669,3 +1669,12 @@ func TestPointerExtension(t *testing.T) {
 		t.Errorf("still offered once it works: %q", tt.Texts())
 	}
 }
+
+func TestExportConfigRow(t *testing.T) {
+	s := New(coretest.New(), &coretest.Nav{})
+	s.Tab = shared.PageGeneral
+	tt := ui.NewTester(s.View, Width, 1200)
+	if !tt.HasText(locales.ExportConfig()) || !tt.HasText(locales.ExportConfigDesc()) {
+		t.Errorf("no export config row in %q", tt.Texts())
+	}
+}

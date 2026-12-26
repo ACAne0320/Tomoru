@@ -2098,8 +2098,32 @@
     "description": "The tooltip of the picture's thumbnail on its card: clicked, the picture shows whole, as large as it was on the screen."
   },
   "copy": "Copy",
+  "copySource": "Copy original",
+  "copyTranslation": "Copy translation",
+  "prefsConfig": "Backup",
+  "exportConfig": "Export config",
+  "exportConfigDesc": "Save your settings and translation scenes to a file.",
+  "exportConfigType": "Configuration",
   "@copy": {
     "description": "Button that copies the translation."
+  },
+  "@copySource": {
+    "description": "The tooltip and label of the Copy button at the end of a subtitle's original text."
+  },
+  "@copyTranslation": {
+    "description": "The tooltip and label of the Copy button at the end of a subtitle's translation."
+  },
+  "@prefsConfig": {
+    "description": "Settings, General: heading of the group that exports the configuration."
+  },
+  "@exportConfig": {
+    "description": "Settings, General: button that saves the settings and translation scenes to a file."
+  },
+  "@exportConfigDesc": {
+    "description": "Settings, General: what the Export config button does."
+  },
+  "@exportConfigType": {
+    "description": "The file type name in the Export config save dialog."
   },
   "copied": "Copied",
   "@copied": {

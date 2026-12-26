@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.5
+
+Preferences can now export your settings and translation scenes to a JSON file, and the end of
+every subtitle original and translation has a copy button.
+
+### New
+
+- Preferences has an Export config button: it saves the settings and translation scenes to a
+  JSON file.
+- Every subtitle line has a copy button at the end of its original and of its translation;
+  clicking it copies that text.
+
 ## 0.3.4
 
 In the box subtitle style, the box opacity now goes all the way to clear: the meeting panel no

@@ -263,6 +263,8 @@ func Icon(c *ui.Context, icon *ui.SVG, size float32) ui.Element {
 	return ui.Icon(c, icon).FontSize(size * iconZoom).Margin(-size * (iconZoom - 1) / 2)
 }
 
+func CopyIcon(c *ui.Context, size float32) ui.Element { return Icon(c, assets.Copy, size) }
+
 func Glyph(c *ui.Context, icon *ui.SVG, size float32, ink ui.Color, hovered bool) ui.Element {
 	ic := assets.Moving(icon)
 	if ic == nil {

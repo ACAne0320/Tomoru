@@ -6139,6 +6139,96 @@ func (msgs Messages) Copy() string {
 	return Catalog.Format(msgs.locale, "copy", nil)
 }
 
+// CopySource says "Copy original"
+// in the language the app shows.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// original text.
+func CopySource() string { return In(i18n.Locale()).CopySource() }
+
+// CopySource says "Copy original"
+// in the language of msgs.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// original text.
+func (msgs Messages) CopySource() string {
+	return Catalog.Format(msgs.locale, "copySource", nil)
+}
+
+// CopyTranslation says "Copy translation"
+// in the language the app shows.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// translation.
+func CopyTranslation() string { return In(i18n.Locale()).CopyTranslation() }
+
+// CopyTranslation says "Copy translation"
+// in the language of msgs.
+//
+// The tooltip and label of the Copy button at the end of a subtitle's
+// translation.
+func (msgs Messages) CopyTranslation() string {
+	return Catalog.Format(msgs.locale, "copyTranslation", nil)
+}
+
+// PrefsConfig says "Backup"
+// in the language the app shows.
+//
+// Settings, General: heading of the group that exports the configuration.
+func PrefsConfig() string { return In(i18n.Locale()).PrefsConfig() }
+
+// PrefsConfig says "Backup"
+// in the language of msgs.
+//
+// Settings, General: heading of the group that exports the configuration.
+func (msgs Messages) PrefsConfig() string {
+	return Catalog.Format(msgs.locale, "prefsConfig", nil)
+}
+
+// ExportConfig says "Export config"
+// in the language the app shows.
+//
+// Settings, General: button that saves the settings and translation scenes
+// to a file.
+func ExportConfig() string { return In(i18n.Locale()).ExportConfig() }
+
+// ExportConfig says "Export config"
+// in the language of msgs.
+//
+// Settings, General: button that saves the settings and translation scenes
+// to a file.
+func (msgs Messages) ExportConfig() string {
+	return Catalog.Format(msgs.locale, "exportConfig", nil)
+}
+
+// ExportConfigDesc says "Save your settings and translation scenes to a file."
+// in the language the app shows.
+//
+// Settings, General: what the Export config button does.
+func ExportConfigDesc() string { return In(i18n.Locale()).ExportConfigDesc() }
+
+// ExportConfigDesc says "Save your settings and translation scenes to a file."
+// in the language of msgs.
+//
+// Settings, General: what the Export config button does.
+func (msgs Messages) ExportConfigDesc() string {
+	return Catalog.Format(msgs.locale, "exportConfigDesc", nil)
+}
+
+// ExportConfigType says "Configuration"
+// in the language the app shows.
+//
+// The file type name in the Export config save dialog.
+func ExportConfigType() string { return In(i18n.Locale()).ExportConfigType() }
+
+// ExportConfigType says "Configuration"
+// in the language of msgs.
+//
+// The file type name in the Export config save dialog.
+func (msgs Messages) ExportConfigType() string {
+	return Catalog.Format(msgs.locale, "exportConfigType", nil)
+}
+
 // Copied says "Copied"
 // in the language the app shows.
 //

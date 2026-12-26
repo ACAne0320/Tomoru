@@ -10,6 +10,7 @@ import (
 	"tomoru/internal/core"
 	"tomoru/internal/prefs"
 	"tomoru/internal/proxy"
+	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
 	"tomoru/locales"
@@ -69,10 +70,29 @@ func (s *Settings) general(c *ui.Context) {
 			})
 		})
 	}
+	backup := func() ui.Element {
+		return kit.Group(c, locales.PrefsConfig(), nil, kit.RowsCard, func() {
+			kit.SettingRow(c, 0, locales.ExportConfig(), locales.ExportConfigDesc(), func() {
+				if kit.Button(c, kit.Plain, kit.Small, assets.Download, locales.ExportRecord()).Clicked() {
+					s.exportConfig(c)
+				}
+			})
+		})
+	}
 	kit.Columns(c, basis,
 		kit.Placed{Column: 0, Build: look},
 		kit.Placed{Column: 1, Build: start},
+		kit.Placed{Column: 1, Build: backup},
 		kit.Placed{Column: 0, Build: func() ui.Element { return s.network(c, &draft) }})
+}
+
+func (s *Settings) exportConfig(c *ui.Context) {
+	data, err := s.core.ConfigJSON()
+	if err != nil {
+		c.Toast(locales.ExportFailed(err.Error()))
+		return
+	}
+	s.export("tomoru-config", mygo.FileFilter{Name: locales.ExportConfigType(), Extensions: []string{"json"}}, data)
 }
 
 func (s *Settings) network(c *ui.Context, draft *prefs.Prefs) ui.Element {

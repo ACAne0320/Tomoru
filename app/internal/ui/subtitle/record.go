@@ -66,7 +66,13 @@ func Record(c *ui.Context, e Entry, p prefs.Prefs, k, width float32, older bool)
 		}
 		src := func() {
 			if showsSrc {
-				line(c, p, srcText, e.Lang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), 0, false, width, srcChip, 1, srcRuns, srcVaried, srcBlurred, e.Pending).Opacity(srcDim)
+				if e.Src == "" {
+					line(c, p, srcText, e.Lang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), 0, false, width, srcChip, 1, srcRuns, srcVaried, srcBlurred, e.Pending).Opacity(srcDim)
+				} else {
+					copyable(c, e.Src, true, ui.Hex(p.SrcColor), float32(p.SrcSize)*k, func() ui.Element {
+						return line(c, p, srcText, e.Lang, float32(p.SrcSize)*k, ui.Hex(p.SrcColor), 0, false, width, srcChip, 1, srcRuns, srcVaried, srcBlurred, e.Pending)
+					}).Opacity(srcDim)
+				}
 			}
 		}
 		tgt := func() {
@@ -77,7 +83,17 @@ func Record(c *ui.Context, e Entry, p prefs.Prefs, k, width float32, older bool)
 			if e.TgtKind == TgtNote {
 				tgtLang = appLang
 			}
-			line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), 0, false, width, tgtChip, 1, tgtRuns, tgtVaried, tgtBlurred, tgtLive).Opacity(tgtDim)
+			tgtCopy := e.Tgt
+			if tgtCopy == "" {
+				tgtCopy = e.TgtPreview
+			}
+			if tgtCopy == "" {
+				line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), 0, false, width, tgtChip, 1, tgtRuns, tgtVaried, tgtBlurred, tgtLive).Opacity(tgtDim)
+			} else {
+				copyable(c, tgtCopy, false, ui.Hex(p.TgtColor), float32(p.TgtSize)*k, func() ui.Element {
+					return line(c, p, tgtText, tgtLang, float32(p.TgtSize)*k, ui.Hex(p.TgtColor), 0, false, width, tgtChip, 1, tgtRuns, tgtVaried, tgtBlurred, tgtLive)
+				}).Opacity(tgtDim)
+			}
 		}
 		if p.TgtFirst {
 			tgt()
