@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.8
+
+The interface language dropdown in Preferences is now a full-width control and opens reliably
+when clicked.
+
+### Fixed
+
+- The dropdown pickers in Preferences, such as the interface language one, now have a full,
+  stable click target and their menu opens every time.
+
 ## 0.3.7
 
 A subtitle's copy button now waits for the pointer to rest on its line, and Import asks to save.

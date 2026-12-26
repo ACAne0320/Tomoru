@@ -136,8 +136,10 @@ func (s *Settings) uiLanguage(c *ui.Context) {
 		}
 		return i18n.Autonym(tag)
 	}
-	kit.Picker(c, name(p.UILang), kit.Choices(p.UILang, [][]string{options}, name, func(tag string) {
-		s.core.UpdatePrefs(func(p *prefs.Prefs) { p.UILang = tag })
-		mygo.App.SetLocale(tag)
-	})).Label(locales.UiLanguage())
+	kit.Control(c, func() {
+		kit.Picker(c.Key("ui-language"), name(p.UILang), kit.Choices(p.UILang, [][]string{options}, name, func(tag string) {
+			s.core.UpdatePrefs(func(p *prefs.Prefs) { p.UILang = tag })
+			s.afterFrame(func() { mygo.App.SetLocale(tag) })
+		})).Label(locales.UiLanguage())
+	})
 }
