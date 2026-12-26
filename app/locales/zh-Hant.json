@@ -419,6 +419,7 @@
   "exportConfigDesc": "把設定和翻譯場景存成一個檔案。",
   "exportConfigType": "設定",
   "importConfig": "匯入設定",
+  "importAction": "匯入",
   "importConfigDesc": "從匯出的檔案讀入設定和翻譯場景。",
   "importConfigAsk": "要匯入這個設定嗎？",
   "importConfigReplace": "這會覆蓋目前的設定和翻譯場景。",

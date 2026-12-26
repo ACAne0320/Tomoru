@@ -523,34 +523,29 @@ func streamSpan(r streamRun, col ui.Color, blurRadius float32, font, lang string
 
 func copyable(c *ui.Context, text string, source bool, col ui.Color, size float32, content func() ui.Element) ui.Element {
 	return ui.Row(c).Gap(size * .25).AlignItems(ui.Center).Children(func() {
-		content()
+		inner := content()
 		label := locales.CopyTranslation()
 		if source {
 			label = locales.CopySource()
 		}
 		side := max(float32(18), size*.85)
-		b := ui.ButtonBase(c).Label(label).Tooltip(label).Size(side, side).Shrink(0).Radius(side / 2).
-			Justify(ui.Center).AlignItems(ui.Center).TextColor(col.Alpha(.62))
-		if b.Hovered() {
-			b = b.Background(ui.RGBA(255, 255, 255, .16)).TextColor(col.Alpha(1))
+		space := ui.Box(c).Size(side, side).Shrink(0)
+		b := inner.Bounds()
+		rx, ry, in := c.Root().PointerPosition()
+		if in && b.W > 0 && rx >= b.X && rx <= b.X+b.W+size*.25+side && ry >= b.Y && ry <= b.Y+b.H {
+			ui.Overlay(c, func() {
+				hit := ui.ButtonBase(c).Label(label).Tooltip(label).Size(side, side).Shrink(0).Radius(side/2).
+					Justify(ui.Center).AlignItems(ui.Center).TextColor(col.Alpha(.62)).AttachTo(space, ui.AnchorTopLeft, ui.AnchorTopLeft)
+				if hit.Hovered() {
+					hit = hit.Background(ui.RGBA(255, 255, 255, .16)).TextColor(col.Alpha(1))
+				}
+				if hit.Clicked() {
+					c.Services().WriteClipboard(text)
+					c.Toast(locales.Copied())
+				}
+				hit.Children(func() { kit.CopyIcon(c, size*.62) })
+			})
 		}
-		if b.Clicked() {
-			c.Services().WriteClipboard(text)
-			c.Toast(locales.Copied())
-		}
-		b = b.Children(func() { kit.CopyIcon(c, size*.62) })
-		ui.Overlay(c, func() {
-			hit := ui.ButtonBase(c).Label(label).Tooltip(label).Size(side, side).Shrink(0).Radius(side/2).
-				Justify(ui.Center).AlignItems(ui.Center).TextColor(col.Alpha(.62)).AttachTo(b, ui.AnchorTopLeft, ui.AnchorTopLeft)
-			if hit.Hovered() {
-				hit = hit.Background(ui.RGBA(255, 255, 255, .16)).TextColor(col.Alpha(1))
-			}
-			if hit.Clicked() {
-				c.Services().WriteClipboard(text)
-				c.Toast(locales.Copied())
-			}
-			hit.Children(func() { kit.CopyIcon(c, size*.62) })
-		})
 	})
 }
 

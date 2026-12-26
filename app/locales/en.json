@@ -2105,6 +2105,7 @@
   "exportConfigDesc": "Save your settings and translation scenes to a file.",
   "exportConfigType": "Configuration",
   "importConfig": "Import config",
+  "importAction": "Import",
   "importConfigDesc": "Load settings and translation scenes from an exported file.",
   "importConfigAsk": "Import this config?",
   "importConfigReplace": "It will replace your current settings and translation scenes.",
@@ -2133,6 +2134,9 @@
   },
   "@importConfig": {
     "description": "Settings, General: button that loads an exported config file."
+  },
+  "@importAction": {
+    "description": "Settings, General: the Import config button label."
   },
   "@importConfigDesc": {
     "description": "Settings, General: what the Import config button does."

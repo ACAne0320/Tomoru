@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.7
+
+A subtitle's copy button now waits for the pointer to rest on its line, and Import asks to save.
+
+### Improved
+
+- A subtitle's copy button now shows only while the pointer is over its original or translation
+  text.
+
+### Fixed
+
+- The Import config confirmation asks to Save instead of showing a Delete button, and its button
+  says Import.
+
 ## 0.3.6
 
 Preferences can now import a config file made by Export config: Import config restores the

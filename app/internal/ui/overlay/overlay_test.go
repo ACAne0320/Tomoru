@@ -647,12 +647,21 @@ func TestCopyFromSubtitles(t *testing.T) {
 	tt := ui.NewTester(o.View, 1400, 900)
 	tt.Advance(time.Second)
 	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button shows without hovering the original")
+	}
+	src, _ := tt.Find("Hello there.")
+	tt.Move(src.X+src.W/2, src.Y+src.H/2)
+	tt.Frame()
 	if err := tt.Click(locales.CopySource()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "Hello there." {
 		t.Errorf("copied %q, want the original", got)
 	}
+	tgt, _ := tt.Find("你好。")
+	tt.Move(tgt.X+tgt.W/2, tgt.Y+tgt.H/2)
+	tt.Frame()
 	if err := tt.Click(locales.CopyTranslation()); err != nil {
 		t.Fatal(err)
 	}

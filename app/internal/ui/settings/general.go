@@ -78,7 +78,7 @@ func (s *Settings) general(c *ui.Context) {
 				}
 			})
 			kit.SettingRow(c, 1, locales.ImportConfig(), locales.ImportConfigDesc(), func() {
-				if kit.Button(c, kit.Plain, kit.Small, assets.Folder, locales.ImportConfig()).Clicked() {
+				if kit.Button(c, kit.Plain, kit.Small, assets.Folder, locales.ImportAction()).Clicked() {
 					s.importConfig(c)
 				}
 			})

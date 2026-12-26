@@ -6243,6 +6243,20 @@ func (msgs Messages) ImportConfig() string {
 	return Catalog.Format(msgs.locale, "importConfig", nil)
 }
 
+// ImportAction says "Import"
+// in the language the app shows.
+//
+// Settings, General: the Import config button label.
+func ImportAction() string { return In(i18n.Locale()).ImportAction() }
+
+// ImportAction says "Import"
+// in the language of msgs.
+//
+// Settings, General: the Import config button label.
+func (msgs Messages) ImportAction() string {
+	return Catalog.Format(msgs.locale, "importAction", nil)
+}
+
 // ImportConfigDesc says "Load settings and translation scenes from an exported file."
 // in the language the app shows.
 //

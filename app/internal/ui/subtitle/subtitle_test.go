@@ -817,7 +817,12 @@ func TestCopyButtons(t *testing.T) {
 	}, 640, 300)
 	tt.Advance(time.Second)
 	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button shows without hovering the original")
+	}
 	src, _ := tt.Find("こんばんは")
+	tt.Move(src.X+src.W/2, src.Y+src.H/2)
+	tt.Frame()
 	btn, ok := tt.Find(locales.CopySource())
 	if !ok || btn.X < src.X+src.W {
 		t.Fatalf("the original's button at %v, text at %v: %q", btn, src, tt.Texts())
@@ -828,6 +833,14 @@ func TestCopyButtons(t *testing.T) {
 	if got := tt.Clipboard(); got != "こんばんは" {
 		t.Errorf("copied %q, want the original", got)
 	}
+	tt.Move(600, 250)
+	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button stays after the pointer leaves the original")
+	}
+	tgt, _ := tt.Find("晚上好")
+	tt.Move(tgt.X+tgt.W/2, tgt.Y+tgt.H/2)
+	tt.Frame()
 	if err := tt.Click(locales.CopyTranslation()); err != nil {
 		t.Fatal(err)
 	}
@@ -842,12 +855,21 @@ func TestRecordCopyButtons(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) { Record(c, e, p, 1, 600, false) }, 640, 300)
 	tt.Advance(time.Second)
 	tt.Frame()
+	if _, ok := tt.Find(locales.CopySource()); ok {
+		t.Fatal("the copy button shows without hovering the original")
+	}
+	src, _ := tt.Find("こんばんは")
+	tt.Move(src.X+src.W/2, src.Y+src.H/2)
+	tt.Frame()
 	if err := tt.Click(locales.CopySource()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "こんばんは" {
 		t.Errorf("copied %q, want the original", got)
 	}
+	tgt, _ := tt.Find("晚上好")
+	tt.Move(tgt.X+tgt.W/2, tgt.Y+tgt.H/2)
+	tt.Frame()
 	if err := tt.Click(locales.CopyTranslation()); err != nil {
 		t.Fatal(err)
 	}

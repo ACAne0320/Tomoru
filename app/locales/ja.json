@@ -419,6 +419,7 @@
   "exportConfigDesc": "設定と翻訳シーンをファイルに保存します。",
   "exportConfigType": "設定",
   "importConfig": "設定を読み込む",
+  "importAction": "読み込む",
   "importConfigDesc": "書き出したファイルから設定と翻訳シーンを読み込みます。",
   "importConfigAsk": "この設定を読み込みますか？",
   "importConfigReplace": "現在の設定と翻訳シーンが置き換わります。",

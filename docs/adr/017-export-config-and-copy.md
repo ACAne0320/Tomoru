@@ -18,16 +18,18 @@ drag layer over its whole block, so a button inside the captions would not get t
    (`core.ConfigExport`, `Core.ConfigJSON`). API keys stay in the system keychain and are not in
    the file. `Core.ExportConfig` writes it in the background and reports `ConfigExported`, with
    the same Exported toast as a history export.
-2. Every original and translation line gets a copy icon button at its tail. Its accessible label
-   and tooltip are "Copy original" or "Copy translation"; clicked, it writes the text to the
-   clipboard and shows the Copied toast. A line with no text has no button; a translation note
-   copies the note.
+2. Every original and translation line gets a copy icon button at its tail while the pointer is
+   over that line's text; the button stays while the pointer is on it, and is hidden otherwise.
+   Its accessible label and tooltip are "Copy original" or "Copy translation"; clicked, it
+   writes the text to the clipboard and shows the Copied toast. A line with no text has no
+   button; a translation note copies the note.
 3. The button is built in a `ui.Overlay` anchored to a same-size spacer in the line's row
-   (`AttachTo`, `ui.AnchorTopLeft`), so it is above the hover drag layer. The line's opacity
-   wraps the whole row.
-4. The Backup group also has Import config: an Open dialog reads a `tomoru-config.json`; after a
-   `kit.Confirm` it replaces the settings and all scenes (`Core.ImportConfig`). A file of another
-   version or with no languages is refused, leaving the current settings as they were.
+   (`AttachTo`, `ui.AnchorTopLeft`), so it is above the hover drag layer. The line's bounds and
+   the window pointer decide whether it shows. The line's opacity wraps the whole row.
+4. The Backup group also has an Import button: an Open dialog reads a `tomoru-config.json`;
+   after a confirmation dialog whose action is Save (`kit.ConfirmKind`), it replaces the settings
+   and all scenes (`Core.ImportConfig`). A file of another version or with no languages is
+   refused, leaving the current settings as they were.
 
 ## Consequences
 

@@ -419,6 +419,7 @@
   "exportConfigDesc": "설정과 번역 장면을 파일로 저장하세요.",
   "exportConfigType": "설정",
   "importConfig": "설정 가져오기",
+  "importAction": "가져오기",
   "importConfigDesc": "내보낸 파일에서 설정과 번역 장면을 불러옵니다.",
   "importConfigAsk": "이 설정을 가져올까요?",
   "importConfigReplace": "현재 설정과 번역 장면을 덮어씁니다.",

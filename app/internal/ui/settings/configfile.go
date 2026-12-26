@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"tomoru/internal/core"
+	"tomoru/internal/ui/kit"
 	"tomoru/locales"
 )
 
@@ -40,7 +41,7 @@ func (s *Settings) importConfig(c *ui.Context) {
 			return
 		}
 		mygo.RunOnMain(func() {
-			s.ask(locales.ImportConfigAsk(), locales.ImportConfigReplace(), func(c *ui.Context) {
+			s.askKind(locales.ImportConfigAsk(), locales.ImportConfigReplace(), locales.Save(), kit.Primary, func(c *ui.Context) {
 				if err := s.core.ImportConfig(string(b)); err != nil {
 					c.Toast(locales.ImportConfigFailed(err.Error()))
 					return
