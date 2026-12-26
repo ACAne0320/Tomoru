@@ -1677,4 +1677,7 @@ func TestExportConfigRow(t *testing.T) {
 	if !tt.HasText(locales.ExportConfig()) || !tt.HasText(locales.ExportConfigDesc()) {
 		t.Errorf("no export config row in %q", tt.Texts())
 	}
+	if !tt.HasText(locales.ImportConfig()) || !tt.HasText(locales.ImportConfigDesc()) {
+		t.Errorf("no import config row in %q", tt.Texts())
+	}
 }

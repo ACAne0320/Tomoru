@@ -1,4 +1,4 @@
-# ADR 017: Export the configuration and copy a subtitle line's text
+# ADR 017: Export and import the configuration, and copy a subtitle line's text
 
 [中文](017-export-config-and-copy_zh.md)
 
@@ -6,7 +6,7 @@ Date: 2026-12-26. Status: accepted.
 
 ## Context
 
-Settings and scenes take time to tune and have no way to leave the machine. A subtitle line holds
+Settings and scenes take time to tune; an exported file has to come back in. A subtitle line holds
 an original and a translation that a user often wants to paste elsewhere; the overlay is not
 selectable, and in meeting mode the rows are not either. The hovering overlay has a transparent
 drag layer over its whole block, so a button inside the captions would not get the pointer.
@@ -25,16 +25,22 @@ drag layer over its whole block, so a button inside the captions would not get t
 3. The button is built in a `ui.Overlay` anchored to a same-size spacer in the line's row
    (`AttachTo`, `ui.AnchorTopLeft`), so it is above the hover drag layer. The line's opacity
    wraps the whole row.
+4. The Backup group also has Import config: an Open dialog reads a `tomoru-config.json`; after a
+   `kit.Confirm` it replaces the settings and all scenes (`Core.ImportConfig`). A file of another
+   version or with no languages is refused, leaving the current settings as they were.
 
 ## Consequences
 
 The configuration can be backed up or moved to another machine by hand. Copying does not change
 the line's layout beyond the icon's width; the band grows by the icon it now contains. The button
-also shows in the settings preview and guide samples, where clicking it still copies.
+also shows in the settings preview and guide samples, where clicking it still copies. Import
+overwrites the settings and scenes and takes effect at once, including the appearance and
+language.
 
 ## Evidence
 
-- `app/internal/core/config_test.go`: `TestConfigJSON`, `TestExportConfigWritesAndReports`.
+- `app/internal/core/config_test.go`: `TestConfigJSON`, `TestExportConfigWritesAndReports`,
+  `TestImportConfig`.
 - `app/internal/ui/subtitle/subtitle_test.go`: `TestCopyButtons`, `TestRecordCopyButtons`.
 - `app/internal/ui/overlay/overlay_test.go`: `TestCopyFromSubtitles`.
 - `app/internal/ui/settings/settings_test.go`: `TestExportConfigRow`.

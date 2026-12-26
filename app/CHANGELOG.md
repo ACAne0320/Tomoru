@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.6
+
+Preferences can now import a config file made by Export config: Import config restores the
+settings and translation scenes.
+
+### New
+
+- Preferences has an Import config button: it loads a config file saved by Export config and
+  replaces the settings and translation scenes.
+
 ## 0.3.5
 
 Preferences can now export your settings and translation scenes to a JSON file, and the end of

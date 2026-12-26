@@ -2104,6 +2104,12 @@
   "exportConfig": "Export config",
   "exportConfigDesc": "Save your settings and translation scenes to a file.",
   "exportConfigType": "Configuration",
+  "importConfig": "Import config",
+  "importConfigDesc": "Load settings and translation scenes from an exported file.",
+  "importConfigAsk": "Import this config?",
+  "importConfigReplace": "It will replace your current settings and translation scenes.",
+  "importConfigDone": "Config imported",
+  "importConfigFailed": "Couldn't import: {error}",
   "@copy": {
     "description": "Button that copies the translation."
   },
@@ -2124,6 +2130,30 @@
   },
   "@exportConfigType": {
     "description": "The file type name in the Export config save dialog."
+  },
+  "@importConfig": {
+    "description": "Settings, General: button that loads an exported config file."
+  },
+  "@importConfigDesc": {
+    "description": "Settings, General: what the Import config button does."
+  },
+  "@importConfigAsk": {
+    "description": "The question of the dialog that confirms importing a config."
+  },
+  "@importConfigReplace": {
+    "description": "The detail of the dialog that confirms importing a config."
+  },
+  "@importConfigDone": {
+    "description": "The toast after a config file was imported."
+  },
+  "@importConfigFailed": {
+    "description": "The toast when a config file could not be imported.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "unexpected end of JSON input"
+      }
+    }
   },
   "copied": "Copied",
   "@copied": {

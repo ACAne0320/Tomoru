@@ -6229,6 +6229,90 @@ func (msgs Messages) ExportConfigType() string {
 	return Catalog.Format(msgs.locale, "exportConfigType", nil)
 }
 
+// ImportConfig says "Import config"
+// in the language the app shows.
+//
+// Settings, General: button that loads an exported config file.
+func ImportConfig() string { return In(i18n.Locale()).ImportConfig() }
+
+// ImportConfig says "Import config"
+// in the language of msgs.
+//
+// Settings, General: button that loads an exported config file.
+func (msgs Messages) ImportConfig() string {
+	return Catalog.Format(msgs.locale, "importConfig", nil)
+}
+
+// ImportConfigDesc says "Load settings and translation scenes from an exported file."
+// in the language the app shows.
+//
+// Settings, General: what the Import config button does.
+func ImportConfigDesc() string { return In(i18n.Locale()).ImportConfigDesc() }
+
+// ImportConfigDesc says "Load settings and translation scenes from an exported file."
+// in the language of msgs.
+//
+// Settings, General: what the Import config button does.
+func (msgs Messages) ImportConfigDesc() string {
+	return Catalog.Format(msgs.locale, "importConfigDesc", nil)
+}
+
+// ImportConfigAsk says "Import this config?"
+// in the language the app shows.
+//
+// The question of the dialog that confirms importing a config.
+func ImportConfigAsk() string { return In(i18n.Locale()).ImportConfigAsk() }
+
+// ImportConfigAsk says "Import this config?"
+// in the language of msgs.
+//
+// The question of the dialog that confirms importing a config.
+func (msgs Messages) ImportConfigAsk() string {
+	return Catalog.Format(msgs.locale, "importConfigAsk", nil)
+}
+
+// ImportConfigReplace says "It will replace your current settings and translation scenes."
+// in the language the app shows.
+//
+// The detail of the dialog that confirms importing a config.
+func ImportConfigReplace() string { return In(i18n.Locale()).ImportConfigReplace() }
+
+// ImportConfigReplace says "It will replace your current settings and translation scenes."
+// in the language of msgs.
+//
+// The detail of the dialog that confirms importing a config.
+func (msgs Messages) ImportConfigReplace() string {
+	return Catalog.Format(msgs.locale, "importConfigReplace", nil)
+}
+
+// ImportConfigDone says "Config imported"
+// in the language the app shows.
+//
+// The toast after a config file was imported.
+func ImportConfigDone() string { return In(i18n.Locale()).ImportConfigDone() }
+
+// ImportConfigDone says "Config imported"
+// in the language of msgs.
+//
+// The toast after a config file was imported.
+func (msgs Messages) ImportConfigDone() string {
+	return Catalog.Format(msgs.locale, "importConfigDone", nil)
+}
+
+// ImportConfigFailed says "Couldn't import: {error}"
+// in the language the app shows.
+//
+// The toast when a config file could not be imported.
+func ImportConfigFailed(error string) string { return In(i18n.Locale()).ImportConfigFailed(error) }
+
+// ImportConfigFailed says "Couldn't import: {error}"
+// in the language of msgs.
+//
+// The toast when a config file could not be imported.
+func (msgs Messages) ImportConfigFailed(error string) string {
+	return Catalog.Format(msgs.locale, "importConfigFailed", map[string]any{"error": error})
+}
+
 // Copied says "Copied"
 // in the language the app shows.
 //
