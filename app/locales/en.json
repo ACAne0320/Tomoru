@@ -2826,6 +2826,7 @@
   "speakers": "Tell speakers apart",
   "speakersDesc": "Numbers each voice and translates each person's lines separately",
   "speakersNeedModel": "Needs a {size} on-device model",
+  "speakersNeedUpdate": "The speaker runtime needs an update ({size}). Speakers aren't numbered until then.",
   "speakersNoGPU": "No usable GPU. Uses about 2 extra CPU cores.",
   "speakersApple": "Apple Speech doesn't pass audio to Tomoru. Choose another speech engine to use this.",
   "speakersFailed": "Couldn't tell speakers apart: {reason}",
@@ -2843,6 +2844,15 @@
       "size": {
         "type": "String",
         "example": "109 MB"
+      }
+    }
+  },
+  "@speakersNeedUpdate": {
+    "description": "Shown while the library that tells speakers apart is out of date, with what is left to download. It says why the subtitles have no speaker numbers.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "8 MB"
       }
     }
   },
