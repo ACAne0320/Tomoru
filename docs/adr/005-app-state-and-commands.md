@@ -66,10 +66,22 @@ general rules; this records only what they leave out.
     saying anything. It is on by default and a setting, like hiding the subtitles: a game played
     for half an hour without dialogue is a reason to wait longer or turn it off (`KeepRunning`).
     Changing it while translating takes effect at once, counted from the last subtitle.
+13. `Core.SceneActive` (`app/internal/core/scenes.go`): a scene that chose its own recognition or
+    translation uses only that, as an API does under 3. When it can't run (model missing, API
+    deleted, key gone, an ID this version doesn't know: `ErrNoEngine`), starting, switching to the
+    scene, retranslating its history and translating a selection say why and send nothing (#286).
+    This reverses #167, which used the default instead: the default may be in the cloud, so a scene
+    kept on the computer sent its text or sound there once its model was deleted, against "data
+    goes only to the engine the user chose". Only a scene with no choice of its own follows the
+    default. Too little memory doesn't stop a scene's engine, as it doesn't stop the default, and
+    what the models report never moves a running session to another engine. `Core.DeleteModel`
+    (`engines.go`) stops the session using the model before deleting it, then starts again: with
+    the default's successor, or with `ErrModelMissing` or `ErrASRMissing` for a scene's own.
 
 ## Consequences
 
-Deleting the API in use stops the subtitles until the user picks another engine or undoes. Stopping
+Deleting the API in use stops the subtitles until the user picks another engine or undoes, and so
+does deleting the model a scene chose, until it is downloaded again or the scene changed. Stopping
 frees memory at the cost of a reload of a few seconds on the next start, and so does a long quiet
 stretch. A report filed from the
 app carries the setup but not what the user watched.
@@ -78,6 +90,8 @@ app carries the setup but not what the user watched.
 
 - `app/internal/core/engines_test.go`: `TestShortfall`, `TestEndpoints` (deleting and undoing),
   `TestStopFreesModels`.
+- `app/internal/core/scene_engines_test.go`: `TestSceneEngineCannotRun`,
+  `TestSceneModelDeletedWhileRunning`, `TestSceneEngineShortOfMemory`.
 - `app/internal/prefs/prefs_test.go`: `TestLoad` (a deleted API stays chosen).
 - `app/internal/core/lifetime_test.go`: `TestCloudCredentialPreparationDoesNotBlockApplicationThread`.
 - `app/internal/core/core_test.go`: `TestClockRedrawsNothing`, `TestStopsWhenQuiet`, `TestPauseAfter`,

@@ -9,6 +9,10 @@
   ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
 - When a model download stops partway, its Continue button no longer sticks out of the card.
   ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
+- A scene uses only the recognition and translation you chose for it. When one can't run, for
+  example because you deleted its model, Start now tells you instead of sending the sound or text
+  to the default engine.
+  ([#286](https://github.com/ACAne0320/Tomoru/issues/286))
 
 ## 0.3.2
 
