@@ -20,6 +20,10 @@ func (g *Guide) welcome(c *ui.Context) {
 			body(c, locales.GuideWelcomeBody())
 		})
 	})
+	if d := g.core.TakeDamagedFiles(); !d.None() {
+		g.damaged = d
+	}
+	shared.DamagedNotice(c, kit.CompactNoticeCard, g.damaged)
 	g.part(c, 2, func() { g.languages(c) })
 }
 

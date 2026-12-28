@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"tomoru/internal/asr"
+	"tomoru/internal/atomicfile"
 	"tomoru/internal/prefs"
 	"tomoru/internal/translate"
 	"tomoru/internal/usage"
@@ -25,6 +26,7 @@ func (c *Core) loadStats() {
 	l, err := usage.Load(c.deps.StatsPath)
 	if err != nil {
 		log.Println("stats:", err)
+		c.keepDamaged(&c.deps.StatsPath, err, atomicfile.MoveAside)
 	}
 	c.ledger = l
 }

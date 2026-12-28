@@ -283,6 +283,8 @@
   "noHistory": "영상이나 오디오를 재생하면 번역한 자막이 여기에 표시돼요.",
   "historySceneEmpty": "이 장면에는 아직 저장된 자막이 없어요",
   "historySaveFailed": "새 자막을 저장하지 못했어요: {reason}",
+  "damagedKept": "일부 데이터를 읽지 못해서 그 데이터 없이 시작했어요. 원래 데이터는 {files}에 남아 있어요.",
+  "damagedStuck": "{files} 파일을 읽지 못했어요. Tomoru를 다시 열 때까지 여기에는 아무것도 저장하지 않아요.",
   "historySearch": "자막 검색",
   "historyMatches": "{n}문장 일치",
   "historyNoMatch": "일치하는 자막이 없어요",

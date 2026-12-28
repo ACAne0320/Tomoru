@@ -47,6 +47,7 @@ type Deps struct {
 	Context             context.Context
 	Post                func(fn func())
 	PrefsPath           string
+	PrefsErr            error
 	ScenesPath          string
 	HistoryDir          string
 	StatsPath           string
@@ -154,6 +155,7 @@ type Core struct {
 	runtimeAsked bool
 	claim        *serverClaim
 	ledger       usage.Ledger
+	stuckFiles   []string
 }
 
 type App struct {
@@ -217,12 +219,17 @@ func New(p prefs.Prefs, d Deps) *Core {
 			c.closeHistory()
 			c.endRun()
 		}}
+	c.keepDamaged(&c.deps.PrefsPath, d.PrefsErr, asideAfter(d.PrefsErr))
 	c.loadScenes()
 	c.syncHistoryPolicy()
 	c.loadStats()
 	c.useProxy()
 	c.saved = c.Prefs.Clone()
 	c.chooseImageEngineOnce()
+	if len(c.Prefs.KeptFiles) > 0 {
+		c.saved.KeptFiles = nil
+		c.SavePrefs()
+	}
 	if d.Login != nil {
 		c.AtLogin = d.Login.OpenAtLogin()
 	}

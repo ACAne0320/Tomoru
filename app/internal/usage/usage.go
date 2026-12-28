@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"tomoru/internal/atomicfile"
 )
 
 type Counts struct {
@@ -297,7 +299,7 @@ func (d oneDay) migrate(l *Ledger) {
 }
 
 func Load(path string) (Ledger, error) {
-	b, err := os.ReadFile(path)
+	b, err := atomicfile.Read(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Ledger{}, nil
 	}
@@ -325,9 +327,5 @@ func (l Ledger) Save(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return atomicfile.Write(path, b, 0o644)
 }

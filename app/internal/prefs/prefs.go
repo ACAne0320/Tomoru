@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io/fs"
 
-	"os"
 	"runtime"
 	"slices"
 	"strings"
@@ -86,6 +85,7 @@ const ScreenPrimary = ""
 type Prefs struct {
 	Onboarded          bool
 	GuidePage          string
+	KeptFiles          []string `json:",omitempty"`
 	Src, Tgt           string
 	Source             string
 	SourceName         string
@@ -237,7 +237,7 @@ func (p *Prefs) Endpoint(id string) (*Endpoint, bool) {
 }
 
 func (p Prefs) Clone() Prefs {
-	p.Endpoints = slices.Clone(p.Endpoints)
+	p.Endpoints, p.KeptFiles = slices.Clone(p.Endpoints), slices.Clone(p.KeptFiles)
 	p.ASRAPIs, p.MTAPIs = slices.Clone(p.ASRAPIs), slices.Clone(p.MTAPIs)
 	return p
 }
@@ -281,7 +281,7 @@ func (p *Prefs) ResetStyle() {
 func Load(path, locale string) (Prefs, error) {
 	p := Default(locale)
 	var err error
-	if b, rerr := os.ReadFile(path); rerr == nil {
+	if b, rerr := atomicfile.Read(path); rerr == nil {
 		var old legacy
 		if err = json.Unmarshal(b, &p); err == nil {
 			json.Unmarshal(b, &old)
