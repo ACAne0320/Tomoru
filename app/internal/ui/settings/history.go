@@ -135,8 +135,6 @@ func (s *Settings) history(c *ui.Context) {
 			})
 		})
 	}
-	s.learnDialog(c)
-	s.endpointDialog(c)
 }
 
 func (s *Settings) records(c *ui.Context, shown []history.Record, found map[string]int) {

@@ -31,6 +31,8 @@
   no longer cover the taskbar after you change the display scale. Subtitles on the main screen also
   sit 40 px lower, where they were meant to be.
   ([#291](https://github.com/ACAne0320/Tomoru/issues/291))
+- Learn names on Home opens its dialog. Before, nothing showed until you went to History or Scenes.
+  ([#300](https://github.com/ACAne0320/Tomoru/issues/300))
 
 ## 0.3.2
 

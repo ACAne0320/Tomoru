@@ -81,6 +81,8 @@ func (s *Settings) View(c *ui.Context) {
 			s.about(c)
 		}
 		s.confirmDialog(c)
+		s.learnDialog(c)
+		s.endpointDialog(c)
 	})
 }
 
