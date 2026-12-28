@@ -44,7 +44,7 @@ func TestToday(t *testing.T) {
 	if got := c.TodayStats(); got != want {
 		t.Errorf("today %+v, want %+v", got, want)
 	}
-	if l := c.Usage(); len(l.Days) != 1 || len(l.Days[0].Uses) != 1 || l.Days[0].Uses[0].Engines != (usage.Engines{ASR: c.Prefs.ASR, MT: "cloud"}) {
+	if l := c.Usage(); len(l.Days) != 1 || len(l.Days[0].Uses) != 1 || l.Days[0].Uses[0].Engines != engines(c.effective()) {
 		t.Errorf("usage %+v", l)
 	}
 
@@ -83,7 +83,8 @@ func TestUsage(t *testing.T) {
 	c.Prefs.Onboarded = true
 	c.Prefs.Endpoints = []prefs.Endpoint{{ID: "or", Name: "OpenRouter", URL: "https://openrouter.ai/api", Model: "qwen/qwen3"}}
 	c.Prefs.ASR, c.Prefs.MT = QwenCloud, prefs.EndpointEngine("or")
-	c.Prefs.ASRAPIs = []prefs.Service{{ID: QwenCloud, Key: true}}
+	c.Prefs.ASRAPIs, c.deps.Secrets = []prefs.Service{{ID: QwenCloud, Key: true}}, fakeSecrets{"asr-key:" + QwenCloud: []byte("sk-1")}
+	c.EngineService.secrets = c.deps.Secrets
 	c.Start()
 	f.flush(t, 1)
 	f.sessions[0].report(live.State{Phase: live.PhaseListening, Stats: live.Stats{Lines: 2, AudioSeconds: 12, InTokens: 64}})

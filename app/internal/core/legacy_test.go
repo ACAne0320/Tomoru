@@ -131,8 +131,8 @@ func TestHyMT2Downloaded(t *testing.T) {
 
 func TestHyMT2SettingStaysLocal(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	p := prefs.Default("zh-Hans")
-	p.ASR, p.MT = "apple", "hy-mt2-7b"
+	p := hearingPrefs()
+	p.MT = "hy-mt2-7b"
 	if err := prefs.Save(path, p); err != nil {
 		t.Fatal(err)
 	}

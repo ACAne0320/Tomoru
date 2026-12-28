@@ -144,9 +144,7 @@ func (c *Core) SceneEngine(id string, k Kind) string {
 
 func (c *Core) SceneActive(id string, k Kind) string {
 	if chosen := c.SceneEngine(id, k); chosen != "" {
-		if e, ok := c.Engine(k, chosen); ok && c.Usable(e) {
-			return e.ID
-		}
+		return chosen
 	}
 	return c.InUse(k)
 }

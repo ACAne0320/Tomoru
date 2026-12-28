@@ -242,14 +242,20 @@ func (s *EngineService) translator(id string, endpoints []prefs.Endpoint, apis [
 		i := slices.IndexFunc(apis, func(a prefs.Service) bool { return a.ID == id })
 		e := svc.endpoint(apis[i])
 		return func(context.Context) (translate.Translator, error) {
+			key := s.readKey(apiKey(id))
+			if len(key) == 0 {
+				return nil, ErrMTCloudKey
+			}
 			stop()
-			return provider.Endpoint(e.URL, e.Model, string(s.readKey(apiKey(id))), svc.Format), nil
+			return provider.Endpoint(e.URL, e.Model, string(key), svc.Format), nil
 		}, false, nil
 	}
-	tr := translate.Cloud()
-	if size, ok := CloudSizeByID(id); ok {
-		tr.Model = size.Model
+	size, ok := CloudSizeByID(id)
+	if !ok {
+		return nil, false, ErrNoEngine
 	}
+	tr := translate.Cloud()
+	tr.Model = size.Model
 	return func(context.Context) (translate.Translator, error) { stop(); return tr, nil }, false, nil
 }
 

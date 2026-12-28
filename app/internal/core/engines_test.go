@@ -289,7 +289,7 @@ func TestRecognitionModel(t *testing.T) {
 
 func TestCloudRecognition(t *testing.T) {
 	c, f, _, _, sec := engineCore(t)
-	c.Prefs.ASR = prefs.SystemASR()
+	c.Prefs.ASR, c.Prefs.ASRAPIs = prefs.SystemASR(), nil
 	if c.Use(ASR, QwenCloud) || c.Prefs.ASR != prefs.SystemASR() {
 		t.Fatalf("used without a key: in use %q", c.Prefs.ASR)
 	}
@@ -323,6 +323,7 @@ func TestCloudRecognition(t *testing.T) {
 
 func TestOwnServerKey(t *testing.T) {
 	c, _, _, _, _ := engineCore(t)
+	c.Prefs.ASRAPIs = nil
 	openAI, _ := asr.ByID(OpenAI)
 	if c.Usable(Engine{ID: OpenAI, Kind: ASR, Cloud: true}) {
 		t.Error("OpenAI usable with no key")
@@ -382,7 +383,7 @@ func TestCloudTranslation(t *testing.T) {
 	c.Prefs.MT = "cloud"
 
 	c.SaveAPI(prefs.Service{ID: HyMTCloud}, "sk-th")
-	if !c.API(HyMTCloud).Key || string(sec["mt-key:hy-mt-cloud"]) != "sk-th" || len(c.Prefs.MTAPIs) != 1 || len(c.Prefs.ASRAPIs) != 0 || c.Prefs.MT != "cloud" {
+	if !c.API(HyMTCloud).Key || string(sec["mt-key:hy-mt-cloud"]) != "sk-th" || len(c.Prefs.MTAPIs) != 1 || slices.ContainsFunc(c.Prefs.ASRAPIs, func(a prefs.Service) bool { return a.ID == HyMTCloud }) || c.Prefs.MT != "cloud" {
 		t.Fatalf("saved: in use %q, translation %+v, recognition %+v, keys %v", c.Prefs.MT, c.Prefs.MTAPIs, c.Prefs.ASRAPIs, sec)
 	}
 	if !c.Use(MT, HyMTCloud) || c.Prefs.MT != HyMTCloud {

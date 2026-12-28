@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"tomoru/internal/engine"
-	"tomoru/internal/prefs"
 	"tomoru/internal/translate"
 	"tomoru/internal/usage"
 )
@@ -40,9 +39,7 @@ func (a *askedTranslator) Translate(_ context.Context, r translate.Request, _ fu
 func selectionCore(t *testing.T) (*Core, *fake, *[]*fakeWatcher, *askedTranslator) {
 	var watchers []*fakeWatcher
 	tr := &askedTranslator{}
-	p := prefs.Default("zh-Hans")
-	p.ASR = "apple"
-	c, f := newCoreWith(t, p, func(d *Deps) {
+	c, f := newCoreWith(t, hearingPrefs(), func(d *Deps) {
 		d.Translator = tr
 		d.WatchSelection = func(_ string, onEvent func(engine.Event)) (Watcher, error) {
 			w := &fakeWatcher{done: make(chan struct{}), onEvent: onEvent}

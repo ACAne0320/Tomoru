@@ -173,8 +173,10 @@ func (c *Core) Usable(e Engine) bool {
 	if e.Model != nil && c.Shortfall(*e.Model) != (Shortfall{}) {
 		return false
 	}
-	return c.EngineService.usable(e, c.Prefs.APIs())
+	return c.Startable(e)
 }
+
+func (c *Core) Startable(e Engine) bool { return c.EngineService.usable(e, c.Prefs.APIs()) }
 
 func (c *Core) Pick(f []Engine) (Engine, bool) {
 	var found []Engine

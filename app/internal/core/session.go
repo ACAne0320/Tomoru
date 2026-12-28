@@ -105,6 +105,9 @@ func (c *Core) Start() {
 		providers, api, hints := c.EngineService, c.API(p.ASR), c.hints()
 		request.Prepare = func(ctx context.Context, cfg *live.Config) error {
 			cloud := providers.cloudConfig(api, "")
+			if cloud.Key == "" && NeedsKey(api.ID, api.URL) {
+				return ErrASRCloudKey
+			}
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -138,7 +141,10 @@ func (c *Core) Start() {
 
 func (c *Core) localRecognizer(id string, turns func() batch.Turns) (asr.Factory, error) {
 	s, ok := asr.ByID(id)
-	if !ok || s.Cloud || s.InEngine {
+	if !ok {
+		return nil, ErrNoEngine
+	}
+	if s.Cloud || s.InEngine {
 		return nil, nil
 	}
 	var env asr.Env
