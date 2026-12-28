@@ -4,9 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1667,5 +1671,49 @@ func TestPointerExtension(t *testing.T) {
 	tt.Frame()
 	if tt.HasText(locales.ExtensionName()) {
 		t.Errorf("still offered once it works: %q", tt.Texts())
+	}
+}
+
+func TestLearnIntoNewSceneKeepsEngine(t *testing.T) {
+	dir := t.TempDir()
+	posted := make(chan func(), 100)
+	k := coretest.NewWith(func(d *core.Deps) {
+		d.HistoryDir, d.ScenesPath, d.Translator = dir, filepath.Join(dir, "scenes.json"), nil
+		d.Post = func(fn func()) { posted <- fn }
+	})
+	var sent atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { sent.Add(1) }))
+	defer srv.Close()
+	k.SetEngine(prefs.EndpointEngine(k.SaveEndpoint(prefs.Endpoint{Name: "Default", URL: srv.URL, Model: "m"}, "")))
+	k.UpdateScene("", func(sc *scene.Scene) { sc.MT = "local-2b" })
+	w := history.NewWriter(dir, history.Head{Src: "ja", Tgt: "en", Start: time.Now()})
+	w.Add(history.Entry{KeptAt: time.Now(), Src: "クラウドだ", Tgt: "t"})
+	records, err := history.List(dir)
+	if err != nil || len(records) != 1 {
+		t.Fatalf("%d records, %v", len(records), err)
+	}
+	s := New(k, &coretest.Nav{})
+	s.Tab = "scenes"
+	tt := ui.NewTester(s.View, Width, 1000)
+	s.learnFrom([]string{records[0].Path}, "")
+	k.Learning = core.Learning{Finished: true, Suggestions: []learn.Suggestion{{Src: "クラウド", Tgt: "Cloud", Count: 1, Example: "クラウドだ"}}}
+	tt.Frame()
+	for _, button := range []string{locales.AddTerm(), locales.Retranslate()} {
+		if err := tt.Click(button); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	for late := time.After(3 * time.Second); !k.Retranslating.Finished; {
+		select {
+		case fn := <-posted:
+			fn()
+		case <-late:
+			t.Fatalf("retranslating %+v", k.Retranslating)
+		}
+	}
+	tt.Frame()
+	if n := sent.Load(); n != 0 || !tt.HasText(shared.ErrorText(core.EngineError{ID: "local-2b", Err: core.ErrModelMissing})) {
+		t.Errorf("the default was sent %d lines, texts %q", n, tt.Texts())
 	}
 }

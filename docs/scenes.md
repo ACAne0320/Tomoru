@@ -24,7 +24,7 @@ the scene, and the next viewing uses them.
 | Learning | **Not while watching**: nothing pops up during viewing. Scanning happens only when the user chooses "Learn names" on the history; the results are listed as suggestions, all checked, added to the scene once confirmed, and can be undone. Unchecked ones are remembered and not suggested again |
 | Scan chunks | Records are split every 120 seconds or 60 sentences, one request per chunk |
 | The scanning LLM | An OpenAI-compatible API the user connected (the same list as custom translation APIs, chat-format ones only), chosen in the learning dialog; the last choice is remembered |
-| Retranslating | After adopting, the records can be retranslated with the new glossary and written back to the history, with the scene's translation engine |
+| Retranslating | After adopting, the records can be retranslated with the new glossary and written back to the history, with the translation engine of the scene the lines were heard in |
 | History | Local only, off by default, turned on by the user. A settings page shows and manages it |
 
 ## Data
@@ -149,8 +149,10 @@ The list and contents are read in the background.
   turns thinking off and retries without parameters the server rejects; 2-minute timeout. No
   reliance on `response_format`: the JSON is cut out of the reply.
 - **Retranslating**: only sentences the glossary matches are retranslated, the rest stay; the
-  original is rewritten with the glossary and translated with the entries, with the scene's
-  translation engine, and written back to the file. A session whose subtitles showed the original
+  original is rewritten with the glossary and translated with the entries, and written back to the
+  file. The lines go to the translation engine of the scene they were heard in, even when the names
+  were added to another or a new scene, which may use the cloud (#292); if that scene was deleted,
+  to that of the scene the names were added to. A session whose subtitles showed the original
   only just has its names written right: nothing is translated, and no engine is needed for it.
 
 ## Later, maybe

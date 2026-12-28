@@ -109,7 +109,7 @@ func TestRetranslate(t *testing.T) {
 	id := c.AddScene("雷军演讲")
 	c.AddTerm(id, scene.Term{Src: "纽北", Tgt: "Nürburgring", Heard: []string{"刘北"}})
 	path := keepSession(t, c.deps.HistoryDir, id, time.Now(), "在刘北赛道上", "你好")
-	c.Retranslate([]string{path}, id)
+	c.Retranslate([]string{path}, id, id)
 	f.until(t, func() bool { return c.Retranslating.Finished })
 	if r := c.Retranslating; r.Total != 1 || r.Done != 1 || r.Err != nil {
 		t.Fatalf("retranslating %+v", r)

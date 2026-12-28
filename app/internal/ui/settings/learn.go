@@ -17,6 +17,7 @@ import (
 type learnEdit struct {
 	open     bool
 	paths    []string
+	from     string
 	scene    string
 	endpoint string
 	skipped  map[string]bool
@@ -56,10 +57,11 @@ func (s *Settings) learnFrom(paths []string, id string) {
 	k := s.core
 	k.ForgetLearning()
 	k.ForgetRetranslating()
+	from := id
 	if _, ok := k.SceneByID(id); !ok {
 		id = ""
 	}
-	e := learnEdit{open: true, paths: slices.Clone(paths), scene: id, target: learnTarget{scene: id, newScene: id == ""}, skipped: map[string]bool{}}
+	e := learnEdit{open: true, paths: slices.Clone(paths), from: from, scene: id, target: learnTarget{scene: id, newScene: id == ""}, skipped: map[string]bool{}}
 	eps := k.ChatEndpoints()
 	if i := slices.IndexFunc(eps, func(e prefs.Endpoint) bool { return e.ID == k.Preferences().Learn }); i >= 0 {
 		e.endpoint = eps[i].ID
@@ -261,7 +263,7 @@ func (s *Settings) learnTaken(c *ui.Context) {
 	kit.DialogActions(c, func() {
 		ui.Spacer(c)
 		if !r.Running && !r.Finished && d.took > 0 && kit.Button(c, kit.Plain, kit.Small, assets.Reset, locales.Retranslate()).Clicked() {
-			k.Retranslate(d.paths, d.tookTo)
+			k.Retranslate(d.paths, d.from, d.tookTo)
 		}
 		if r.Running && kit.Button(c, kit.Destructive(kit.Plain), kit.Small, nil, locales.Cancel()).Clicked() {
 			k.CancelRetranslating()

@@ -94,7 +94,7 @@ func TestRetranslateUntranslated(t *testing.T) {
 	w.Add(history.Entry{KeptAt: start.Add(time.Second), Src: "你好"})
 	rs, _ := history.List(c.deps.HistoryDir)
 	path := rs[0].Path
-	c.Retranslate([]string{path}, id)
+	c.Retranslate([]string{path}, id, id)
 	f.until(t, func() bool { return c.Retranslating.Finished })
 	if r := c.Retranslating; r.Total != 1 || r.Done != 1 || r.Err != nil {
 		t.Fatalf("retranslating %+v", r)
@@ -105,7 +105,7 @@ func TestRetranslateUntranslated(t *testing.T) {
 	}
 
 	translated := keepSession(t, c.deps.HistoryDir, id, start.Add(time.Hour), "在刘北赛道上")
-	c.Retranslate([]string{path, translated}, id)
+	c.Retranslate([]string{path, translated}, id, id)
 	f.until(t, func() bool { return c.Retranslating.Finished })
 	if r := c.Retranslating; !errors.Is(r.Err, ErrModelMissing) {
 		t.Errorf("retranslating %+v", r)
