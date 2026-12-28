@@ -32,7 +32,7 @@ func TestDiarizerWarmsOnceDownloaded(t *testing.T) {
 	}
 }
 
-func TestOutdatedRuntimeDownloadedOnceGPUKnown(t *testing.T) {
+func TestOutdatedRuntimeDownloadedOnceGPUProbed(t *testing.T) {
 	c, _, m, _, _ := engineCore(t)
 	c.deps.ASRPath = func() (string, error) { return "", errors.New("no engine in tests") }
 	known := false
@@ -40,12 +40,31 @@ func TestOutdatedRuntimeDownloadedOnceGPUKnown(t *testing.T) {
 	m.outdated = map[string]bool{models.DiarizerID: true}
 	c.Changed()
 	if len(m.asked) != 0 {
-		t.Fatal("the runtime was fetched before the GPU was known, so its build may be the wrong one")
+		t.Fatal("the runtime was fetched while the GPU probe ran, so its build may be the wrong one")
 	}
 	known = true
-	c.Changed()
+	c.GPUProbed()
 	c.Changed()
 	if len(m.asked) != 1 || m.asked[0] != models.DiarizerID {
 		t.Errorf("downloads asked: %q", m.asked)
+	}
+}
+
+func TestOutdatedRuntimeDownloadedOnceGPUProbeFails(t *testing.T) {
+	c, _, m, _, _ := engineCore(t)
+	c.deps.ASRPath = func() (string, error) { return "", errors.New("no engine in tests") }
+	c.deps.GPU = func() (uint64, bool) { return 0, false }
+	m.outdated = map[string]bool{models.DiarizerID: true}
+	c.Changed()
+	if len(m.asked) != 0 {
+		t.Fatal("the runtime was fetched while the GPU probe ran")
+	}
+	c.GPUProbed()
+	c.Changed()
+	if len(m.asked) != 1 || m.asked[0] != models.DiarizerID {
+		t.Errorf("downloads asked after the probe failed: %q", m.asked)
+	}
+	if c.NoGPU() {
+		t.Error("a failed probe is taken for a machine without a GPU")
 	}
 }

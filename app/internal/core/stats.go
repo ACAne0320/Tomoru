@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"tomoru/internal/asr"
+	"tomoru/internal/atomicfile"
 	"tomoru/internal/prefs"
 	"tomoru/internal/translate"
 	"tomoru/internal/usage"
@@ -25,6 +26,11 @@ func (c *Core) loadStats() {
 	l, err := usage.Load(c.deps.StatsPath)
 	if err != nil {
 		log.Println("stats:", err)
+		aside := atomicfile.MoveAside
+		if unread(err) {
+			aside = atomicfile.MoveAsideNow
+		}
+		c.keepDamaged(&c.deps.StatsPath, err, aside)
 	}
 	c.ledger = l
 }
@@ -150,9 +156,9 @@ func (c *Core) translatedOnDemand(of, via string, n usage.Counts) {
 
 func (c *Core) saveStats() {
 	if path := c.deps.StatsPath; path != "" {
-		if err := c.ledger.Save(path); err != nil {
-			log.Println("stats:", err)
-		}
+		saved := c.ledger.Clone()
+		c.files.put(path, func() error { return saved.Save(path) })
+		c.saveFiles()
 	}
 }
 

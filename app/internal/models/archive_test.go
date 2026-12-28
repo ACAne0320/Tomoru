@@ -183,12 +183,43 @@ func TestDiarizerRuntimeAfterGPUFound(t *testing.T) {
 		t.Skip("one NeMo-Speech.cpp archive for " + runtime.GOOS + "/" + runtime.GOARCH)
 	}
 	var found atomic.Bool
-	m := NewManagerContext(t.Context(), t.TempDir(), HuggingFaceFirst, nil, WithGPU(found.Load))
+	m := NewManagerContext(t.Context(), t.TempDir(), HuggingFaceFirst, nil, WithGPU(func() (bool, bool) { return found.Load(), true }))
 	defer m.Close()
 	m.Status(DiarizerID)
 	found.Store(true)
 	if got := m.diarizer().Archive.Name; got != gpu.Name {
 		t.Errorf("runtime %s once the GPU is found", got)
+	}
+}
+
+func TestUnknownGPUKeepsTheInstalledBuild(t *testing.T) {
+	cpu, gpu := Diarizer(false).Archive, Diarizer(true).Archive
+	if cpu == nil || cpu.Name == gpu.Name {
+		t.Skip("one NeMo-Speech.cpp archive for " + runtime.GOOS + "/" + runtime.GOARCH)
+	}
+	for _, c := range []struct {
+		name, lib    string
+		found, known bool
+		want         string
+	}{
+		{"no answer, GPU build on Linux", "libggml-vulkan.so.0", false, false, gpu.Name},
+		{"no answer, GPU build on Windows", "ggml-vulkan.dll", false, false, gpu.Name},
+		{"no answer, CPU build", "libggml-cpu.so.0", false, false, cpu.Name},
+		{"no answer, nothing installed", "", false, false, cpu.Name},
+		{"no GPU, GPU build", "libggml-vulkan.so.0", false, true, cpu.Name},
+		{"a GPU, CPU build", "libggml-cpu.so.0", true, true, gpu.Name},
+	} {
+		dir := t.TempDir()
+		if c.lib != "" {
+			lib := libPath(dir, Diarizer(false))
+			os.MkdirAll(lib, 0o755)
+			os.WriteFile(filepath.Join(lib, c.lib), []byte("the old library"), 0o644)
+		}
+		m := NewManagerContext(t.Context(), dir, HuggingFaceFirst, nil, WithGPU(func() (bool, bool) { return c.found, c.known }))
+		if got := m.diarizer().Archive.Name; got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+		m.Close()
 	}
 }
 
@@ -218,7 +249,7 @@ func TestOutdatedRuntimeReplaced(t *testing.T) {
 	defer m.Close()
 	redirect(m, srv)
 
-	if st := m.Status("a"); st.State != Missing || st.Done != int64(len(model)) || !m.Outdated("a") {
+	if st := m.Status("a"); st != (Status{State: Missing, Total: int64(len(archive)), Update: true}) || !m.Outdated("a") {
 		t.Fatalf("a runtime from an older pin: %+v, outdated %v", st, m.Outdated("a"))
 	}
 	m.Download("a")

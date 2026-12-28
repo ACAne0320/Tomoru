@@ -91,7 +91,7 @@ func main() {
 		deps := core.Deps{Context: ctx, Post: post,
 			Proxy: proxy.Set, SystemProxy: func() string { return proxy.System("https://api.openai.com") },
 			EnginePath: func() (string, error) { return engine.Path(roots...) },
-			ASRPath:    func() (string, error) { return engine.ASRPath(roots...) }, PrefsPath: path, ScenesPath: scenesPath, HistoryDir: historyDir, StatsPath: statsPath, LogPath: logPath, LicensesDir: resource.Licenses(roots...), Version: mygo.App.Version(), OS: osVersion(), Login: mygo.App, Secrets: mygo.Secrets,
+			ASRPath:    func() (string, error) { return engine.ASRPath(roots...) }, PrefsPath: path, PrefsErr: err, ScenesPath: scenesPath, HistoryDir: historyDir, StatsPath: statsPath, LogPath: logPath, LicensesDir: resource.Licenses(roots...), Version: mygo.App.Version(), OS: osVersion(), Login: mygo.App, Secrets: mygo.Secrets,
 			Network: func() (bool, bool) { s := mygo.Network.Status(); return s.Online, s.Metered },
 			Select:  capture.Selector(func() (string, error) { return engine.Path(roots...) })}
 		var manager *models.Manager
@@ -108,7 +108,7 @@ func main() {
 			}
 			manager = models.NewManagerContext(ctx, dir, mirrors, func() { post(func() { k.Changed() }) },
 				models.WithClient(&http.Client{Transport: proxy.Transport()}),
-				models.WithGPU(func() bool { return gpuKnown.Load() && gpu.Load() > 0 }))
+				models.WithGPU(func() (bool, bool) { return gpu.Load() > 0, gpuKnown.Load() }))
 			deps.Models = manager
 		} else {
 			log.Println("models:", err)
@@ -132,10 +132,11 @@ func main() {
 					gpu.Store(max(gpu.Load(), d.Budget))
 				}
 				gpuKnown.Store(err == nil)
-				post(func() { k.Changed() })
+				post(func() { k.GPUProbed() })
 			}()
 		} else {
 			log.Println("models:", err)
+			post(func() { k.GPUProbed() })
 		}
 		k = core.New(p, deps)
 

@@ -21,20 +21,20 @@ func EmptyCard(c *ui.Context) ui.Element {
 }
 
 func NoticeCard(c *ui.Context, text string, action func()) ui.Element {
-	return notice(c, text, cardPadX, RadiusCard, TextControl, action)
+	return notice(c, text, cardPadX, RadiusCard, TextControl, 3, action)
 }
 
 func CompactNoticeCard(c *ui.Context, text string, action func()) ui.Element {
-	return notice(c, text, Space(3), RadiusField, TextCaption, action)
+	return notice(c, text, Space(3), RadiusField, TextCaption, 5, action)
 }
 
 var noticeTextMin = Space(34)
 
-func notice(c *ui.Context, text string, padX, radius, size float32, action func()) ui.Element {
+func notice(c *ui.Context, text string, padX, radius, size float32, lines int, action func()) ui.Element {
 	p := Colors(c)
 	return ui.Row(c).Radius(radius).Background(p.DangerTint).Border(cardBorder, p.DangerLine).
 		Padding(Space(3), padX).GapX(Space(3)).GapY(Space(2)).AlignItems(ui.Center).Wrap().Children(func() {
-		ui.Text(c, text).FontSize(size).TextColor(p.Danger).Grow(1).Basis(noticeTextMin).MinWidth(noticeTextMin).MaxLines(3)
+		ui.Text(c, text).FontSize(size).TextColor(p.Danger).Grow(1).Basis(noticeTextMin).MinWidth(noticeTextMin).MaxLines(lines)
 		if action != nil {
 			ui.Row(c).Shrink(0).Children(action)
 		}
