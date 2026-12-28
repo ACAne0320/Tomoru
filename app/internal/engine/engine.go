@@ -205,7 +205,11 @@ func start(bin string, args []string, onEvent func(Event)) (*Process, error) {
 			_ = cmd.Process.Kill()
 		}
 		p.terminate()
-		if werr := cmd.Wait(); err == nil && werr != nil && !p.requested.Load() {
+		werr := cmd.Wait()
+		switch {
+		case p.requested.Load():
+			err = nil
+		case err == nil:
 			err = werr
 		}
 		p.err = err
@@ -291,6 +295,13 @@ func (p *Process) send(v any) error {
 func (p *Process) Stop() {
 	p.requested.Store(true)
 	p.terminate()
+}
+
+func (p *Process) Abort() { p.Stop() }
+
+func (p *Process) Kill() {
+	p.requested.Store(true)
+	_ = p.cmd.Process.Kill()
 }
 
 func (p *Process) terminate() {

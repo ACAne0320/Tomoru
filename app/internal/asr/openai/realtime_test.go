@@ -1,14 +1,17 @@
 package openai
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -318,5 +321,86 @@ func TestRealtimeOrder(t *testing.T) {
 	}
 	if len(order) == 0 || order[0] != "true:狼よ、" {
 		t.Errorf("results %q", order)
+	}
+}
+
+func TestRealtimeAbort(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		until string
+		opens bool
+		stop  bool
+		feed  float64
+	}{
+		{"while connecting", "session.update", false, false, 0},
+		{"after Stop, while connecting", "session.update", false, true, 0},
+		{"while someone speaks", "input_audio_buffer.append", true, false, 1},
+		{"while the last text is awaited", "input_audio_buffer.commit", true, true, 1},
+		{"while a dead connection closes", "", true, true, 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var logged bytes.Buffer
+			log.SetOutput(&logged)
+			defer log.SetOutput(os.Stderr)
+			reached, dead, gone := make(chan struct{}), make(chan struct{}), make(chan struct{})
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				defer close(gone)
+				c, err := websocket.Accept(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer c.CloseNow()
+				var once sync.Once
+				for {
+					_, b, err := c.Read(context.Background())
+					if err != nil {
+						return
+					}
+					var ev struct{ Type string }
+					json.Unmarshal(b, &ev)
+					if ev.Type == "session.update" && tt.opens {
+						c.Write(context.Background(), websocket.MessageText, []byte(`{"type":"session.updated"}`))
+					}
+					if tt.until == "" {
+						close(reached)
+						<-dead
+						return
+					}
+					if ev.Type == tt.until {
+						once.Do(func() { close(reached) })
+					}
+				}
+			}))
+			defer srv.Close()
+			r := StartRealtime(RealtimeConfig{Config: Config{URL: srv.URL, Key: "k"}}, "ja", func(engine.Event) {})
+			if tt.feed > 0 {
+				feedRT(r, [][2]float64{{0, 9}}, tt.feed)
+			}
+			if tt.stop {
+				r.Stop()
+			}
+			<-reached
+			if tt.until == "" {
+				time.Sleep(50 * time.Millisecond)
+			}
+			start := time.Now()
+			r.Abort()
+			<-r.Done()
+			if took := time.Since(start); took > 2*time.Second {
+				t.Errorf("took %v", took)
+			}
+			if r.Err() != nil || logged.Len() > 0 {
+				t.Errorf("reported %v, logged %q", r.Err(), logged.String())
+			}
+			if (r.Sent() > 0) != (tt.feed > 0) {
+				t.Errorf("counted %v s", r.Sent())
+			}
+			close(dead)
+			select {
+			case <-gone:
+			case <-time.After(2 * time.Second):
+				t.Error("the connection is still open")
+			}
+		})
 	}
 }

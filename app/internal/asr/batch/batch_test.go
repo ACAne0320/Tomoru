@@ -94,7 +94,7 @@ func run(t *testing.T, spans [][2]float64, seconds float64) ([]engine.Event, *fa
 	t.Helper()
 	var evs []engine.Event
 	dec := newFake()
-	r := &Runner{dec: dec, caps: caps, on: func(e engine.Event) { evs = append(evs, e) }}
+	r := &Runner{ctx: context.Background(), dec: dec, caps: caps, on: func(e engine.Event) { evs = append(evs, e) }}
 	if err := feed(r, spans, seconds); err != nil {
 		t.Fatal(err)
 	}
@@ -768,5 +768,59 @@ func TestEmptyDecodeClearsPreviousPreviewAndClockCadence(t *testing.T) {
 	}
 	if len(clocks) != 10 {
 		t.Fatalf("32 chunks of 512 samples (1.024s) emitted %d clocks, want 10: %+v", len(clocks), clocks)
+	}
+}
+
+type heldDec struct {
+	stuckDec
+	asked chan int
+}
+
+func (d *heldDec) Decode(ctx context.Context, pcm []byte) ([]Piece, error) {
+	d.asked <- len(pcm)
+	return d.stuckDec.Decode(ctx, pcm)
+}
+
+func TestAbort(t *testing.T) {
+	for _, tt := range []struct {
+		name     string
+		volatile float64
+		speaking bool
+		stop     bool
+	}{
+		{"during a decode", .4, true, false},
+		{"during the final decode", 0, true, true},
+		{"with nothing to decode", .4, false, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dec := &heldDec{stuckDec{done: make(chan struct{})}, make(chan int, 100)}
+			r := Start(dec, Caps{Volatile: tt.volatile, Gap: .25, Longest: 12}, func(engine.Event) {})
+			chunk := engine.Event{Type: "audio", PCM: base64.StdEncoding.EncodeToString(make([]byte, 2*rate/10))}
+			r.Voice(engine.Event{Type: "voice", On: tt.speaking, T: 0})
+			for range 10 {
+				r.Audio(chunk)
+			}
+			if tt.stop {
+				r.Stop()
+			}
+			if tt.speaking {
+				<-dec.asked
+			}
+			start := time.Now()
+			r.Abort()
+			wait(t, r)
+			if took := time.Since(start); took > 2*time.Second {
+				t.Errorf("took %v", took)
+			}
+			if r.Err() != nil {
+				t.Errorf("reported %v", r.Err())
+			}
+			if n := len(dec.asked); n != 0 {
+				t.Errorf("%d decodes after the abort", n)
+			}
+			if err := r.Audio(chunk); !errors.Is(err, ErrStopped) {
+				t.Errorf("audio after the abort: %v", err)
+			}
+		})
 	}
 }

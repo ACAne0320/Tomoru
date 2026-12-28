@@ -87,6 +87,8 @@ type Runner struct {
 	quit     chan struct{}
 	stopOnce sync.Once
 	cause    atomic.Pointer[error]
+	ctx      context.Context
+	cancel   context.CancelFunc
 	done     chan struct{}
 	err      error
 
@@ -120,15 +122,14 @@ const (
 	DetectionNone
 )
 
-var errForced = errors.New("batch: stopped by force")
-
 type input struct {
 	pcm   []byte
 	voice *engine.Event
 }
 
 func Start(dec Decoder, caps Caps, on func(engine.Event)) *Runner {
-	r := &Runner{dec: dec, caps: caps, on: on, in: make(chan input, inputQueue), quit: make(chan struct{}), done: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	r := &Runner{dec: dec, caps: caps, on: on, ctx: ctx, cancel: cancel, in: make(chan input, inputQueue), quit: make(chan struct{}), done: make(chan struct{})}
 	go r.loop()
 	return r
 }
@@ -185,15 +186,14 @@ func (r *Runner) stopCause() error {
 func (r *Runner) Stop() {
 	r.stopFor(ErrStopped, func() {
 		close(r.quit)
-		time.AfterFunc(forced, func() {
-			select {
-			case <-r.done:
-			default:
-				r.cause.Store(&errForced)
-				r.dec.Stop()
-			}
-		})
+		time.AfterFunc(forced, r.Abort)
 	})
+}
+
+func (r *Runner) Abort() {
+	r.cancel()
+	r.stopFor(ErrStopped, func() { close(r.quit) })
+	r.dec.Stop()
 }
 
 func (r *Runner) Done() <-chan struct{} { return r.done }
@@ -203,13 +203,14 @@ func (r *Runner) Err() error { return r.err }
 func (r *Runner) loop() {
 	defer close(r.done)
 	err := r.run()
+	if r.ctx.Err() != nil {
+		err = nil
+	}
+	r.cancel()
 	r.dec.Stop()
 	<-r.dec.Done()
-	switch cause := r.stopCause(); {
-	case errors.Is(cause, ErrBehind):
+	if errors.Is(r.stopCause(), ErrBehind) {
 		err = ErrBehind
-	case errors.Is(cause, errForced):
-		err = nil
 	}
 	r.err = err
 	if t, ok := r.turns.(interface{ Stop() }); ok {
@@ -323,7 +324,7 @@ func (r *Runner) turn() error {
 		r.spk = spk
 		return nil
 	}
-	pieces, err := r.decode(context.Background(), r.start, cut)
+	pieces, err := r.decode(r.ctx, r.start, cut)
 	if err != nil {
 		return err
 	}
@@ -358,7 +359,7 @@ func (r *Runner) step() error {
 	case speaking && !r.caps.Untimed && r.stepped-r.start >= int64(r.caps.Longest*rate):
 		return r.long()
 	case speaking && r.caps.Untimed && r.stepped-r.start >= int64(2*r.caps.Longest*rate):
-		if err := r.final(context.Background(), r.stepped); err != nil {
+		if err := r.final(r.ctx, r.stepped); err != nil {
 			return err
 		}
 		r.start, r.decoded, r.shownRunes, r.sentenceEnded = r.stepped, r.stepped, 0, false
@@ -370,7 +371,7 @@ func (r *Runner) step() error {
 		start, end := r.start, r.stepped
 		wasShown := r.shownRunes > 0
 		streamed := false
-		pieces, err := r.decodeStream(context.Background(), start, end, func(partial []Piece) {
+		pieces, err := r.decodeStream(r.ctx, start, end, func(partial []Piece) {
 			if ev := volatileResult(start, end, r.agreed, partial, r.spk); ev.Type != "" {
 				if n := utf8.RuneCountInString(ev.Text() + ev.Preview); n > r.shownRunes {
 					r.shownRunes = n
@@ -404,7 +405,7 @@ func (r *Runner) step() error {
 			r.finalizeLast(r.stepped)
 			break
 		}
-		return r.final(context.Background(), r.stepped)
+		return r.final(r.ctx, r.stepped)
 	}
 	if !r.open {
 		if keep := int64((preroll+minSpeech+.2)*rate) + window; r.stepped-r.base > 2*keep {
@@ -420,7 +421,7 @@ func (r *Runner) finish() error {
 	}
 	r.open = false
 	r.send(engine.Event{Type: engine.EventVoice, On: false, T: sec(r.total)})
-	ctx, cancel := context.WithTimeout(context.Background(), finishing)
+	ctx, cancel := context.WithTimeout(r.ctx, finishing)
 	defer cancel()
 	return r.final(ctx, r.total)
 }
@@ -446,7 +447,7 @@ func (r *Runner) finalizeLast(end int64) {
 }
 
 func (r *Runner) long() error {
-	pieces, err := r.decode(context.Background(), r.start, r.stepped)
+	pieces, err := r.decode(r.ctx, r.start, r.stepped)
 	if err != nil {
 		return err
 	}

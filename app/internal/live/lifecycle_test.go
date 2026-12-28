@@ -2,6 +2,8 @@ package live
 
 import (
 	"context"
+	"encoding/base64"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sync"
@@ -10,6 +12,7 @@ import (
 	"time"
 
 	"tomoru/internal/asr"
+	"tomoru/internal/asr/batch"
 	"tomoru/internal/engine"
 	"tomoru/internal/translate"
 )
@@ -297,6 +300,7 @@ func TestCommittedSentenceDiscardsStaleDraft(t *testing.T) {
 }
 
 type delayedChild struct {
+	aborted   atomic.Bool
 	requested chan struct{}
 	done      chan struct{}
 	once      sync.Once
@@ -304,6 +308,7 @@ type delayedChild struct {
 
 func (p *delayedChild) Finalize(float64) error { return nil }
 func (p *delayedChild) Stop()                  { p.once.Do(func() { close(p.requested) }) }
+func (p *delayedChild) Abort()                 { p.aborted.Store(true); p.Stop() }
 func (p *delayedChild) Done() <-chan struct{}  { return p.done }
 func (p *delayedChild) Err() error             { return nil }
 
@@ -500,6 +505,103 @@ func TestStopDuringFinishCancels(t *testing.T) {
 	waitSignal(t, finished)
 	checkLifecycle(t, got.events, 1)
 	if e := got.events[len(got.events)-1]; e.Line.Outcome != Canceled {
+		t.Errorf("last event %+v", e)
+	}
+}
+
+type heldDecoder struct {
+	asked chan struct{}
+	done  chan struct{}
+	once  sync.Once
+}
+
+func (d *heldDecoder) Decode(ctx context.Context, _ []byte) ([]batch.Piece, error) {
+	d.asked <- struct{}{}
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-d.done:
+		return nil, errors.New("stopped")
+	}
+}
+func (d *heldDecoder) Stop()                 { d.once.Do(func() { close(d.done) }) }
+func (d *heldDecoder) Done() <-chan struct{} { return d.done }
+func (d *heldDecoder) Err() error            { return nil }
+
+func TestCloseAbortsTheRecognizer(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		first func(*Session)
+		late  bool
+	}{
+		{"while it decodes", func(*Session) {}, false},
+		{"after Finish", func(s *Session) { go s.Finish(); waitFinishing(s) }, false},
+		{"after the engine failed", func(s *Session) { s.stop(errors.New("the engine failed")) }, false},
+		{"installed after the cancel", func(s *Session) { s.Stop() }, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			translating := make(chan struct{})
+			tr := translateFunc(func(ctx context.Context, _ translate.Request, _ func(string)) (string, error) {
+				close(translating)
+				<-ctx.Done()
+				return "", ctx.Err()
+			})
+			dec := &heldDecoder{asked: make(chan struct{}, 100), done: make(chan struct{})}
+			r := batch.Start(dec, batch.Caps{Volatile: .4, Gap: .5, Longest: 12}, func(engine.Event) {})
+			r.Voice(engine.Event{Type: "voice", On: true})
+			for range 10 {
+				r.Audio(engine.Event{Type: "audio", PCM: base64.StdEncoding.EncodeToString(make([]byte, 3200))})
+			}
+			waitSignal(t, dec.asked)
+			var got lifecycleLog
+			s := newSession(Config{Src: "ja", Tgt: "zh", Translator: tr, OnLine: got.onLine}, got.onState)
+			if !tt.late {
+				s.installProcesses(nil, r)
+			}
+			commitSentence(s, 1)
+			waitSignal(t, translating)
+			tt.first(s)
+			if tt.late {
+				s.installProcesses(nil, r)
+			}
+			closed := make(chan struct{})
+			go func() { s.Close(); close(closed) }()
+			waitSignal(t, closed)
+			if r.Err() != nil {
+				t.Errorf("reported %v", r.Err())
+			}
+			checkLifecycle(t, got.events, 1)
+		})
+	}
+}
+
+func waitFinishing(s *Session) {
+	for !s.finishing.Load() {
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestFinishDrainsTheRecognizer(t *testing.T) {
+	var got lifecycleLog
+	s := newSession(Config{Src: "ja", Tgt: "zh", Translator: upper{}, OnLine: got.onLine}, got.onState)
+	rec := &delayedChild{requested: make(chan struct{}), done: make(chan struct{})}
+	s.installProcesses(nil, rec)
+	commitSentence(s, 1)
+	finished := make(chan struct{})
+	go func() { s.Finish(); close(finished) }()
+	waitSignal(t, rec.requested)
+	waitFor(t, &got.mu, func() bool { return got.state.Phase == PhaseStopped })
+	select {
+	case <-finished:
+		t.Error("Finish did not wait for the recognizer")
+	default:
+	}
+	close(rec.done)
+	waitSignal(t, finished)
+	if rec.aborted.Load() {
+		t.Error("Finish aborted the recognizer")
+	}
+	if e := got.events[len(got.events)-1]; e.Line.Outcome != Translated {
 		t.Errorf("last event %+v", e)
 	}
 }
