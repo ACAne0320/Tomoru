@@ -36,7 +36,7 @@ type placement struct {
 }
 
 func (o *Overlay) whole() mygo.Rectangle {
-	return mygo.Rectangle{X: o.area.X, Y: o.area.Y, Width: o.area.Width, Height: o.area.Height + below}
+	return mygo.Rectangle{X: o.area.X, Y: o.area.Y, Width: o.area.Width - shortOfScreen, Height: o.area.Height + below}
 }
 
 func (o *Overlay) canvas(ww float32) (width, x float32, y int) {

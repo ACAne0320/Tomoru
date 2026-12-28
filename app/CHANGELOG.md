@@ -27,6 +27,10 @@
 - When the engine chosen for pictures isn't in this version, or can't read pictures, the picture's
   card says so. Before, the picture went to Index-Translate in the cloud.
   ([#293](https://github.com/ACAne0320/Tomoru/issues/293))
+- On Windows, a taskbar that hides itself comes back again while Tomoru is open, and other windows
+  no longer cover the taskbar after you change the display scale. Subtitles on the main screen also
+  sit 40 px lower, where they were meant to be.
+  ([#291](https://github.com/ACAne0320/Tomoru/issues/291))
 
 ## 0.3.2
 
