@@ -21,6 +21,9 @@
 - When the settings, scenes or statistics file is damaged, Tomoru keeps it beside the new one, as
   `settings.damaged.json` for example, and tells you once where it is. Before, it was overwritten.
   ([#287](https://github.com/ACAne0320/Tomoru/issues/287))
+- "Retranslate with these names" keeps to the translation of the scene the lines were heard in.
+  Adding the names to a new scene could send lines from an on-device scene to the cloud.
+  ([#292](https://github.com/ACAne0320/Tomoru/issues/292))
 - When the engine chosen for pictures isn't in this version, or can't read pictures, the picture's
   card says so. Before, the picture went to Index-Translate in the cloud.
   ([#293](https://github.com/ACAne0320/Tomoru/issues/293))

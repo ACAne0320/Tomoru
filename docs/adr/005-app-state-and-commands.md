@@ -73,6 +73,8 @@ general rules; this records only what they leave out.
     deleted, key gone, or `ErrNoEngine`: an ID this version doesn't know, or a model it no longer
     offers, as Hy-MT2), starting, switching to the
     scene, retranslating its history and translating a selection say why and send nothing (#286).
+    Its history is retranslated with its own engine even when the names were learned into another
+    scene (#292).
     This reverses #167, which used the default instead: the default may be in the cloud, so a scene
     kept on the computer sent its text or sound there once its model was deleted, against "data
     goes only to the engine the user chose". Only a scene with no choice of its own follows the

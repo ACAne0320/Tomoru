@@ -61,11 +61,14 @@ func (c *Core) TakeLearned(id string, taken []bool) (int, func()) {
 	}
 }
 
-func (c *Core) Retranslate(paths []string, id string) {
+func (c *Core) Retranslate(paths []string, from, to string) {
 	r := retranslationRequest{Paths: paths}
-	if s, ok := c.sceneByID(id); ok {
+	if s, ok := c.sceneByID(to); ok {
+		if _, ok := c.sceneByID(from); !ok {
+			from = to
+		}
 		r.Terms, r.General = s.Terms, s.IsGeneral()
-		r.Ready, r.Err = c.retranslator(c.SceneActive(id, MT))
+		r.Ready, r.Err = c.retranslator(c.SceneActive(from, MT))
 	}
 	c.LearningService.startRetranslating(r)
 }

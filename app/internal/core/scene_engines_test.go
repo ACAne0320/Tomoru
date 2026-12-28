@@ -179,7 +179,7 @@ func TestSceneEngineCannotRun(t *testing.T) {
 					t.Errorf("selection: %+v", c.Lookup)
 				}
 				c.deps.HistoryDir = t.TempDir()
-				c.Retranslate([]string{keepSession(t, c.deps.HistoryDir, id, time.Now(), said)}, id)
+				c.Retranslate([]string{keepSession(t, c.deps.HistoryDir, id, time.Now(), said)}, id, id)
 				f.until(t, func() bool { return c.Retranslating.Finished })
 				if r := c.Retranslating; !errors.Is(r.Err, tc.want) {
 					t.Errorf("retranslating: %+v", r)
@@ -617,5 +617,53 @@ func TestCanceledRetranslationLeavesRetryClaim(t *testing.T) {
 	defer g.mu.Unlock()
 	if !slices.Equal(g.ensured, []string{m.Path("local-9b")}) || c.serving() != "local-9b" {
 		t.Errorf("loaded %q, serving %q", g.ensured, c.serving())
+	}
+}
+
+func TestRetranslateWithSourceScene(t *testing.T) {
+	for _, tc := range []struct {
+		name                 string
+		own, targetOwn, gone bool
+		wantOwn, wantDefault int32
+	}{
+		{"its own, into a new scene", true, false, false, 1, 0},
+		{"the default, into a scene with its own", false, true, false, 0, 1},
+		{"deleted, into a scene with its own", false, true, true, 1, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, f, _ := sceneEngineCore(t)
+			c.deps.HistoryDir = t.TempDir()
+			server := func(got *atomic.Int32) string {
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					got.Add(1)
+					io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\ndata: [DONE]\n\n")
+				}))
+				t.Cleanup(srv.Close)
+				return prefs.EndpointEngine(c.SaveEndpoint(prefs.Endpoint{Name: "API", URL: srv.URL, Model: "m"}, ""))
+			}
+			var own, byDefault atomic.Int32
+			ownID := server(&own)
+			c.SetEngine(server(&byDefault))
+			from, to := c.AddScene("Calls"), c.AddScene("FF7")
+			if tc.own {
+				c.SetSceneEngine(from, MT, ownID)
+			}
+			if tc.targetOwn {
+				c.SetSceneEngine(to, MT, ownID)
+			}
+			c.AddTerm(to, scene.Term{Src: said, Tgt: "Cloud"})
+			path := keepSession(t, c.deps.HistoryDir, from, time.Now(), said)
+			if tc.gone {
+				c.DeleteScene(from)
+			}
+			c.Retranslate([]string{path}, from, to)
+			f.until(t, func() bool { return c.Retranslating.Finished })
+			if r := c.Retranslating; r.Err != nil || r.Done != 1 {
+				t.Errorf("retranslating %+v", r)
+			}
+			if own.Load() != tc.wantOwn || byDefault.Load() != tc.wantDefault {
+				t.Errorf("sent to the scene's own %d times, to the default %d times", own.Load(), byDefault.Load())
+			}
+		})
 	}
 }
