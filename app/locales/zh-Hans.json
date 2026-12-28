@@ -569,6 +569,7 @@
   "speakers": "区分说话人",
   "speakersDesc": "给不同声音编号，分开断句和翻译",
   "speakersNeedModel": "需要下载本地模型（{size}）",
+  "speakersNeedUpdate": "区分说话人的运行库需要更新（{size}），更新前不会编号",
   "speakersNoGPU": "没有可用的显卡，会多用约 2 个 CPU 核心",
   "speakersApple": "Apple 语音识别不把声音传给 Tomoru，换用其他语音识别后可用",
   "speakersFailed": "区分说话人没能运行：{reason}",

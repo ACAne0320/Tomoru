@@ -35,8 +35,8 @@ func (s *Settings) speakersCard(c *ui.Context) {
 				ui.Text(c, locales.SpeakersDesc()).FontSize(kit.TextCaption).TextColor(muted).MaxLines(2)
 				switch {
 				case apple:
-				case st.State == models.Missing:
-					ui.Text(c, locales.SpeakersNeedModel(shared.Size(st.Total))).FontSize(kit.TextCaption).TextColor(muted)
+				case st.State == models.Missing || st.Update:
+					ui.Text(c, speakersNeed(st)).FontSize(kit.TextCaption).TextColor(muted)
 					if st.Err != nil {
 						kit.Warning(c, shared.DownloadError(st.Err)).MaxLines(2)
 					}
@@ -54,6 +54,16 @@ func (s *Settings) speakersCard(c *ui.Context) {
 			kit.OptionProgress(c, float64(st.Done)/float64(max(st.Total, 1)), locales.Downloading(shared.Size(st.Done), shared.Size(st.Total)))
 		}
 	})
+}
+
+func speakersNeed(st models.Status) string {
+	switch {
+	case !st.Update:
+		return locales.SpeakersNeedModel(shared.Size(st.Total))
+	case st.State == models.Missing:
+		return locales.SpeakersNeedUpdate(shared.Size(st.Total - st.Done))
+	}
+	return locales.SpeakersNeedUpdate(shared.Size(st.Total))
 }
 
 func (s *Settings) speakersControl(c *ui.Context, st models.Status, apple bool) {

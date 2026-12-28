@@ -63,11 +63,13 @@ func (c *Core) SetSpeakers(on bool) {
 	c.settingsChanged()
 }
 
+func (c *Core) GPUProbed() {
+	c.gpuProbed = true
+	c.Changed()
+}
+
 func (c *Core) updateRuntime() {
-	if c.runtimeAsked || c.deps.Models == nil || !c.deps.Models.Outdated(models.DiarizerID) {
-		return
-	}
-	if _, known := c.gpu(); !known {
+	if !c.gpuProbed || c.runtimeAsked || c.deps.Models == nil || !c.deps.Models.Outdated(models.DiarizerID) {
 		return
 	}
 	c.runtimeAsked = true
