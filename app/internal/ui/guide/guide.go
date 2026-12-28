@@ -69,6 +69,7 @@ type Guide struct {
 	keysShown         keysShown
 	resolving         bool
 	shownAt           time.Time
+	damaged           core.DamagedFiles
 }
 
 func New(k *core.Core, nav shared.Nav) *Guide {

@@ -40,6 +40,10 @@ func (s *Settings) home(c *ui.Context) {
 		if why := homeState(s); why != "" {
 			ui.Text(c, why).FontSize(kit.TextControl).TextColor(p.InkMuted).MaxLines(3)
 		}
+		if d := k.TakeDamagedFiles(); !d.None() {
+			s.damaged = d
+		}
+		shared.DamagedNotice(c, kit.NoticeCard, s.damaged)
 		if err := shared.ErrorText(k.Err); err != "" {
 			kit.NoticeCard(c, err, func() {
 				shared.FixButton(c, k, k.Err, s.Open)

@@ -638,3 +638,23 @@ func TestNumberedGuideSteps(t *testing.T) {
 		}
 	}
 }
+
+func TestDamagedFilesShownOnWelcome(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(path, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	k := coretest.NewWith(func(d *core.Deps) { _, d.PrefsErr = prefs.Load(path, "en"); d.PrefsPath = path })
+	defer k.Shutdown()
+	want := locales.DamagedKept("settings.damaged.json")
+	tt := ui.NewTester(New(k, &coretest.Nav{}).View, ContentWidth, ContentHeight)
+	for range 3 {
+		tt.Frame()
+		if !tt.HasText(want) {
+			t.Fatalf("no notice in %q", tt.Texts())
+		}
+	}
+	if tt = ui.NewTester(New(k, &coretest.Nav{}).View, ContentWidth, ContentHeight); tt.HasText(want) {
+		t.Error("shown again in a later window")
+	}
+}

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"tomoru/internal/atomicfile"
 )
 
 type Head struct {
@@ -259,7 +261,7 @@ func Delete(paths []string) (undo func(), err error) {
 	var done []string
 	for _, p := range paths {
 		unlock := lock(p)
-		err = rename(p, p+deleted)
+		err = atomicfile.Rename(p, p+deleted)
 		unlock()
 		if err != nil {
 			break
@@ -269,7 +271,7 @@ func Delete(paths []string) (undo func(), err error) {
 	return func() {
 		for _, p := range done {
 			unlock := lock(p)
-			rename(p+deleted, p)
+			atomicfile.Rename(p+deleted, p)
 			unlock()
 		}
 	}, err
@@ -301,19 +303,10 @@ func Rewrite(path string, es []Entry) error {
 		f.Close()
 	}
 	if err == nil {
-		err = rename(tmp, path)
+		err = atomicfile.Rename(tmp, path)
 	}
 	if err != nil {
 		os.Remove(tmp)
-	}
-	return err
-}
-
-func rename(from, to string) error {
-	err := os.Rename(from, to)
-	for i := 0; err != nil && i < 5; i++ {
-		time.Sleep(time.Duration(i+1) * 20 * time.Millisecond)
-		err = os.Rename(from, to)
 	}
 	return err
 }

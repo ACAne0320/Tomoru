@@ -33,6 +33,7 @@ type Settings struct {
 	confirmingDeleteModel string
 	statsEdit             statsEdit
 	later                 []func()
+	damaged               core.DamagedFiles
 }
 
 func New(k *core.Core, nav shared.Nav) *Settings {

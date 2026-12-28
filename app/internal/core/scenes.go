@@ -14,6 +14,10 @@ func (c *Core) loadScenes() {
 	selected, err := c.SceneService.load(c.deps.ScenesPath, c.Prefs.Scene)
 	if err != nil {
 		log.Println("scenes:", err)
+		c.keepDamaged(&c.deps.ScenesPath, err, asideAfter(err))
+		if partlyLoaded(err) {
+			c.savedScenes = nil
+		}
 	}
 	c.Prefs.Scene = selected
 }
