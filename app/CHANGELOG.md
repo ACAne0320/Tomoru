@@ -9,6 +9,8 @@
   ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
 - Changing the language, engine, source or scene in the middle of a sentence no longer freezes
   Tomoru's windows. ([#282](https://github.com/ACAne0320/Tomoru/issues/282))
+- Pausing in the middle of a sentence keeps all the words on screen. The last few used to be missing
+  from the meeting panel and History. ([#288](https://github.com/ACAne0320/Tomoru/issues/288))
 - When the speaker runtime is out of date, Settings says so, that speakers aren't numbered until
   it's updated, and how much is left to download. The update now also starts when Tomoru can't
   check the GPU. ([#283](https://github.com/ACAne0320/Tomoru/issues/283))

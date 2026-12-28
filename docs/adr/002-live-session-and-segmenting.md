@@ -44,14 +44,16 @@ don't already say so.
 7. Pausing (`Session.Finish`, `app/internal/live/lifecycle.go`) stops the audio at once, commits the
    sentence still being heard (`Segmenter.Flush`), and lets every committed line finish translating
    before the session closes. Cancelling them lost the last thing said before a pause (#253). The
-   translators' own timeouts bound the wait. Tomoru shows paused at once; the history, the run's
-   usage and freeing local models wait until the session closes (`SessionController.ended`), and its
-   models count as in use until then (`Core.heldEngines`). Starting again before that shows "Getting
-   ready to listen…" and waits for it (`SessionController.wait`): closing it cancelled the line
-   (#260), and two sessions at once would share one history, one run's usage and the models.
-   After 3 s it closes the session, so the start doesn't miss more speech than the line is worth;
-   the local models stay loaded for the new session. Quitting closes it at once, cancelling what
-   is left (`SessionController.endNow`).
+   sentence includes the words on screen the recognizer hasn't confirmed (`confirmPreview`), which
+   were lost (#288). It doesn't wait for the recognizer's own last text: that could correct a word,
+   but takes up to 5 s and never comes from a hung one. The translators' own timeouts bound the
+   wait. Tomoru shows paused at once; the history, the run's usage and freeing local models wait
+   until the session closes (`SessionController.ended`), and its models count as in use until then
+   (`Core.heldEngines`). Starting again before that shows "Getting ready to listen…" and waits for
+   it (`SessionController.wait`): closing it cancelled the line (#260), and two sessions at once
+   would share one history, one run's usage and the models. After 3 s it closes the session, so the
+   start doesn't miss more speech than the line is worth; the local models stay loaded for the new
+   session. Quitting closes it at once, cancelling what is left (`SessionController.endNow`).
 8. Closing (`Session.Close`), as when the language, engine, source or scene changes, a session ends
    on an error or the app quits, also aborts the recognizers (`Recognizer.Abort`), even while
    `Finish` waits. The session drops whatever they send by then, yet the UI thread waited for the
@@ -70,8 +72,8 @@ its draft only until the live stream catches up in length, then takes over smoot
 - `app/internal/segment/segment_test.go`: `TestClean`, `TestAlignEnd`, `TestFirstSentenceEnd`,
   `TestFlush`.
 - `app/internal/live/lifecycle_test.go`: `TestFinishKeepsSentenceInProgress`,
-  `TestFinishWithNothingLeftStopsAtOnce`, `TestStopDuringFinishCancels`,
-  `TestCloseAbortsTheRecognizer`, `TestFinishDrainsTheRecognizer`.
+  `TestFinishKeepsUnconfirmedText`, `TestFinishWithNothingLeftStopsAtOnce`,
+  `TestStopDuringFinishCancels`, `TestCloseAbortsTheRecognizer`, `TestFinishDrainsTheRecognizer`.
 - `app/internal/core/pause_test.go`: `TestPauseLetsTheLastSentenceFinish`,
   `TestFinishingSessionKeepsItsModel`, `TestStartWhileFinishingWaitsForTheLastSentence`,
   `TestStartGivesUpOnASlowLastSentence`, `TestPauseWhileWaitingKeepsPaused`.
