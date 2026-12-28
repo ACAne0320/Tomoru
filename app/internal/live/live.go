@@ -156,7 +156,7 @@ type Session struct {
 	heardAt             time.Time
 	voiceStart, saidEnd time.Time
 	heard, heardFinal   string
-	preview             string
+	unconfirmed         engine.Event
 	billed              interface{ Sent() float64 }
 	ends                map[int]endPair
 }
@@ -517,7 +517,7 @@ func (s *Session) handle(ev engine.Event) {
 			s.heardAt = time.Time{}
 		}
 		if ev.Final {
-			s.preview = ""
+			s.unconfirmed = engine.Event{}
 			var toks []segment.Token
 			for _, t := range ev.Tokens {
 				if t.Start != nil && t.End != nil {
@@ -531,7 +531,7 @@ func (s *Session) handle(ev engine.Event) {
 			}
 			acts = s.seg.Final(toks)
 		} else {
-			s.preview = ev.Preview
+			s.unconfirmed = ev
 			acts = s.seg.Volatile(volatileParts(ev), ev.End, ev.Speaker)
 		}
 	default:
@@ -573,7 +573,7 @@ func (s *Session) commit(acts []segment.Action, lat usage.Latency) {
 		spoke = append(spoke, ended{e.Seq, s.wall(e.End)})
 	}
 	pending, _ := s.terms(s.seg.Pending())
-	preview := s.cleanPreview(pending, s.preview)
+	preview := s.cleanPreview(pending, s.unconfirmed.Preview)
 	var sent float64
 	s.procMu.Lock()
 	billed := s.billed
@@ -635,6 +635,16 @@ func (s *Session) commit(acts []segment.Action, lat usage.Latency) {
 		st.Pending, st.PendingPreview, st.PendingLang = pending, preview, heard
 		s.maybeDraftLocked(st)
 	})
+}
+
+func (s *Session) confirmPreview() []segment.Action {
+	ev := s.unconfirmed
+	if ev.Preview == "" {
+		return nil
+	}
+	s.unconfirmed = engine.Event{}
+	whole := segment.Token{Text: ev.Text() + ev.Preview, Start: ev.Start}
+	return s.seg.Volatile([]segment.Token{whole}, ev.End, ev.Speaker)
 }
 
 func (s *Session) cleanPreview(pending, raw string) string {

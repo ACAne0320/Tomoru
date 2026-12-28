@@ -143,7 +143,8 @@ func (s *Session) stop(err error) {
 func (s *Session) Finish() {
 	s.eventMu.Lock()
 	if s.ctx.Err() == nil && !s.finishing.Load() {
-		s.commit(s.seg.Flush(), usage.Latency{})
+		acts := s.confirmPreview()
+		s.commit(append(acts, s.seg.Flush()...), usage.Latency{})
 	}
 	s.finishing.Store(true)
 	s.eventMu.Unlock()
