@@ -166,7 +166,7 @@
   "errLocal": "本地翻译模型没能运行起来。",
   "errNoEngine": "这个版本的 Tomoru 没有 {name}。",
   "errNoEndpoint": "选中的翻译接口已被删除。",
-  "errNoVision": "选来翻译图片的接口不能读图片。",
+  "errNoVision": "选来翻译图片的引擎不能读图片。",
   "errProxyInvalid": "偏好设置里的代理地址无效。",
   "needsMemory": "需要 {gb} GB 内存",
   "needsVram": "需要 {gb} GB 显存",

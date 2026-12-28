@@ -130,6 +130,18 @@ func TestCard(t *testing.T) {
 		t.Errorf("no words: %q", tt.Texts())
 	}
 
+	for id, err := range map[string]error{
+		"local-99b":    core.EngineError{ID: "local-99b", Err: core.ErrNoEngine},
+		core.HyMTCloud: core.ErrNoVision,
+		"custom:gone":  core.ErrNoEndpoint,
+	} {
+		k.Image = core.ImageView{PNG: b.Bytes(), Via: id, Err: err}
+		tt.Frame()
+		if !tt.HasText(shared.ErrorText(err)) || tt.HasText(locales.ImageNote()) {
+			t.Errorf("%s: %q", id, tt.Texts())
+		}
+	}
+
 	if err := tt.Click(locales.Close()); err != nil || !closed {
 		t.Errorf("close: %v, closed %v", err, closed)
 	}

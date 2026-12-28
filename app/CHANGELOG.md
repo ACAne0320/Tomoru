@@ -21,6 +21,9 @@
 - When the settings, scenes or statistics file is damaged, Tomoru keeps it beside the new one, as
   `settings.damaged.json` for example, and tells you once where it is. Before, it was overwritten.
   ([#287](https://github.com/ACAne0320/Tomoru/issues/287))
+- When the engine chosen for pictures isn't in this version, or can't read pictures, the picture's
+  card says so. Before, the picture went to Index-Translate in the cloud.
+  ([#293](https://github.com/ACAne0320/Tomoru/issues/293))
 - On Windows, a taskbar that hides itself comes back again while Tomoru is open, and other windows
   no longer cover the taskbar after you change the display scale. Subtitles on the main screen also
   sit 40 px lower, where they were meant to be.
