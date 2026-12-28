@@ -278,7 +278,7 @@ func FixButton(c *ui.Context, k *core.Core, err error, open func(Page)) {
 	case FixEngines:
 		icon, label, do = assets.Languages, locales.OpenEngines(), func() { open(PageEngines) }
 		if sceneEngineGone(k, err) {
-			label, do = locales.OpenScenes(), func() { open(PageScenes) }
+			icon, label, do = assets.Book, locales.OpenScenes(), func() { open(PageScenes) }
 		}
 	case FixAccess:
 		icon, label, do = assets.Settings, locales.OpenSystemSettings(), kit.OpenScreenSettings
