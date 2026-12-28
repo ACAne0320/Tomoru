@@ -215,6 +215,9 @@ func (s *EngineService) translator(id string, endpoints []prefs.Endpoint, apis [
 			return nil, true, ErrModelsMoving
 		}
 		if s.models == nil || s.server == nil || s.models.Status(id).State != models.Ready {
+			if m.Legacy {
+				return nil, true, ErrNoEngine
+			}
 			return nil, true, ErrModelMissing
 		}
 		path, format := s.models.Path(id), modelFormat(m)

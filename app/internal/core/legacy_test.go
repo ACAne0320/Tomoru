@@ -157,7 +157,7 @@ func TestHyMT2SettingStaysLocal(t *testing.T) {
 	f.pause(t, c)
 	delete(m.ready, "hy-mt2-7b")
 	c.Start()
-	if !errors.Is(c.Err, ErrModelMissing) || c.Running || len(f.sessions) != 1 || c.Prefs.MT != "hy-mt2-7b" {
+	if !errors.Is(c.Err, ErrNoEngine) || c.Running || len(f.sessions) != 1 || c.Prefs.MT != "hy-mt2-7b" {
 		t.Errorf("file gone: err %v, running %v, %d sessions, in use %q", c.Err, c.Running, len(f.sessions), c.Prefs.MT)
 	}
 }

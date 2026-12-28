@@ -131,6 +131,7 @@ func TestSceneEngineCannotRun(t *testing.T) {
 		{"API deleted", MT, prefs.EndpointEngine("gone"), ErrNoEndpoint},
 		{"translation key missing", MT, HyMTCloud, ErrMTCloudKey},
 		{"recognition key missing", ASR, QwenCloud, ErrASRCloudKey},
+		{"translation no longer offered", MT, "hy-mt2-7b", ErrNoEngine},
 		{"unknown translation", MT, "local-900b", ErrNoEngine},
 		{"unknown recognition", ASR, "hearsay", ErrNoEngine},
 	} {
@@ -224,6 +225,59 @@ func TestSceneModelDeletedWhileRunning(t *testing.T) {
 				t.Errorf("the default was sent it %d times", n)
 			}
 		})
+	}
+}
+
+func TestSceneEngineFailureFreesModels(t *testing.T) {
+	c, f, m, srv, _ := engineCore(t)
+	asrSrv := &fakeServer{}
+	c.deps.ASRServer, c.EngineService.asrServer = asrSrv, asrSrv
+	m.ready["qwen3-asr-1.7b"], m.ready["local-2b"] = true, true
+	c.Choose(ASR, "qwen3-asr-1.7b")
+	c.SetEngine("local-2b")
+	id := c.AddScene("FF7")
+	for engine, want := range map[string]error{"local-9b": ErrModelMissing, HyMTCloud: ErrMTCloudKey} {
+		c.UpdateScene(id, func(sc *scene.Scene) { sc.MT = engine })
+		c.SetScene("")
+		c.Start()
+		f.flush(t, 1)
+		mt, asr := srv.releases, asrSrv.releases
+		c.SetScene(id)
+		if c.Running || !errors.Is(c.Err, want) || srv.releases == mt || asrSrv.releases == asr {
+			t.Errorf("%s: running %v, err %v, translation's server freed %d times, recognition's %d", engine, c.Running, c.Err, srv.releases-mt, asrSrv.releases-asr)
+		}
+	}
+	c.SaveAPI(prefs.Service{ID: HyMTCloud}, "sk-1")
+	c.EngineService.deleteKey(apiKey(HyMTCloud))
+	c.SetScene("")
+	c.Start()
+	f.flush(t, 1)
+	c.SetScene(id)
+	mt, asr := srv.releases, asrSrv.releases
+	f.flush(t, 1)
+	if c.Running || !errors.Is(c.Err, ErrMTCloudKey) || srv.releases == mt || asrSrv.releases == asr {
+		t.Errorf("key gone from the keychain: running %v, err %v, translation's server freed %d times, recognition's %d", c.Running, c.Err, srv.releases-mt, asrSrv.releases-asr)
+	}
+}
+
+func TestSceneEngineErrorStaysWithItsScene(t *testing.T) {
+	c, f, _ := sceneEngineCore(t)
+	mine := c.SaveEndpoint(prefs.Endpoint{Name: "Mine", URL: "http://127.0.0.1:9/v1", Model: "m"}, "")
+	broken, fine := c.AddScene("FF7"), c.AddScene("VTuber")
+	c.UpdateScene(broken, func(sc *scene.Scene) { sc.MT = prefs.EndpointEngine("gone") })
+	c.UpdateScene(fine, func(sc *scene.Scene) { sc.MT = prefs.EndpointEngine(mine) })
+	c.SetScene(broken)
+	c.Start()
+	if !errors.Is(c.Err, ErrNoEndpoint) {
+		t.Fatalf("err %v", c.Err)
+	}
+	c.SetScene(fine)
+	if c.Err != nil {
+		t.Errorf("another scene shows %v", c.Err)
+	}
+	c.DeleteEndpoint(mine)()
+	if c.Running || len(f.sessions) != 0 {
+		t.Error("undoing a deletion started translating")
 	}
 }
 

@@ -68,7 +68,8 @@ general rules; this records only what they leave out.
     Changing it while translating takes effect at once, counted from the last subtitle.
 13. `Core.SceneActive` (`app/internal/core/scenes.go`): a scene that chose its own recognition or
     translation uses only that, as an API does under 3. When it can't run (model missing, API
-    deleted, key gone, an ID this version doesn't know: `ErrNoEngine`), starting, switching to the
+    deleted, key gone, or `ErrNoEngine`: an ID this version doesn't know, or a model it no longer
+    offers, as Hy-MT2), starting, switching to the
     scene, retranslating its history and translating a selection say why and send nothing (#286).
     This reverses #167, which used the default instead: the default may be in the cloud, so a scene
     kept on the computer sent its text or sound there once its model was deleted, against "data
@@ -77,6 +78,8 @@ general rules; this records only what they leave out.
     what the models report never moves a running session to another engine. `Core.DeleteModel`
     (`engines.go`) stops the session using the model before deleting it, then starts again: with
     the default's successor, or with `ErrModelMissing` or `ErrASRMissing` for a scene's own.
+    A start that fails frees the local models, as stopping does under 5, and switching to a scene
+    with other engines clears the error of the one before.
 
 ## Consequences
 
