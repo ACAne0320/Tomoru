@@ -91,7 +91,7 @@ func main() {
 		deps := core.Deps{Context: ctx, Post: post,
 			Proxy: proxy.Set, SystemProxy: func() string { return proxy.System("https://api.openai.com") },
 			EnginePath: func() (string, error) { return engine.Path(roots...) },
-			ASRPath:    func() (string, error) { return engine.ASRPath(roots...) }, PrefsPath: path, ScenesPath: scenesPath, HistoryDir: historyDir, StatsPath: statsPath, LogPath: logPath, LicensesDir: resource.Licenses(roots...), Version: mygo.App.Version(), OS: osVersion(), Login: mygo.App, Secrets: mygo.Secrets,
+			ASRPath:    func() (string, error) { return engine.ASRPath(roots...) }, PrefsPath: path, PrefsErr: err, ScenesPath: scenesPath, HistoryDir: historyDir, StatsPath: statsPath, LogPath: logPath, LicensesDir: resource.Licenses(roots...), Version: mygo.App.Version(), OS: osVersion(), Login: mygo.App, Secrets: mygo.Secrets,
 			Network: func() (bool, bool) { s := mygo.Network.Status(); return s.Online, s.Metered },
 			Select:  capture.Selector(func() (string, error) { return engine.Path(roots...) })}
 		var manager *models.Manager

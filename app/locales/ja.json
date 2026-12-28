@@ -283,6 +283,8 @@
   "noHistory": "動画や音声を再生すると、翻訳した字幕がここに表示されます。",
   "historySceneEmpty": "このシーンの字幕はまだ保存されていません",
   "historySaveFailed": "新しい字幕を保存できませんでした：{reason}",
+  "damagedKept": "読み込めないデータは {files} に残してあります。",
+  "damagedStuck": "{files} を読み込めませんでした。Tomoru を開き直すまで、ここには何も保存しません。",
   "historySearch": "字幕を検索",
   "historyMatches": "{n} 文が一致",
   "historyNoMatch": "一致する字幕はありません",

@@ -4,18 +4,16 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
-
-	"os"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
-	"tomoru/internal/atomicfile"
 	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 
+	"tomoru/internal/atomicfile"
 	"tomoru/internal/translate"
 )
 
@@ -45,7 +43,7 @@ func (s Scene) IsGeneral() bool { return s.ID == GeneralID }
 func Load(path string) ([]Scene, error) {
 	var ss []Scene
 	var err error
-	if b, rerr := os.ReadFile(path); rerr == nil {
+	if b, rerr := atomicfile.Read(path); rerr == nil {
 		err = json.Unmarshal(b, &ss)
 	} else if !errors.Is(rerr, fs.ErrNotExist) {
 		err = rerr

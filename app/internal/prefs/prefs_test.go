@@ -96,6 +96,15 @@ func TestEndpointFormat(t *testing.T) {
 	}
 }
 
+func TestOldSettingsWithAWrongTypeStillMigrate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(path, []byte(`{"Bottom": "77", "ASRCloud": {"Host": "h", "Key": true}, "Endpoints": [{"ID": "a", "Index": true}]}`), 0o644)
+	p, err := Load(path, "en")
+	if _, ok := p.API("qwen-cloud"); err == nil || !ok || len(p.Endpoints) != 1 || p.Endpoints[0].Format != "index" {
+		t.Errorf("err %v, APIs %+v, endpoints %+v", err, p.APIs(), p.Endpoints)
+	}
+}
+
 func TestASRCloud(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	os.WriteFile(path, []byte(`{"ASR": "qwen-cloud", "ASRCloud": {"Host": "dashscope-intl.aliyuncs.com", "Model": "", "Key": true}}`), 0o644)

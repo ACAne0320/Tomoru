@@ -28,8 +28,10 @@ already say the rest.
 5. `count` (`history.go`) counts a session's lines by their line ends without parsing each, as
    listing reads every session each time. A line cut short as the app quit has no end and isn't
    counted, and reading skips a line that doesn't parse.
-6. `rename` (`history.go`) tries a rename up to five times more, 20 ms longer each: on Windows a
-   file a search indexer or a virus scanner opens for a moment can't be replaced or moved meanwhile.
+6. `atomicfile.Rename` and `Read` (`app/internal/atomicfile/aside.go`) try up to five times more,
+   20 ms longer each, unless the file is missing: on Windows a file a search indexer or a virus
+   scanner opens for a moment can't be replaced or moved meanwhile, and a lock at startup would
+   otherwise pass for a damaged file.
 7. Package `usage` (`app/internal/usage/usage.go`) keeps numbers only, never what was said.
 8. `nextLocalDay` (`usage.go`) searches for the first instant with another local date rather than
    taking `time.Date` at the next 00:00: some zones skip or repeat midnight, or skipped a whole
@@ -99,6 +101,18 @@ already say the rest.
     system drive, often the smallest (#230). Recognition is the step where a Windows user has to
     download one, with no system recognition there; the translation step, which starts with the
     cloud, doesn't repeat it, which would push the cloud's card out of sight.
+20. A `settings.json`, `scenes.json` or `stats.json` that is there but doesn't load is kept beside
+    itself as `settings.damaged.json`, then `settings.damaged-2.json`, before anything is saved over
+    it (`keepDamaged`, `app/internal/core/damaged.go`; #287). It is moved, except settings or scenes
+    that parse but hold a value of the wrong type or a bad date: the rest of those loads and stays
+    in use, so the file is copied and the rest saved at once. One that can't be moved or copied is
+    left as it is, and nothing is saved to it until the next start. One that couldn't be read at all
+    is moved at the first try or not (`MoveAsideNow`): another program may hold a healthy file and
+    let go while we try again. The statistics are saved in the background, as settings are:
+    `atomicfile.Write` waits for the disk.
+21. `Prefs.KeptFiles` keeps the paths of those files until Home or the guide's first page has shown
+    them (`Core.TakeDamagedFiles`): started at login or with translation starting by itself, Tomoru
+    may quit with no window ever opened, and the notice would go unseen.
 
 ## Consequences
 
@@ -118,5 +132,9 @@ Each llama-server start costs one warm-up request, short once the driver has its
 - `app/internal/models/move_test.go`: `TestMoveSameDir`.
 - `app/internal/models/remove_test.go`: `TestRemove`.
 - `app/internal/core/remove_test.go`: `TestRemoveData`.
+- `app/internal/atomicfile/aside_test.go`: `TestRetry`.
+- `app/internal/core/damaged_test.go`: `TestDamagedFileKept`, `TestEarlierDamagedFileStays`,
+  `TestDamagedFileThatCannotMoveIsNotWritten`, `TestSeveralDamagedFilesToldTogetherOnceSeen`,
+  `TestScenesWithABadDateStay`, `TestUnreadFileThatClearsIsNotMoved`.
 - `app/internal/models/server_test.go`: `TestWarm`, `TestWarmExit`, `TestServerReleaseLeavesTheExitToStop`,
   `TestEnsureStartsAfterTheReleasedChildExits`, `TestReleaseDoesNotWaitForAnEnsureWaitingOnTheOldChild`.

@@ -1357,6 +1357,26 @@
       }
     }
   },
+  "damagedKept": "Couldn't read some of your data. It's kept in {files}.",
+  "@damagedKept": {
+    "description": "On Home and the first page of the guide, once: settings, scenes or statistics were damaged when the app started, and the damaged files were kept under these names, beside the originals.",
+    "placeholders": {
+      "files": {
+        "type": "String",
+        "example": "settings.damaged.json, scenes.damaged.json"
+      }
+    }
+  },
+  "damagedStuck": "Couldn't read {files}. Nothing is saved there until you reopen Tomoru.",
+  "@damagedStuck": {
+    "description": "As damagedKept, when a file could neither be read nor kept under another name, as while another program holds it.",
+    "placeholders": {
+      "files": {
+        "type": "String",
+        "example": "settings.json"
+      }
+    }
+  },
   "historySearch": "Search subtitles",
   "@historySearch": {
     "description": "Placeholder and label of the field that searches the lines of every session kept."

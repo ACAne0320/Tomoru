@@ -4211,6 +4211,40 @@ func (msgs Messages) HistorySaveFailed(reason string) string {
 	return Catalog.Format(msgs.locale, "historySaveFailed", map[string]any{"reason": reason})
 }
 
+// DamagedKept says "Couldn't read some of your data. It's kept in {files}."
+// in the language the app shows.
+//
+// On Home and the first page of the guide, once: settings, scenes or
+// statistics were damaged when the app started, and the damaged files were
+// kept under these names, beside the originals.
+func DamagedKept(files string) string { return In(i18n.Locale()).DamagedKept(files) }
+
+// DamagedKept says "Couldn't read some of your data. It's kept in {files}."
+// in the language of msgs.
+//
+// On Home and the first page of the guide, once: settings, scenes or
+// statistics were damaged when the app started, and the damaged files were
+// kept under these names, beside the originals.
+func (msgs Messages) DamagedKept(files string) string {
+	return Catalog.Format(msgs.locale, "damagedKept", map[string]any{"files": files})
+}
+
+// DamagedStuck says "Couldn't read {files}. Nothing is saved there until you reopen Tomoru."
+// in the language the app shows.
+//
+// As damagedKept, when a file could neither be read nor kept under another
+// name, as while another program holds it.
+func DamagedStuck(files string) string { return In(i18n.Locale()).DamagedStuck(files) }
+
+// DamagedStuck says "Couldn't read {files}. Nothing is saved there until you reopen Tomoru."
+// in the language of msgs.
+//
+// As damagedKept, when a file could neither be read nor kept under another
+// name, as while another program holds it.
+func (msgs Messages) DamagedStuck(files string) string {
+	return Catalog.Format(msgs.locale, "damagedStuck", map[string]any{"files": files})
+}
+
 // HistorySearch says "Search subtitles"
 // in the language the app shows.
 //

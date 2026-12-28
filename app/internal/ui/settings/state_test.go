@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -304,5 +305,33 @@ func TestSceneEngines(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText(auto) || !tt.HasText(locales.SceneEngineUnavailable(name(core.MT, "local-2b"))) || k.SceneActive(id, core.MT) != k.InUse(core.MT) {
 		t.Errorf("deleted: texts %q", tt.Texts())
+	}
+}
+
+func TestDamagedFilesShownOnHomeOnce(t *testing.T) {
+	dir := t.TempDir()
+	scenes, stats := filepath.Join(dir, "scenes.json"), filepath.Join(dir, "stats.json")
+	for _, path := range []string{scenes, stats} {
+		if err := os.WriteFile(path, []byte("{"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	k := coretest.NewWith(func(d *core.Deps) { d.ScenesPath, d.StatsPath = scenes, stats })
+	want := locales.DamagedKept("scenes.damaged.json, stats.damaged.json")
+	s := New(k, &coretest.Nav{})
+	s.Tab = shared.PageAbout
+	tt := ui.NewTester(s.View, Width, Height)
+	if tt.HasText(want) {
+		t.Error("shown on About")
+	}
+	s.Tab = shared.PageHome
+	for range 3 {
+		tt.Frame()
+		if !tt.HasText(want) {
+			t.Fatalf("no notice in %q", tt.Texts())
+		}
+	}
+	if tt = ui.NewTester(New(k, &coretest.Nav{}).View, Width, Height); tt.HasText(want) {
+		t.Error("shown again in a later window")
 	}
 }
