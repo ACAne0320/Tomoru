@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -474,6 +475,57 @@ func TestFinishKeepsSentenceInProgress(t *testing.T) {
 	}
 	if got.state.Phase != PhaseStopped {
 		t.Errorf("phase = %q", got.state.Phase)
+	}
+}
+
+func TestFinishKeepsUnconfirmedText(t *testing.T) {
+	partial := func(text, preview string) engine.Event {
+		ev := engine.Event{Type: engine.EventResult, Start: 1, End: 3, Preview: preview}
+		if text != "" {
+			ev.Tokens = []engine.Token{{Text: text}}
+		}
+		return ev
+	}
+	start, end := 1.0, 3.0
+	final := engine.Event{Type: engine.EventResult, Final: true, Start: 1, End: 3,
+		Tokens: []engine.Token{{Text: "今日はいい天気です", Start: &start, End: &end}}}
+	for _, c := range []struct {
+		name   string
+		events []engine.Event
+		want   []string
+	}{
+		{"nothing confirmed", []engine.Event{partial("", "今日はいい天気")}, []string{"今日はいい天気"}},
+		{"partly confirmed", []engine.Event{partial("今日は", "いい天気")}, []string{"今日はいい天気"}},
+		{"spaces", []engine.Event{partial(" The weather", " is nice today")}, []string{"The weather is nice today"}},
+		{"only the latest", []engine.Event{partial("今日は", "いいペンキ"), partial("今日は", "いい天気")}, []string{"今日はいい天気"}},
+		{"gone from the screen", []engine.Event{partial("", "うん"), partial("", "")}, nil},
+		{"confirmed since", []engine.Event{partial("今日は", "いい天気"), final}, []string{"今日はいい天気です"}},
+		{"first sentence committed", []engine.Event{partial("皆さん、こんばんは。今日は", "新しい"), partial("", "皆さん、こんばんは。今日は新しいボス")},
+			[]string{"皆さん、こんばんは。", "今日は新しいボス"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var got lifecycleLog
+			s := newSession(Config{CommitVolatileSentences: true, Src: "ja", Tgt: "zh", Translator: upper{}, OnLine: got.onLine}, got.onState)
+			for _, ev := range c.events {
+				s.handle(ev)
+			}
+			s.Finish()
+			got.mu.Lock()
+			defer got.mu.Unlock()
+			var kept []string
+			for _, l := range got.state.Lines {
+				kept = append(kept, l.Src)
+				if l.Outcome != Translated {
+					t.Errorf("%q not translated: %v", l.Src, l.Outcome)
+				}
+			}
+			if !slices.Equal(kept, c.want) {
+				t.Errorf("kept %q, want %q", kept, c.want)
+			}
+			if left := got.state.PendingText(); left != "" {
+				t.Errorf("still pending: %q", left)
+			}
+		})
 	}
 }
 
