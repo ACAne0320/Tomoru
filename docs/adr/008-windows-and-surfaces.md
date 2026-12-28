@@ -102,7 +102,13 @@ repeated here.
     type, and the shell posts "… is ready" instead: a window over the whole work area covered
     every new window opened from another app (#185, 2026-11-30). On KWin, a layer surface taller
     than the screen was centered on it, 40 px above where the subtitles were laid out. Windows
-    keeps the whole window: its screenshot tool was not measured.
+    keeps the whole window (its screenshot tool was not measured), `shortOfScreen` narrower than
+    the screen. Explorer takes a topmost window over a whole screen for a full-screen app: the
+    taskbar stops being topmost, so other windows cover it, one that hides itself no longer comes
+    back, and Do Not Disturb turns on. One pixel short on any side is enough, while the
+    `NonRudeHWND` window property alone changed nothing (#291, Windows 11 build 26300,
+    2026-12-29). `windowOptions` gives the place as `Position`, because MyGo centers a window whose
+    `X` and `Y` are both 0: on Windows the subtitles showed 40 px above where they were laid out.
 18. `windowOptions` sets `DisableFullScreen` with `SetVisibleOnAllWorkspaces`, which MyGo turns
     into an auxiliary of other apps' full-screen Spaces (egoist/mygo#309), the way macOS documents
     for showing over them.
@@ -292,8 +298,10 @@ are only tested by hand.
 
 ## Evidence
 
-- `app/internal/ui/overlay/overlay_test.go`: `TestWindowOverFullScreen`, `TestFitsDrawing`, `TestToolbarLine`,
-  `TestInputRegion`, `TestParks`, `TestWakesWatcher`, `TestSceneMenu`, `TestUnlock`.
+- `app/internal/ui/overlay/overlay_test.go`: `TestWindowOverFullScreen`, `TestWindowStartsOnItsFrame`,
+  `TestFitsDrawing`, `TestToolbarLine`,
+  `TestInputRegion`, `TestParks`, `TestWakesWatcher`, `TestSceneMenu`, `TestUnlock`;
+  `app/internal/ui/overlay/fit_other_test.go` (Windows): `TestNeverCoversScreen`.
 - `app/internal/ui/subtitle/subtitle_test.go`: `TestVisible`, `TestFailure`, `TestBalance`.
 - `app/internal/ui/shared/names_test.go`: the engines' names, `CloudName` among them.
 - `app/internal/ui/overlay/meeting_test.go`: `TestMeetingPanel`, `TestMeetingFollowsNewest`,

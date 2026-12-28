@@ -7,6 +7,8 @@ import (
 
 const fitsWindow = true
 
+const shortOfScreen = 0
+
 func hasChildWindows(win *mygo.Window) bool {
 	children := objc.ID(win.NativeHandle()).Send(objc.RegisterName("childWindows"))
 	return children != 0 && objc.Send[int](children, objc.RegisterName("count")) > 0

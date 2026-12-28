@@ -70,7 +70,7 @@ func New(k *core.Core, nav shared.Nav) *Overlay {
 	o.frame = o.whole()
 	o.waylandWindow = isWaylandWindow()
 	o.asked = placement{frame: o.frame}
-	o.win = mygo.NewWindow(windowOptions(o.area, ui.View(o.View)))
+	o.win = mygo.NewWindow(windowOptions(o.frame, ui.View(o.View)))
 	toolWindow(o.win)
 	looksActive(o.win)
 	o.win.SetVisibleOnAllWorkspaces(true)
@@ -86,10 +86,10 @@ func New(k *core.Core, nav shared.Nav) *Overlay {
 	return o
 }
 
-func windowOptions(area mygo.Rectangle, content mygo.Content) mygo.WindowOptions {
+func windowOptions(frame mygo.Rectangle, content mygo.Content) mygo.WindowOptions {
 	return mygo.WindowOptions{
-		Title: "Tomoru", X: area.X, Y: area.Y,
-		Width: area.Width, Height: area.Height + below, Hidden: true,
+		Title: "Tomoru", Position: &mygo.Point{X: frame.X, Y: frame.Y},
+		Width: frame.Width, Height: frame.Height, Hidden: true,
 		Frameless: true, Transparent: true, AlwaysOnTop: true, SkipTaskbar: true, IgnoreMouseEvents: true,
 		DisableFullScreen: true, DisableShadow: true, DisableResize: true,
 		Content: content,

@@ -29,6 +29,17 @@ func TestWindowOverFullScreen(t *testing.T) {
 	}
 }
 
+func TestWindowStartsOnItsFrame(t *testing.T) {
+	frame := mygo.Rectangle{Width: 1000, Height: 600}
+	opts := windowOptions(frame, nil)
+	if at := opts.Position; at == nil || *at != (mygo.Point{}) {
+		t.Errorf("at %v, so a window at the screen's corner is centered", at)
+	}
+	if opts.Width != frame.Width || opts.Height != frame.Height {
+		t.Errorf("%d by %d, not %+v", opts.Width, opts.Height, frame)
+	}
+}
+
 func TestSubtitles(t *testing.T) {
 	k := coretest.New()
 	o := &Overlay{core: k, nav: &coretest.Nav{}}
