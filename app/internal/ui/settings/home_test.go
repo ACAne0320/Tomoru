@@ -90,6 +90,14 @@ func TestHomeError(t *testing.T) {
 	if err := tt.Click(locales.OpenEngines()); err != nil || s.Tab != "engines" {
 		t.Errorf("open engines: %v, tab %q", err, s.Tab)
 	}
+	id := k.AddScene("FF7")
+	k.UpdateScene(id, func(sc *scene.Scene) { sc.MT = prefs.EndpointEngine("gone") })
+	k.SetScene(id)
+	s.Tab, k.Err = "home", core.ErrNoEndpoint
+	tt.Frame()
+	if err := tt.Click(locales.OpenScenes()); err != nil || s.Tab != "scenes" || s.sceneEdit.scene != id {
+		t.Errorf("open scenes: %v, tab %q, scene %q", err, s.Tab, s.sceneEdit.scene)
+	}
 	s.Tab, k.Err = "home", errors.New("network")
 	tt.Frame()
 	if err := tt.Click(locales.Retry()); err != nil || !k.Started {

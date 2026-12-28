@@ -168,6 +168,14 @@ func EngineName(e core.Engine) string {
 	return e.ID
 }
 
+func TranslationError(err error) string {
+	if errors.Is(err, core.ErrModelMissing) || errors.Is(err, core.ErrModelsMoving) || errors.Is(err, core.ErrModelBusy) || errors.Is(err, core.ErrNoEngine) ||
+		errors.Is(err, core.ErrNoEndpoint) || errors.Is(err, core.ErrMTCloudKey) || errors.As(err, new(core.LocalError)) {
+		return ErrorText(err)
+	}
+	return err.Error()
+}
+
 func ErrorText(err error) string {
 	if err == nil {
 		return ""
@@ -195,6 +203,8 @@ func ErrorText(err error) string {
 		return why
 	}
 	switch {
+	case errors.Is(err, core.ErrNoEngine):
+		return locales.ErrNoEngine()
 	case errors.Is(err, core.ErrNoEndpoint):
 		return locales.ErrNoEndpoint()
 	case errors.Is(err, core.ErrNoVision):
@@ -239,7 +249,7 @@ func ErrorFix(err error) Fix {
 	case core.IsExited(err):
 		return FixRetry
 	case errors.Is(err, core.ErrModelMissing), errors.Is(err, core.ErrASRMissing), errors.Is(err, core.ErrNoASR),
-		errors.Is(err, core.ErrASRCloudKey), errors.Is(err, core.ErrMTCloudKey), errors.Is(err, core.ErrNoEndpoint), errors.Is(err, core.ErrNoVision),
+		errors.Is(err, core.ErrASRCloudKey), errors.Is(err, core.ErrMTCloudKey), errors.Is(err, core.ErrNoEngine), errors.Is(err, core.ErrNoEndpoint), errors.Is(err, core.ErrNoVision),
 		errors.Is(err, qwencloud.ErrAuth), errors.Is(err, openai.ErrAuth), errors.Is(err, batch.ErrBehind):
 		return FixEngines
 	case errors.As(err, &e) && e.Code == "no-permission":
@@ -250,11 +260,26 @@ func ErrorFix(err error) Fix {
 	return FixRetry
 }
 
-func FixButton(c *ui.Context, k *core.Core, err error, engines func()) {
+func sceneEngineGone(k *core.Core, err error) bool {
+	if !errors.Is(err, core.ErrNoEngine) && !errors.Is(err, core.ErrNoEndpoint) {
+		return false
+	}
+	gone := func(kind core.Kind) bool {
+		chosen := k.SceneEngine(k.Preferences().Scene, kind)
+		_, ok := k.Engine(kind, chosen)
+		return chosen != "" && !ok
+	}
+	return gone(core.ASR) || gone(core.MT)
+}
+
+func FixButton(c *ui.Context, k *core.Core, err error, open func(Page)) {
 	icon, label, do := assets.Reset, locales.Retry(), k.Start
 	switch ErrorFix(err) {
 	case FixEngines:
-		icon, label, do = assets.Languages, locales.OpenEngines(), engines
+		icon, label, do = assets.Languages, locales.OpenEngines(), func() { open(PageEngines) }
+		if sceneEngineGone(k, err) {
+			label, do = locales.OpenScenes(), func() { open(PageScenes) }
+		}
 	case FixAccess:
 		icon, label, do = assets.Settings, locales.OpenSystemSettings(), kit.OpenScreenSettings
 	}

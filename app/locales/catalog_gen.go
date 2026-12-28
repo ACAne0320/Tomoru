@@ -2421,6 +2421,22 @@ func (msgs Messages) ErrLocal() string {
 	return Catalog.Format(msgs.locale, "errLocal", nil)
 }
 
+// ErrNoEngine says "This version of Tomoru doesn't have the chosen engine."
+// in the language the app shows.
+//
+// Why translating could not start: the engine chosen is one this version
+// doesn't know.
+func ErrNoEngine() string { return In(i18n.Locale()).ErrNoEngine() }
+
+// ErrNoEngine says "This version of Tomoru doesn't have the chosen engine."
+// in the language of msgs.
+//
+// Why translating could not start: the engine chosen is one this version
+// doesn't know.
+func (msgs Messages) ErrNoEngine() string {
+	return Catalog.Format(msgs.locale, "errNoEngine", nil)
+}
+
 // ErrNoEndpoint says "The translation API chosen was deleted."
 // in the language the app shows.
 //
@@ -5429,7 +5445,7 @@ func (msgs Messages) SceneEngineDefault(name string) string {
 	return Catalog.Format(msgs.locale, "sceneEngineDefault", map[string]any{"name": name})
 }
 
-// SceneEngineUnavailable says "{name} can't be used now, so the default is used."
+// SceneEngineUnavailable says "{name} can't be used now."
 // in the language the app shows.
 //
 // Under a scene's recognition or translation picker, when the one it chose
@@ -5438,7 +5454,7 @@ func SceneEngineUnavailable(name string) string {
 	return In(i18n.Locale()).SceneEngineUnavailable(name)
 }
 
-// SceneEngineUnavailable says "{name} can't be used now, so the default is used."
+// SceneEngineUnavailable says "{name} can't be used now."
 // in the language of msgs.
 //
 // Under a scene's recognition or translation picker, when the one it chose
@@ -6681,6 +6697,22 @@ func HomeOpenStats() string { return In(i18n.Locale()).HomeOpenStats() }
 // page.
 func (msgs Messages) HomeOpenStats() string {
 	return Catalog.Format(msgs.locale, "homeOpenStats", nil)
+}
+
+// OpenScenes says "Open Scenes"
+// in the language the app shows.
+//
+// Home page and menu bar panel: the button by an error that goes to the
+// Scenes page, where it is fixed. Name the page as the sidebar does.
+func OpenScenes() string { return In(i18n.Locale()).OpenScenes() }
+
+// OpenScenes says "Open Scenes"
+// in the language of msgs.
+//
+// Home page and menu bar panel: the button by an error that goes to the
+// Scenes page, where it is fixed. Name the page as the sidebar does.
+func (msgs Messages) OpenScenes() string {
+	return Catalog.Format(msgs.locale, "openScenes", nil)
 }
 
 // OpenEngines says "Open Speech & translation"

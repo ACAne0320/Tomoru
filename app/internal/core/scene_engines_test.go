@@ -147,6 +147,9 @@ func TestSceneEngineCannotRun(t *testing.T) {
 			})
 			told := func(when string) {
 				t.Helper()
+				if c.Running {
+					f.flush(t, 1)
+				}
 				if c.Running || !errors.Is(c.Err, tc.want) || c.Active(tc.kind) != tc.id {
 					t.Errorf("%s: running %v, err %v, uses %q", when, c.Running, c.Err, c.Active(tc.kind))
 				}

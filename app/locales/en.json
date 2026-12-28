@@ -717,6 +717,10 @@
   "@errLocal": {
     "description": "Why translating stopped."
   },
+  "errNoEngine": "This version of Tomoru doesn't have the chosen engine.",
+  "@errNoEngine": {
+    "description": "Why translating could not start: the engine chosen is one this version doesn't know."
+  },
   "errNoEndpoint": "The translation API chosen was deleted.",
   "@errNoEndpoint": {
     "description": "Why translating could not start."
@@ -1843,7 +1847,7 @@
       }
     }
   },
-  "sceneEngineUnavailable": "{name} can't be used now, so the default is used.",
+  "sceneEngineUnavailable": "{name} can't be used now.",
   "@sceneEngineUnavailable": {
     "description": "Under a scene's recognition or translation picker, when the one it chose was deleted or can't run.",
     "placeholders": {
@@ -2264,6 +2268,10 @@
   "homeOpenStats": "Open Statistics",
   "@homeOpenStats": {
     "description": "Home page: the button by the lines by day that goes to the statistics page."
+  },
+  "openScenes": "Open Scenes",
+  "@openScenes": {
+    "description": "Home page and menu bar panel: the button by an error that goes to the Scenes page, where it is fixed. Name the page as the sidebar does."
   },
   "openEngines": "Open Speech & translation",
   "@openEngines": {

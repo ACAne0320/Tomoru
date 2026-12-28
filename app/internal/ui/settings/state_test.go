@@ -276,7 +276,11 @@ func TestUILanguageBackToSystem(t *testing.T) {
 
 func TestSceneEngines(t *testing.T) {
 	st := &coretest.Models{St: map[string]models.Status{"local-2b": {State: models.Ready}}}
-	k := coretest.NewWith(func(d *core.Deps) { d.Models = st })
+	short := false
+	k := coretest.NewWith(func(d *core.Deps) {
+		d.Models = st
+		d.Memory = func() (uint64, bool) { return 1 << 30, short }
+	})
 	id := k.AddScene("FF7")
 	name := func(kind core.Kind, engine string) string {
 		e, _ := k.Engine(kind, engine)
@@ -300,9 +304,21 @@ func TestSceneEngines(t *testing.T) {
 	if k.SceneEngine(id, core.MT) != "local-2b" || !tt.HasText(name(core.MT, "local-2b")) {
 		t.Fatalf("chose %q, texts %q", k.SceneEngine(id, core.MT), tt.Texts())
 	}
+	why := locales.SceneEngineUnavailable(name(core.MT, "local-2b"))
 	k.DeleteModel("local-2b")
 	tt.Frame()
-	if !tt.HasText(auto) || !tt.HasText(locales.SceneEngineUnavailable(name(core.MT, "local-2b"))) || k.SceneActive(id, core.MT) != k.InUse(core.MT) {
+	if tt.HasText(auto) || !tt.HasText(name(core.MT, "local-2b")) || !tt.HasText(why) {
 		t.Errorf("deleted: texts %q", tt.Texts())
+	}
+	st.St["local-2b"] = models.Status{State: models.Ready}
+	short = true
+	tt.Frame()
+	if tt.HasText(why) || !tt.HasText(name(core.MT, "local-2b")) {
+		t.Errorf("downloaded again, short of memory: texts %q", tt.Texts())
+	}
+	k.UpdateScene(id, func(sc *scene.Scene) { sc.MT = "" })
+	tt.Frame()
+	if !tt.HasText(auto) {
+		t.Errorf("follows the default: texts %q", tt.Texts())
 	}
 }

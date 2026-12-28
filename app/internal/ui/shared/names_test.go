@@ -96,6 +96,7 @@ func TestErrorText(t *testing.T) {
 		batch.ErrBehind:                                 locales.ErrAsrBehind(),
 		fmt.Errorf("dial: %w", proxy.ErrInvalid):        locales.ErrProxyInvalid(),
 		core.ErrNoVision:                                locales.ErrNoVision(),
+		core.ErrNoEngine:                                locales.ErrNoEngine(),
 		core.LocalError{Err: errors.New("x")}:           locales.ErrLocal(),
 		core.LocalASRError{Err: errors.New("x")}:        locales.ErrAsrLocal(),
 		core.LocalASRStoppedError{Err: errors.New("x")}: locales.ErrAsrLocalStopped(),
@@ -109,6 +110,7 @@ func TestErrorText(t *testing.T) {
 func TestErrorFix(t *testing.T) {
 	for err, want := range map[error]Fix{
 		core.ErrMTCloudKey:                                    FixEngines,
+		core.ErrNoEngine:                                      FixEngines,
 		fmt.Errorf("start: %w", core.ErrNoASR):                FixEngines,
 		openai.ErrAuth:                                        FixEngines,
 		batch.ErrBehind:                                       FixEngines,

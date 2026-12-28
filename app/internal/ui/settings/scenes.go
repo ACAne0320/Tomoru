@@ -156,28 +156,27 @@ func (s *Settings) sceneEngine(c *ui.Context, id string, kind core.Kind, label s
 		}
 		return shared.EngineName(e)
 	}
-	chosen, active := k.SceneEngine(id, kind), k.SceneActive(id, kind)
-	follows := chosen == "" || chosen != active
+	chosen := k.SceneEngine(id, kind)
 	auto := locales.SceneEngineDefault(name(k.InUse(kind)))
 	value := auto
-	if !follows {
+	if chosen != "" {
 		value = name(chosen)
 	}
 	fieldLabel(c, label)
 	ui.Row(c).MinWidth(0).Children(func() {
 		kit.Picker(c, value, func(m *ui.Menu) {
-			if m.Item(auto).Checked(follows).Chosen() && chosen != "" {
+			if m.Item(auto).Checked(chosen == "").Chosen() && chosen != "" {
 				k.SetSceneEngine(id, kind, "")
 			}
 			m.Separator()
 			for _, e := range k.UsableEngines(kind) {
-				if m.Item(shared.EngineName(e)).Checked(!follows && e.ID == chosen).Chosen() && e.ID != chosen {
+				if m.Item(shared.EngineName(e)).Checked(e.ID == chosen).Chosen() && e.ID != chosen {
 					k.SetSceneEngine(id, kind, e.ID)
 				}
 			}
 		}).Label(label).Shrink(1)
 	})
-	if chosen != "" && follows {
+	if e, ok := k.Engine(kind, chosen); chosen != "" && (!ok || !k.Startable(e)) {
 		col := 2
 		if stack {
 			col = 1
