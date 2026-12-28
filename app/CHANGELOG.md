@@ -21,6 +21,9 @@
 - When the settings, scenes or statistics file is damaged, Tomoru keeps it beside the new one, as
   `settings.damaged.json` for example, and tells you once where it is. Before, it was overwritten.
   ([#287](https://github.com/ACAne0320/Tomoru/issues/287))
+- When the engine chosen for pictures isn't in this version, or can't read pictures, the picture's
+  card says so. Before, the picture went to Index-Translate in the cloud.
+  ([#293](https://github.com/ACAne0320/Tomoru/issues/293))
 
 ## 0.3.2
 

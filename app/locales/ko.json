@@ -166,7 +166,7 @@
   "errLocal": "기기 내 번역 모델을 실행하지 못했어요.",
   "errNoEngine": "이 버전의 Tomoru에는 {name}이(가) 없어요.",
   "errNoEndpoint": "선택한 번역 API가 삭제됐어요.",
-  "errNoVision": "이미지용으로 선택한 API는 이미지를 읽지 못해요.",
+  "errNoVision": "이미지용으로 선택한 엔진은 이미지를 읽지 못해요.",
   "errProxyInvalid": "환경설정의 프록시 주소가 올바르지 않아요.",
   "needsMemory": "메모리 {gb}GB 필요",
   "needsVram": "VRAM {gb}GB 필요",

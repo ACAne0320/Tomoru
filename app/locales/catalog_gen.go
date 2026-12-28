@@ -2453,18 +2453,18 @@ func (msgs Messages) ErrNoEndpoint() string {
 	return Catalog.Format(msgs.locale, "errNoEndpoint", nil)
 }
 
-// ErrNoVision says "The API chosen for pictures can't read them."
+// ErrNoVision says "The engine chosen for pictures can't read them."
 // in the language the app shows.
 //
-// Why a picture was not translated: the user's API chosen for pictures was
-// found to read none.
+// Why a picture was not translated: the engine chosen for pictures reads
+// none.
 func ErrNoVision() string { return In(i18n.Locale()).ErrNoVision() }
 
-// ErrNoVision says "The API chosen for pictures can't read them."
+// ErrNoVision says "The engine chosen for pictures can't read them."
 // in the language of msgs.
 //
-// Why a picture was not translated: the user's API chosen for pictures was
-// found to read none.
+// Why a picture was not translated: the engine chosen for pictures reads
+// none.
 func (msgs Messages) ErrNoVision() string {
 	return Catalog.Format(msgs.locale, "errNoVision", nil)
 }
