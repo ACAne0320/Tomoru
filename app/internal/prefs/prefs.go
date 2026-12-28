@@ -283,10 +283,9 @@ func Load(path, locale string) (Prefs, error) {
 	var err error
 	if b, rerr := atomicfile.Read(path); rerr == nil {
 		var old legacy
-		if err = json.Unmarshal(b, &p); err == nil {
-			json.Unmarshal(b, &old)
-			p.migrate(old)
-		}
+		err = json.Unmarshal(b, &p)
+		json.Unmarshal(b, &old)
+		p.migrate(old)
 	} else if !errors.Is(rerr, fs.ErrNotExist) {
 		err = rerr
 	}

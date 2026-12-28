@@ -146,6 +146,47 @@ func TestPartlyLoadedFilesKeepTheRest(t *testing.T) {
 	}
 }
 
+func TestScenesWithABadDateStay(t *testing.T) {
+	dir := dataDir(t)
+	scenes, err := scene.Load(filepath.Join(dir, "scenes.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	scenes[1].Terms[0].Added = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	if err := scene.Save(filepath.Join(dir, "scenes.json"), scenes); err != nil {
+		t.Fatal(err)
+	}
+	damaged := bytes.Replace(readFile(t, dir, "scenes.json"), []byte("2026-12-01T00:00:00Z"), []byte("2026-12-01"), 1)
+	writeFile(t, dir, "scenes.json", damaged)
+	for range 2 {
+		c := startIn(t, dir)
+		if len(c.Scenes) != 2 || c.Prefs.Scene != "ff7" {
+			t.Errorf("%d scenes, %q in use", len(c.Scenes), c.Prefs.Scene)
+		}
+		c.Shutdown()
+	}
+	if got := readFile(t, dir, "scenes.damaged.json"); !bytes.Equal(got, damaged) {
+		t.Errorf("kept %q", got)
+	}
+}
+
+func TestUnreadFileThatClearsIsNotMoved(t *testing.T) {
+	dir := dataDir(t)
+	healthy := readFile(t, dir, "scenes.json")
+	release := holdInPlace(t, dir, "scenes.json")
+	c, _ := newCore(t)
+	path := filepath.Join(dir, "scenes.json")
+	unread := &fs.PathError{Op: "open", Path: path, Err: fs.ErrPermission}
+	cleared := time.AfterFunc(100*time.Millisecond, release)
+	c.keepDamaged(&path, unread, asideAfter(unread))
+	if cleared.Stop() {
+		release()
+	}
+	if got := readFile(t, dir, "scenes.json"); !bytes.Equal(got, healthy) || path != "" {
+		t.Errorf("a file that was only held was moved, saving to %q", path)
+	}
+}
+
 func TestEarlierDamagedFileStays(t *testing.T) {
 	dir := dataDir(t)
 	for _, name := range dataFiles {

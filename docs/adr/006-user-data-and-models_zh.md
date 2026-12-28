@@ -29,7 +29,7 @@
 17. `process.warm`（`server.go`）每次启动都用一个与应用请求相同形式的请求预热服务器（一句话；有投影器时再加一张图片）。GPU 第一次运行时，Vulkan 要花 10 到 40 秒构建程序，驱动会把它们存在磁盘上，但应用无从得知是否已经存过。该请求有自己的 2 分钟 context，调用方放弃后仍会完成，让下次启动不必重新构建；失败只会让第一次翻译变慢。
 18. `app/mygo.json` 的 `windows.installerInclude` 指向的 `installer.nsh` 给 Windows 卸载程序加了一页，上面有一个默认勾选的框：同时删除设置、字幕记录和已下载的模型（#230）。勾选时，卸载程序在删除应用文件夹前运行 `Tomoru.exe -remove-data`：应用知道自己的数据放在哪里，包括用户选的模型文件夹；`core.RemoveData` 删除用户接口和云服务保存的密钥、每个模型文件夹里清单列出的模型文件（模型的子文件夹和整个文件夹都是空了才删，从不删里面别的文件），以及设置、日志和缓存文件夹；删之前先关掉 MyGo 一直开着的崩溃日志，因为 Windows 删不掉打开着的文件。不勾选时全部保留，重装排查问题不用重新下载模型；正因如此模型不放进应用文件夹，MyGo 的卸载程序会删掉整个应用文件夹。静默卸载（`/S`）不显示这一页，什么也不删。
 19. 首次引导的语音识别这一步在本地模型卡片下面显示「模型文件夹」和路径，旁边有和设置里一样的「更改…」（`Guide.modelsFolder`，`app/internal/ui/guide/engines.go`）：最初的模型是在引导里下载的，而 Windows 上默认文件夹在系统盘，往往是最小的那块（#230）。Windows 没有系统自带的识别，用户必须在识别这一步下载模型；翻译这一步默认用云端，不再重复这一行，否则会把云端的卡片挤出视野。
-20. `settings.json`、`scenes.json` 或 `stats.json` 存在却读不出来时，在保存任何内容之前先留在旁边，名为 `settings.damaged.json`，再有就是 `settings.damaged-2.json`（`keepDamaged`，`app/internal/core/damaged.go`；#287）。一般是移走；设置或场景里只有某个值类型不对时，其余内容照常载入使用，所以是复制一份，并立即保存其余内容。移不走也复制不了的文件保持原样，下次启动前不再往里面保存。
+20. `settings.json`、`scenes.json` 或 `stats.json` 存在却读不出来时，在保存任何内容之前先留在旁边，名为 `settings.damaged.json`，再有就是 `settings.damaged-2.json`（`keepDamaged`，`app/internal/core/damaged.go`；#287）。一般是移走；设置或场景能解析、只是某个值类型不对或日期写错时，其余内容照常载入使用，所以是复制一份，并立即保存其余内容。移不走也复制不了的文件保持原样，下次启动前不再往里面保存。根本读不了的文件只试着移一次（`MoveAsideNow`）：可能是别的程序占着一个完好的文件，重试期间又放开了。统计和设置一样在后台保存，因为 `atomicfile.Write` 要等写入磁盘。
 21. `Prefs.KeptFiles` 记住这些文件的路径，直到主页或首次引导的第一页显示过（`Core.TakeDamagedFiles`）：登录时启动或自动开始翻译时，Tomoru 可能直到退出都没开过窗口，提示就没人看到了。
 
 ## 影响与取舍
@@ -46,5 +46,5 @@
 - `app/internal/models/remove_test.go`：`TestRemove`。
 - `app/internal/core/remove_test.go`：`TestRemoveData`。
 - `app/internal/atomicfile/aside_test.go`：`TestRetry`。
-- `app/internal/core/damaged_test.go`：`TestDamagedFileKept`、`TestEarlierDamagedFileStays`、`TestDamagedFileThatCannotMoveIsNotWritten`、`TestSeveralDamagedFilesToldTogetherOnceSeen`。
+- `app/internal/core/damaged_test.go`：`TestDamagedFileKept`、`TestEarlierDamagedFileStays`、`TestDamagedFileThatCannotMoveIsNotWritten`、`TestSeveralDamagedFilesToldTogetherOnceSeen`、`TestScenesWithABadDateStay`、`TestUnreadFileThatClearsIsNotMoved`。
 - `app/internal/models/server_test.go`：`TestWarm`、`TestWarmExit`、`TestServerReleaseLeavesTheExitToStop`、`TestEnsureStartsAfterTheReleasedChildExits`、`TestReleaseDoesNotWaitForAnEnsureWaitingOnTheOldChild`。

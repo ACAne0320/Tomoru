@@ -266,6 +266,10 @@ func (c *Core) changed() {
 func (c *Core) SavePrefs() {
 	c.PreferencesService.save(c.deps.PrefsPath, &c.files)
 	c.SceneService.save(c.deps.ScenesPath, &c.files)
+	c.saveFiles()
+}
+
+func (c *Core) saveFiles() {
 	if c.files.dirty() {
 		c.work.Go(func() { c.files.flush(c.postSaveErr) })
 	}

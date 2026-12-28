@@ -48,6 +48,9 @@ func TestToday(t *testing.T) {
 		t.Errorf("usage %+v", l)
 	}
 
+	if err := c.FlushSettings(); err != nil {
+		t.Fatal(err)
+	}
 	d := New(prefs.Default("zh-Hans"), Deps{Post: func(func()) {}, StatsPath: c.deps.StatsPath, Now: func() time.Time { return now }})
 	if got := d.TodayStats(); got != want {
 		t.Errorf("read back %+v", got)

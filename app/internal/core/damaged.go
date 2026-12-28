@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log"
 
 	"tomoru/internal/atomicfile"
@@ -30,15 +31,19 @@ func (c *Core) keepDamaged(path *string, err error, aside func(string) (string, 
 }
 
 func asideAfter(err error) func(string) (string, error) {
-	if partlyLoaded(err) {
+	switch {
+	case unread(err):
+		return atomicfile.MoveAsideNow
+	case partlyLoaded(err):
 		return atomicfile.CopyAside
 	}
 	return atomicfile.MoveAside
 }
 
+func unread(err error) bool { return errors.As(err, new(*fs.PathError)) }
+
 func partlyLoaded(err error) bool {
-	var wrongType *json.UnmarshalTypeError
-	return errors.As(err, &wrongType)
+	return !unread(err) && !errors.As(err, new(*json.SyntaxError))
 }
 
 func (c *Core) TakeDamagedFiles() DamagedFiles {

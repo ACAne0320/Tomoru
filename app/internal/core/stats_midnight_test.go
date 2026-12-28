@@ -43,6 +43,9 @@ func TestOvernightIdleSessionKeepsYesterdaySubtitles(t *testing.T) {
 	if got := c.Usage(); !reflect.DeepEqual(got, preview) {
 		t.Fatalf("stopping changed daily attribution: %+v", got)
 	}
+	if err := c.FlushSettings(); err != nil {
+		t.Fatal(err)
+	}
 	d := New(prefs.Default("zh-Hans"), Deps{Post: func(func()) {}, StatsPath: c.deps.StatsPath, Now: func() time.Time { return now }})
 	defer d.Shutdown()
 	if got := d.TodayStats(); got != wantToday {

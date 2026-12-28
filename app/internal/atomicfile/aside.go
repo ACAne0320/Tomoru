@@ -22,11 +22,15 @@ func Rename(from, to string) error {
 	return retry(func() error { return os.Rename(from, to) })
 }
 
-func MoveAside(path string) (kept string, err error) {
+func MoveAside(path string) (kept string, err error) { return moveAside(path, Rename) }
+
+func MoveAsideNow(path string) (kept string, err error) { return moveAside(path, os.Rename) }
+
+func moveAside(path string, rename func(from, to string) error) (kept string, err error) {
 	if kept, err = freeName(path); err != nil {
 		return "", err
 	}
-	return kept, Rename(path, kept)
+	return kept, rename(path, kept)
 }
 
 func CopyAside(path string) (kept string, err error) {

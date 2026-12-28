@@ -104,9 +104,12 @@ already say the rest.
 20. A `settings.json`, `scenes.json` or `stats.json` that is there but doesn't load is kept beside
     itself as `settings.damaged.json`, then `settings.damaged-2.json`, before anything is saved over
     it (`keepDamaged`, `app/internal/core/damaged.go`; #287). It is moved, except settings or scenes
-    with a value of the wrong type: the rest of those loads and stays in use, so the file is copied
-    and the rest saved at once. One that can't be moved or copied is left as it is, and nothing is
-    saved to it until the next start.
+    that parse but hold a value of the wrong type or a bad date: the rest of those loads and stays
+    in use, so the file is copied and the rest saved at once. One that can't be moved or copied is
+    left as it is, and nothing is saved to it until the next start. One that couldn't be read at all
+    is moved at the first try or not (`MoveAsideNow`): another program may hold a healthy file and
+    let go while we try again. The statistics are saved in the background, as settings are:
+    `atomicfile.Write` waits for the disk.
 21. `Prefs.KeptFiles` keeps the paths of those files until Home or the guide's first page has shown
     them (`Core.TakeDamagedFiles`): started at login or with translation starting by itself, Tomoru
     may quit with no window ever opened, and the notice would go unseen.
@@ -131,6 +134,7 @@ Each llama-server start costs one warm-up request, short once the driver has its
 - `app/internal/core/remove_test.go`: `TestRemoveData`.
 - `app/internal/atomicfile/aside_test.go`: `TestRetry`.
 - `app/internal/core/damaged_test.go`: `TestDamagedFileKept`, `TestEarlierDamagedFileStays`,
-  `TestDamagedFileThatCannotMoveIsNotWritten`, `TestSeveralDamagedFilesToldTogetherOnceSeen`.
+  `TestDamagedFileThatCannotMoveIsNotWritten`, `TestSeveralDamagedFilesToldTogetherOnceSeen`,
+  `TestScenesWithABadDateStay`, `TestUnreadFileThatClearsIsNotMoved`.
 - `app/internal/models/server_test.go`: `TestWarm`, `TestWarmExit`, `TestServerReleaseLeavesTheExitToStop`,
   `TestEnsureStartsAfterTheReleasedChildExits`, `TestReleaseDoesNotWaitForAnEnsureWaitingOnTheOldChild`.
