@@ -42,6 +42,7 @@ type fakeRecognizer struct{ done chan struct{} }
 
 func (fakeRecognizer) Audio(engine.Event) error { return nil }
 func (f fakeRecognizer) Stop()                  {}
+func (f fakeRecognizer) Abort()                 {}
 func (f fakeRecognizer) Done() <-chan struct{}  { return f.done }
 func (fakeRecognizer) Err() error               { return nil }
 

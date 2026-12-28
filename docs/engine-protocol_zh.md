@@ -47,7 +47,7 @@ tomoru-engine watch-pointer                          发送指针的位置，直
 {"type":"hello","protocol":1,"engine":"mac","version":"0.1.0"}
 ```
 
-每个命令的第一行。app 拒绝不认识的 `protocol`。stdout 为空也是无效的握手。JSON 格式错误或 `error` 事件会终止读取方和子进程，所以出错的协议流不会让进程卡在 stdout 上。app 停止子进程时先关闭 stdin，一秒后还没退出就杀掉它。音频写入阻塞也不妨碍这样关闭。
+每个命令的第一行。app 拒绝不认识的 `protocol`。stdout 为空也是无效的握手。JSON 格式错误或 `error` 事件会终止读取方和子进程，所以出错的协议流不会让进程卡在 stdout 上。app 停止子进程时先关闭 stdin，一秒后还没退出就杀掉它。音频写入阻塞也不妨碍这样关闭。`tomoru-asr serve` 则直接杀掉。
 
 ### `state`
 

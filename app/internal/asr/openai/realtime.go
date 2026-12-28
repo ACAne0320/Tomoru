@@ -194,6 +194,11 @@ func (r *Realtime) put(x rtInput) error {
 
 func (r *Realtime) Stop() { r.stopOnce.Do(func() { close(r.quit) }) }
 
+func (r *Realtime) Abort() {
+	r.cancel()
+	r.Stop()
+}
+
 func (r *Realtime) Done() <-chan struct{} { return r.done }
 
 func (r *Realtime) Err() error { return r.err }
@@ -207,10 +212,13 @@ func (r *Realtime) Sent() float64 {
 func (r *Realtime) loop() {
 	defer close(r.done)
 	err := r.run()
-	if r.conn != nil {
-		r.conn.Close(websocket.StatusNormalClosure, "")
+	if r.ctx.Err() != nil {
+		err = nil
 	}
 	r.cancel()
+	if r.conn != nil {
+		r.conn.CloseNow()
+	}
 	r.err = err
 }
 
@@ -480,8 +488,7 @@ func (r *Realtime) write(b []byte) {
 		r.on(ev)
 	}
 	if err != nil {
-		log.Printf("openai: realtime: %v", err)
-		r.drop()
+		r.lost(err)
 	}
 }
 
@@ -503,8 +510,7 @@ func (r *Realtime) server(m serverMsg) {
 		return
 	}
 	if m.err != nil {
-		log.Printf("openai: realtime: the connection ended: %v", m.err)
-		r.drop()
+		r.lost(m.err)
 		return
 	}
 	ev := m.ev
@@ -574,6 +580,13 @@ func (r *Realtime) ackCommit(id itemID) {
 			return
 		}
 	}
+}
+
+func (r *Realtime) lost(err error) {
+	if r.ctx.Err() == nil {
+		log.Printf("openai: realtime: the connection ended: %v", err)
+	}
+	r.drop()
 }
 
 func (r *Realtime) drop() {
@@ -659,6 +672,8 @@ func (r *Realtime) finish() error {
 			r.server(m)
 		case <-deadline:
 			r.drop()
+		case <-r.ctx.Done():
+			return nil
 		}
 	}
 	for _, t := range r.turns {

@@ -24,6 +24,7 @@ import (
 type Recognizer interface {
 	Audio(engine.Event) error
 	Stop()
+	Abort()
 	Done() <-chan struct{}
 	Err() error
 }

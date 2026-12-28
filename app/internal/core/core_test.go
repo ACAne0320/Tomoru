@@ -199,6 +199,7 @@ type stubRecognizer struct{ err error }
 
 func (stubRecognizer) Audio(engine.Event) error { return nil }
 func (stubRecognizer) Stop()                    {}
+func (stubRecognizer) Abort()                   {}
 func (stubRecognizer) Done() <-chan struct{}    { return nil }
 func (r stubRecognizer) Err() error             { return r.err }
 

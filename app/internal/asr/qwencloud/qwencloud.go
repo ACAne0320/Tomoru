@@ -259,6 +259,8 @@ func (s *Session) send(c *websocket.Conn, pcm []byte) error {
 
 func (s *Session) Stop() { s.cancel() }
 
+func (s *Session) Abort() { s.Stop() }
+
 func (s *Session) Done() <-chan struct{} { return s.done }
 
 func (s *Session) Err() error {
@@ -329,7 +331,6 @@ func (s *Session) call(c *websocket.Conn, first *chunk) error {
 		case <-pings.C:
 			go s.ping(c)
 		case <-s.ctx.Done():
-			c.Close(websocket.StatusNormalClosure, "")
 			return nil
 		case err := <-read:
 			return err
