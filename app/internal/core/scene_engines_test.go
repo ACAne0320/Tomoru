@@ -154,6 +154,10 @@ func TestSceneEngineCannotRun(t *testing.T) {
 				if c.Running || !errors.Is(c.Err, tc.want) || c.Active(tc.kind) != tc.id {
 					t.Errorf("%s: running %v, err %v, uses %q", when, c.Running, c.Err, c.Active(tc.kind))
 				}
+				var failed EngineError
+				if errors.As(c.Err, &failed); tc.want != ErrNoEndpoint && failed.ID != tc.id {
+					t.Errorf("%s: blames %q, not %q", when, failed.ID, tc.id)
+				}
 			}
 			c.AddTerm(id, scene.Term{Src: said, Tgt: "Cloud"})
 			c.SetScene(id)
@@ -236,15 +240,18 @@ func TestSceneEngineFailureFreesModels(t *testing.T) {
 	c.Choose(ASR, "qwen3-asr-1.7b")
 	c.SetEngine("local-2b")
 	id := c.AddScene("FF7")
-	for engine, want := range map[string]error{"local-9b": ErrModelMissing, HyMTCloud: ErrMTCloudKey} {
-		c.UpdateScene(id, func(sc *scene.Scene) { sc.MT = engine })
+	for _, tc := range []struct {
+		engine string
+		want   error
+	}{{"local-9b", ErrModelMissing}, {HyMTCloud, ErrMTCloudKey}} {
+		c.UpdateScene(id, func(sc *scene.Scene) { sc.MT = tc.engine })
 		c.SetScene("")
 		c.Start()
 		f.flush(t, 1)
 		mt, asr := srv.releases, asrSrv.releases
 		c.SetScene(id)
-		if c.Running || !errors.Is(c.Err, want) || srv.releases == mt || asrSrv.releases == asr {
-			t.Errorf("%s: running %v, err %v, translation's server freed %d times, recognition's %d", engine, c.Running, c.Err, srv.releases-mt, asrSrv.releases-asr)
+		if c.Running || !errors.Is(c.Err, tc.want) || srv.releases == mt || asrSrv.releases == asr {
+			t.Errorf("%s: running %v, err %v, translation's server freed %d times, recognition's %d", tc.engine, c.Running, c.Err, srv.releases-mt, asrSrv.releases-asr)
 		}
 	}
 	c.SaveAPI(prefs.Service{ID: HyMTCloud}, "sk-1")

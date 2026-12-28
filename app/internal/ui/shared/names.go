@@ -176,6 +176,12 @@ func TranslationError(err error) string {
 	return err.Error()
 }
 
+func failedEngine(err error) string {
+	var failed core.EngineError
+	errors.As(err, &failed)
+	return EngineName(core.Engine{ID: failed.ID})
+}
+
 func ErrorText(err error) string {
 	if err == nil {
 		return ""
@@ -183,17 +189,16 @@ func ErrorText(err error) string {
 	if core.IsExited(err) {
 		return locales.ErrEngineExited()
 	}
+	name := failedEngine(err)
 	switch {
-	case errors.Is(err, core.ErrModelMissing):
-		return locales.ErrModelMissing()
+	case errors.Is(err, core.ErrModelMissing), errors.Is(err, core.ErrASRMissing):
+		return locales.ErrModelMissing(name)
 	case errors.Is(err, core.ErrModelsMoving):
 		return locales.ErrModelsMoving()
 	case errors.Is(err, core.ErrModelBusy):
 		return locales.ErrModelBusy()
 	case errors.Is(err, core.ErrNoASR):
 		return locales.ErrNoAsr()
-	case errors.Is(err, core.ErrASRMissing):
-		return locales.ErrAsrModelMissing()
 	case errors.Is(err, batch.ErrBehind):
 		return locales.ErrAsrBehind()
 	case errors.Is(err, proxy.ErrInvalid):
@@ -204,13 +209,13 @@ func ErrorText(err error) string {
 	}
 	switch {
 	case errors.Is(err, core.ErrNoEngine):
-		return locales.ErrNoEngine()
+		return locales.ErrNoEngine(name)
 	case errors.Is(err, core.ErrNoEndpoint):
 		return locales.ErrNoEndpoint()
 	case errors.Is(err, core.ErrNoVision):
 		return locales.ErrNoVision()
-	case errors.Is(err, core.ErrMTCloudKey):
-		return locales.ErrMtCloudKey()
+	case errors.Is(err, core.ErrMTCloudKey), errors.Is(err, core.ErrASRCloudKey):
+		return locales.ErrCloudKey(name)
 	case errors.As(err, new(core.LocalASRError)):
 		return locales.ErrAsrLocal()
 	case errors.As(err, new(core.LocalASRStoppedError)):
@@ -292,8 +297,6 @@ func asrCloudError(err error) string {
 	var qe *qwencloud.Error
 	var oe *openai.Error
 	switch {
-	case errors.Is(err, core.ErrASRCloudKey):
-		return locales.ErrAsrCloudKey()
 	case errors.Is(err, qwencloud.ErrAuth):
 		return locales.ErrAsrCloudAuth()
 	case errors.Is(err, openai.ErrAuth):

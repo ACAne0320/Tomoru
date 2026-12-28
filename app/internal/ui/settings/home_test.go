@@ -81,10 +81,10 @@ func TestHomeClock(t *testing.T) {
 
 func TestHomeError(t *testing.T) {
 	k := coretest.New()
-	k.Err = core.ErrMTCloudKey
+	k.Err = core.EngineError{ID: core.HyMTCloud, Err: core.ErrMTCloudKey}
 	s := New(k, &coretest.Nav{})
 	tt := ui.NewTester(s.View, Width, Height)
-	if !tt.HasText(locales.ErrMtCloudKey()) {
+	if !tt.HasText(locales.ErrCloudKey(locales.EngineHyMtCloud())) {
 		t.Errorf("no error: %q", tt.Texts())
 	}
 	if err := tt.Click(locales.OpenEngines()); err != nil || s.Tab != "engines" {

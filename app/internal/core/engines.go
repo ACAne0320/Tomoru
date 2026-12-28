@@ -28,6 +28,14 @@ var ErrNoVision = errors.New("the API chosen for pictures reads none")
 
 var ErrModelBusy = errors.New("another on-device model is translating the subtitles")
 
+type EngineError struct {
+	ID  string
+	Err error
+}
+
+func (e EngineError) Error() string { return e.ID + ": " + e.Err.Error() }
+func (e EngineError) Unwrap() error { return e.Err }
+
 type LocalError struct{ Err error }
 
 func (e LocalError) Error() string { return "on-device model: " + e.Err.Error() }
