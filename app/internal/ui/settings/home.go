@@ -46,7 +46,7 @@ func (s *Settings) home(c *ui.Context) {
 		shared.DamagedNotice(c, kit.NoticeCard, s.damaged)
 		if err := shared.ErrorText(k.Err); err != "" {
 			kit.NoticeCard(c, err, func() {
-				shared.FixButton(c, k, k.Err, func() { s.Tab = shared.PageEngines })
+				shared.FixButton(c, k, k.Err, s.Open)
 			})
 		}
 		if err := k.History.SaveErr; err != nil {

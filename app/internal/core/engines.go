@@ -20,11 +20,21 @@ var ErrNoASR = errors.New("no speech recognition is chosen")
 
 var ErrASRMissing = errors.New("the recognition model is not downloaded")
 
+var ErrNoEngine = errors.New("this version of Tomoru has no such engine")
+
 var ErrNoEndpoint = errors.New("the translation API is gone")
 
 var ErrNoVision = errors.New("the API chosen for pictures reads none")
 
 var ErrModelBusy = errors.New("another on-device model is translating the subtitles")
+
+type EngineError struct {
+	ID  string
+	Err error
+}
+
+func (e EngineError) Error() string { return e.ID + ": " + e.Err.Error() }
+func (e EngineError) Unwrap() error { return e.Err }
 
 type LocalError struct{ Err error }
 
@@ -100,9 +110,18 @@ func (c *Core) DeleteModel(id string) {
 	if c.Prefs.ASR == id {
 		c.Prefs.ASR = Successor(ASR)
 	}
+	runs := c.runningEngines()
+	inUse := slices.Contains(runs[:], id)
+	if inUse {
+		c.stop()
+	}
 	c.EngineService.deleteModel(id, c.keepsServer(id))
 	c.useSpeakers()
-	c.refit(was)
+	if inUse {
+		c.Start()
+	} else {
+		c.refit(was)
+	}
 	c.settingsChanged()
 }
 
@@ -160,7 +179,7 @@ func (c *Core) DeleteEndpoint(id string) (undo func()) {
 		if key != nil {
 			c.EngineService.saveKey(keyName(id), key)
 		}
-		if !c.refit(was) && c.Prefs.MT == mt && !c.Running && errors.Is(c.Err, ErrNoEndpoint) {
+		if !c.refit(was) && c.Active(MT) == mt && !c.Running && errors.Is(c.Err, ErrNoEndpoint) {
 			c.Start()
 		}
 		c.settingsChanged()

@@ -88,17 +88,22 @@ func TestSizeNote(t *testing.T) {
 
 func TestErrorText(t *testing.T) {
 	for err, want := range map[error]string{
-		nil:                                             "",
-		&engine.Error{Code: "no-permission"}:            locales.StatusNoPermission(),
-		&engine.Error{Code: "assets-failed"}:            locales.ErrAssets(),
-		&engine.Error{Code: "new", Message: "m"}:        locales.StatusStopped("m"),
-		errors.New("x"):                                 locales.StatusStopped("x"),
-		batch.ErrBehind:                                 locales.ErrAsrBehind(),
-		fmt.Errorf("dial: %w", proxy.ErrInvalid):        locales.ErrProxyInvalid(),
-		core.ErrNoVision:                                locales.ErrNoVision(),
-		core.LocalError{Err: errors.New("x")}:           locales.ErrLocal(),
-		core.LocalASRError{Err: errors.New("x")}:        locales.ErrAsrLocal(),
-		core.LocalASRStoppedError{Err: errors.New("x")}: locales.ErrAsrLocalStopped(),
+		nil:                                      "",
+		&engine.Error{Code: "no-permission"}:     locales.StatusNoPermission(),
+		&engine.Error{Code: "assets-failed"}:     locales.ErrAssets(),
+		&engine.Error{Code: "new", Message: "m"}: locales.StatusStopped("m"),
+		errors.New("x"):                          locales.StatusStopped("x"),
+		batch.ErrBehind:                          locales.ErrAsrBehind(),
+		fmt.Errorf("dial: %w", proxy.ErrInvalid): locales.ErrProxyInvalid(),
+		core.ErrNoVision:                         locales.ErrNoVision(),
+		core.EngineError{ID: "local-900b", Err: core.ErrNoEngine}:         locales.ErrNoEngine("local-900b"),
+		core.EngineError{ID: "local-2b", Err: core.ErrModelMissing}:       locales.ErrModelMissing("Index-Translate 2B"),
+		core.EngineError{ID: "sensevoice-small", Err: core.ErrASRMissing}: locales.ErrModelMissing("SenseVoice Small"),
+		core.EngineError{ID: core.HyMTCloud, Err: core.ErrMTCloudKey}:     locales.ErrCloudKey(locales.EngineHyMtCloud()),
+		core.EngineError{ID: core.QwenCloud, Err: core.ErrASRCloudKey}:    locales.ErrCloudKey(locales.EngineQwenAsr()),
+		core.LocalError{Err: errors.New("x")}:                             locales.ErrLocal(),
+		core.LocalASRError{Err: errors.New("x")}:                          locales.ErrAsrLocal(),
+		core.LocalASRStoppedError{Err: errors.New("x")}:                   locales.ErrAsrLocalStopped(),
 	} {
 		if got := ErrorText(err); got != want {
 			t.Errorf("%v: %q, want %q", err, got, want)
@@ -109,6 +114,7 @@ func TestErrorText(t *testing.T) {
 func TestErrorFix(t *testing.T) {
 	for err, want := range map[error]Fix{
 		core.ErrMTCloudKey:                                    FixEngines,
+		core.ErrNoEngine:                                      FixEngines,
 		fmt.Errorf("start: %w", core.ErrNoASR):                FixEngines,
 		openai.ErrAuth:                                        FixEngines,
 		batch.ErrBehind:                                       FixEngines,

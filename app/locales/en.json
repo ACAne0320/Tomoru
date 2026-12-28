@@ -709,13 +709,29 @@
   "@statusLoadingModel": {
     "description": "While the on-device translation model loads, before listening."
   },
-  "errModelMissing": "The on-device model isn't downloaded. Download it in Settings › Speech & translation.",
+  "errModelMissing": "{name} isn't downloaded. Download it in Settings › Speech & translation.",
   "@errModelMissing": {
-    "description": "Why translating could not start."
+    "description": "Why listening, translating or a picture could not start: the on-device model chosen, by name, is not downloaded.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "SenseVoice Small"
+      }
+    }
   },
   "errLocal": "Couldn't run the on-device translation model.",
   "@errLocal": {
     "description": "Why translating stopped."
+  },
+  "errNoEngine": "This version of Tomoru doesn't have {name}.",
+  "@errNoEngine": {
+    "description": "Why listening or translating could not start: the engine chosen, by name, is one this version doesn't have.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Hy-MT2 7B"
+      }
+    }
   },
   "errNoEndpoint": "The translation API chosen was deleted.",
   "@errNoEndpoint": {
@@ -1167,10 +1183,6 @@
   "@modelRunsOnCpu": {
     "description": "Under a model to download that runs on the CPU, as SenseVoice: that it needs no GPU."
   },
-  "errAsrModelMissing": "The speech recognition model isn't downloaded. Download it in Settings › Speech & translation.",
-  "@errAsrModelMissing": {
-    "description": "Where the subtitles show, when translating can't start: the recognition model chosen isn't downloaded."
-  },
   "errAsrLocal": "Couldn't run the on-device speech recognition model.",
   "@errAsrLocal": {
     "description": "Where the subtitles show, when the recognition model chosen to run on the device fails to start."
@@ -1222,10 +1234,6 @@
   "asrOpenAiRedecodes": "No live transcription here: Tomoru recognizes each sentence several times while it is said, which costs several times as much on a service billed by use.",
   "@asrOpenAiRedecodes": {
     "description": "Under a successful test of OpenAI-compatible recognition, when the service has no live transcription: what Tomoru does instead, and that it costs more on a billed service."
-  },
-  "errAsrCloudKey": "Cloud recognition has no API key. Set it up in Settings › Speech & translation.",
-  "@errAsrCloudKey": {
-    "description": "Where the subtitles show, when translating can't start: the cloud recognition chosen has no API key."
   },
   "errAsrCloudAuth": "Model Studio refused the API key. Check it in Settings › Speech & translation.",
   "@errAsrCloudAuth": {
@@ -1863,7 +1871,7 @@
       }
     }
   },
-  "sceneEngineUnavailable": "{name} can't be used now, so the default is used.",
+  "sceneEngineUnavailable": "{name} can't be used now.",
   "@sceneEngineUnavailable": {
     "description": "Under a scene's recognition or translation picker, when the one it chose was deleted or can't run.",
     "placeholders": {
@@ -2285,6 +2293,10 @@
   "@homeOpenStats": {
     "description": "Home page: the button by the lines by day that goes to the statistics page."
   },
+  "openScenes": "Open Scenes",
+  "@openScenes": {
+    "description": "Home page and menu bar panel: the button by an error that goes to the Scenes page, where it is fixed. Name the page as the sidebar does."
+  },
   "openEngines": "Open Speech & translation",
   "@openEngines": {
     "description": "Home page and menu bar panel: the button by an error that goes to the Speech & translation page, where it is fixed. Name the page as the sidebar does."
@@ -2589,9 +2601,15 @@
   "@mtHyMtIntro": {
     "description": "Under the API key field of Hy-MT3 on Tencent Cloud: where to get one, mtHyMtConsole linking there."
   },
-  "errMtCloudKey": "Cloud translation has no API key. Set it up in Settings › Speech & translation.",
-  "@errMtCloudKey": {
-    "description": "Where the subtitles show, when a cloud translation service is chosen without its API key."
+  "errCloudKey": "{name} has no API key. Set it up in Settings › Speech & translation.",
+  "@errCloudKey": {
+    "description": "Why listening or translating could not start: the cloud service chosen, by name, has no API key.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Qwen Cloud"
+      }
+    }
   },
   "asrCloudConsole": "Alibaba Cloud Model Studio console",
   "@asrCloudConsole": {

@@ -32,7 +32,7 @@ func TestOriginalOnly(t *testing.T) {
 	if cfg.Translator != nil || cfg.Draft || len(srv.ensured) != 0 || srv.releaseCount() != 1 {
 		t.Errorf("translator %v, draft %v, ensured %q, %d releases", cfg.Translator, cfg.Draft, srv.ensured, srv.releaseCount())
 	}
-	if e := c.runEngines; e.MT != "" || !e.Untranslated || e.ASR != "apple" {
+	if e := c.runEngines; e.MT != "" || !e.Untranslated || e.ASR != c.Prefs.ASR {
 		t.Errorf("engines %+v", e)
 	}
 	if h := c.HistoryService.policy.Load().head; !h.Untranslated || h.Tgt != "zh" {

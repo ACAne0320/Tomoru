@@ -254,7 +254,7 @@ func (s *Settings) learnTaken(c *ui.Context) {
 		kit.Caption(c, locales.Retranslating(r.Done, r.Total))
 		kit.Progress(c, float64(r.Done)/float64(max(1, r.Total)))
 	case r.Finished && r.Err != nil:
-		kit.Warning(c, r.Err.Error()).MaxLines(3)
+		kit.Warning(c, shared.TranslationError(r.Err)).MaxLines(3)
 	case r.Finished:
 		kit.Result(c, true, locales.Retranslated(r.Done), "")
 	}

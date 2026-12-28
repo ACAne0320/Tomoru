@@ -52,7 +52,7 @@ func (c *Core) Start() {
 	case p.ASR == "":
 		err = ErrNoASR
 	case !hasKey(p.ASR, p.ASRAPIs):
-		err = ErrASRCloudKey
+		err = EngineError{p.ASR, ErrASRCloudKey}
 	}
 	if err != nil {
 		c.SessionController.start(sessionRequest{Err: err})
@@ -105,6 +105,9 @@ func (c *Core) Start() {
 		providers, api, hints := c.EngineService, c.API(p.ASR), c.hints()
 		request.Prepare = func(ctx context.Context, cfg *live.Config) error {
 			cloud := providers.cloudConfig(api, "")
+			if cloud.Key == "" && NeedsKey(api.ID, api.URL) {
+				return EngineError{api.ID, ErrASRCloudKey}
+			}
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -138,7 +141,10 @@ func (c *Core) Start() {
 
 func (c *Core) localRecognizer(id string, turns func() batch.Turns) (asr.Factory, error) {
 	s, ok := asr.ByID(id)
-	if !ok || s.Cloud || s.InEngine {
+	if !ok {
+		return nil, EngineError{id, ErrNoEngine}
+	}
+	if s.Cloud || s.InEngine {
 		return nil, nil
 	}
 	var env asr.Env
@@ -148,11 +154,11 @@ func (c *Core) localRecognizer(id string, turns func() batch.Turns) (asr.Factory
 			return nil, ErrModelsMoving
 		}
 		if c.deps.Models == nil || c.deps.Models.Status(id).State != models.Ready {
-			return nil, ErrASRMissing
+			return nil, EngineError{id, ErrASRMissing}
 		}
 		if s.Model.Served() {
 			if c.deps.ASRServer == nil {
-				return nil, ErrASRMissing
+				return nil, EngineError{id, ErrASRMissing}
 			}
 			return nil, nil
 		}

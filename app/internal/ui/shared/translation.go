@@ -1,7 +1,6 @@
 package shared
 
 import (
-	"errors"
 	"strings"
 	"time"
 
@@ -72,12 +71,7 @@ func LookupResult(c *ui.Context, k *core.Core, md *markdown.Options) {
 	ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Grow(1).Gap(kit.Space(1)).Children(func() {
 			kit.Warning(c, locales.LookupFailed())
-			why := l.Err.Error()
-			if errors.Is(l.Err, core.ErrModelMissing) || errors.Is(l.Err, core.ErrModelsMoving) || errors.Is(l.Err, core.ErrModelBusy) ||
-				errors.Is(l.Err, core.ErrNoEndpoint) || errors.Is(l.Err, core.ErrMTCloudKey) || errors.As(l.Err, new(core.LocalError)) {
-				why = ErrorText(l.Err)
-			}
-			kit.Caption(c, why).MaxLines(3)
+			kit.Caption(c, TranslationError(l.Err)).MaxLines(3)
 		})
 		if kit.Button(c, kit.Plain, kit.Small, assets.Reset, locales.Retry()).Clicked() {
 			k.RetryLookup()

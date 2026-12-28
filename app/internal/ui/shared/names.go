@@ -168,6 +168,20 @@ func EngineName(e core.Engine) string {
 	return e.ID
 }
 
+func TranslationError(err error) string {
+	if errors.Is(err, core.ErrModelMissing) || errors.Is(err, core.ErrModelsMoving) || errors.Is(err, core.ErrModelBusy) || errors.Is(err, core.ErrNoEngine) ||
+		errors.Is(err, core.ErrNoEndpoint) || errors.Is(err, core.ErrMTCloudKey) || errors.As(err, new(core.LocalError)) {
+		return ErrorText(err)
+	}
+	return err.Error()
+}
+
+func failedEngine(err error) string {
+	var failed core.EngineError
+	errors.As(err, &failed)
+	return EngineName(core.Engine{ID: failed.ID})
+}
+
 func ErrorText(err error) string {
 	if err == nil {
 		return ""
@@ -175,17 +189,16 @@ func ErrorText(err error) string {
 	if core.IsExited(err) {
 		return locales.ErrEngineExited()
 	}
+	name := failedEngine(err)
 	switch {
-	case errors.Is(err, core.ErrModelMissing):
-		return locales.ErrModelMissing()
+	case errors.Is(err, core.ErrModelMissing), errors.Is(err, core.ErrASRMissing):
+		return locales.ErrModelMissing(name)
 	case errors.Is(err, core.ErrModelsMoving):
 		return locales.ErrModelsMoving()
 	case errors.Is(err, core.ErrModelBusy):
 		return locales.ErrModelBusy()
 	case errors.Is(err, core.ErrNoASR):
 		return locales.ErrNoAsr()
-	case errors.Is(err, core.ErrASRMissing):
-		return locales.ErrAsrModelMissing()
 	case errors.Is(err, batch.ErrBehind):
 		return locales.ErrAsrBehind()
 	case errors.Is(err, proxy.ErrInvalid):
@@ -195,12 +208,14 @@ func ErrorText(err error) string {
 		return why
 	}
 	switch {
+	case errors.Is(err, core.ErrNoEngine):
+		return locales.ErrNoEngine(name)
 	case errors.Is(err, core.ErrNoEndpoint):
 		return locales.ErrNoEndpoint()
 	case errors.Is(err, core.ErrNoVision):
 		return locales.ErrNoVision()
-	case errors.Is(err, core.ErrMTCloudKey):
-		return locales.ErrMtCloudKey()
+	case errors.Is(err, core.ErrMTCloudKey), errors.Is(err, core.ErrASRCloudKey):
+		return locales.ErrCloudKey(name)
 	case errors.As(err, new(core.LocalASRError)):
 		return locales.ErrAsrLocal()
 	case errors.As(err, new(core.LocalASRStoppedError)):
@@ -239,7 +254,7 @@ func ErrorFix(err error) Fix {
 	case core.IsExited(err):
 		return FixRetry
 	case errors.Is(err, core.ErrModelMissing), errors.Is(err, core.ErrASRMissing), errors.Is(err, core.ErrNoASR),
-		errors.Is(err, core.ErrASRCloudKey), errors.Is(err, core.ErrMTCloudKey), errors.Is(err, core.ErrNoEndpoint), errors.Is(err, core.ErrNoVision),
+		errors.Is(err, core.ErrASRCloudKey), errors.Is(err, core.ErrMTCloudKey), errors.Is(err, core.ErrNoEngine), errors.Is(err, core.ErrNoEndpoint), errors.Is(err, core.ErrNoVision),
 		errors.Is(err, qwencloud.ErrAuth), errors.Is(err, openai.ErrAuth), errors.Is(err, batch.ErrBehind):
 		return FixEngines
 	case errors.As(err, &e) && e.Code == "no-permission":
@@ -250,11 +265,26 @@ func ErrorFix(err error) Fix {
 	return FixRetry
 }
 
-func FixButton(c *ui.Context, k *core.Core, err error, engines func()) {
+func sceneEngineGone(k *core.Core, err error) bool {
+	if !errors.Is(err, core.ErrNoEngine) && !errors.Is(err, core.ErrNoEndpoint) {
+		return false
+	}
+	gone := func(kind core.Kind) bool {
+		chosen := k.SceneEngine(k.Preferences().Scene, kind)
+		_, ok := k.Engine(kind, chosen)
+		return chosen != "" && !ok
+	}
+	return gone(core.ASR) || gone(core.MT)
+}
+
+func FixButton(c *ui.Context, k *core.Core, err error, open func(Page)) {
 	icon, label, do := assets.Reset, locales.Retry(), k.Start
 	switch ErrorFix(err) {
 	case FixEngines:
-		icon, label, do = assets.Languages, locales.OpenEngines(), engines
+		icon, label, do = assets.Languages, locales.OpenEngines(), func() { open(PageEngines) }
+		if sceneEngineGone(k, err) {
+			icon, label, do = assets.Book, locales.OpenScenes(), func() { open(PageScenes) }
+		}
 	case FixAccess:
 		icon, label, do = assets.Settings, locales.OpenSystemSettings(), kit.OpenScreenSettings
 	}
@@ -267,8 +297,6 @@ func asrCloudError(err error) string {
 	var qe *qwencloud.Error
 	var oe *openai.Error
 	switch {
-	case errors.Is(err, core.ErrASRCloudKey):
-		return locales.ErrAsrCloudKey()
 	case errors.Is(err, qwencloud.ErrAuth):
 		return locales.ErrAsrCloudAuth()
 	case errors.Is(err, openai.ErrAuth):

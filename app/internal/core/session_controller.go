@@ -74,6 +74,7 @@ func (s *SessionController) start(r sessionRequest) {
 	defer s.changed()
 	if r.Err != nil {
 		log.Println("session:", r.Err)
+		s.onEnded()
 		return
 	}
 	if r.Local {
@@ -121,6 +122,7 @@ func (s *SessionController) start(r sessionRequest) {
 				s.retire()
 				s.onStopped()
 				s.prepare, s.reports, s.Running, s.Err, s.State = nil, nil, false, err, live.State{}
+				s.onEnded()
 			}
 		})
 	})

@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"tomoru/internal/core"
 	"tomoru/internal/core/coretest"
 	"tomoru/internal/engine"
 	"tomoru/internal/live"
@@ -61,7 +62,8 @@ func TestNotice(t *testing.T) {
 	k := coretest.New()
 	o := &Overlay{core: k, nav: &coretest.Nav{}}
 	k.NoteAt = time.Now()
-	k.Prefs.ASR = "apple"
+	k.SaveAPI(prefs.Service{ID: core.OpenAI, URL: "http://127.0.0.1:9", Model: "gpt-transcribe"}, "")
+	k.Use(core.ASR, core.OpenAI)
 	keys := kit.ShortcutText("Alt+Shift+T")
 	tt := ui.NewTester(o.View, 1400, 900)
 	tt.Advance(time.Second)
@@ -145,7 +147,8 @@ func TestNoticeAtRest(t *testing.T) {
 func TestPausedNotice(t *testing.T) {
 	k := coretest.New()
 	o := &Overlay{core: k, nav: &coretest.Nav{}, area: mygo.Rectangle{Width: 1400, Height: 820}}
-	k.Prefs.ASR = "apple"
+	k.SaveAPI(prefs.Service{ID: core.OpenAI, URL: "http://127.0.0.1:9", Model: "gpt-transcribe"}, "")
+	k.Use(core.ASR, core.OpenAI)
 	k.Start()
 	k.Updated = time.Now()
 	k.State = live.State{Phase: live.PhaseListening, Lines: []live.Line{{ID: 1, Src: "Hello there.", Tgt: "你好。", Outcome: live.Translated}}}

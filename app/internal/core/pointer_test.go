@@ -8,14 +8,11 @@ import (
 	"time"
 
 	"tomoru/internal/engine"
-	"tomoru/internal/prefs"
 )
 
 func pointerCore(t *testing.T) (*Core, *fake, *[]*fakeWatcher) {
 	var followers []*fakeWatcher
-	p := prefs.Default("zh-Hans")
-	p.ASR = "apple"
-	c, f := newCoreWith(t, p, func(d *Deps) {
+	c, f := newCoreWith(t, hearingPrefs(), func(d *Deps) {
 		d.WatchPointer = func(_ string, onEvent func(engine.Event)) (Watcher, error) {
 			w := &fakeWatcher{done: make(chan struct{}), onEvent: onEvent}
 			followers = append(followers, w)

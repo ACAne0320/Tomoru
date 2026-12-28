@@ -162,7 +162,10 @@ func TestGallery(t *testing.T) {
 			s.feedback.open, k.Prefs.MT = false, mt
 			s.Tab, s.sceneEdit.scene = "scenes", k.AddScene("")
 		}},
-		{"home-error", 1000, func() { s.Tab, k.Err = "home", core.ErrMTCloudKey }},
+		{"scene-engine-gone", Height, func() {
+			k.UpdateScene(s.sceneEdit.scene, func(sc *scene.Scene) { sc.ASR, sc.MT = core.QwenCloud, prefs.EndpointEngine("gone") })
+		}},
+		{"home-error", 1000, func() { s.Tab, k.Err = "home", core.EngineError{ID: core.HyMTCloud, Err: core.ErrMTCloudKey} }},
 		{"home-error-asr", 1000, func() {
 			s.Tab, k.Err = "home", core.LocalASRStoppedError{Err: errors.New("http: server closed idle connection")}
 		}},

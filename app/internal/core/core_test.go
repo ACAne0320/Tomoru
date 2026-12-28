@@ -50,9 +50,16 @@ func (s *fakeSession) Close()  { s.Stop() }
 func (s *fakeSession) Finish() { s.Stop() }
 
 func newCore(t *testing.T) (*Core, *fake) {
+	return newCoreWith(t, hearingPrefs(), func(*Deps) {})
+}
+
+func hearingPrefs() prefs.Prefs {
 	p := prefs.Default("zh-Hans")
-	p.ASR = "apple"
-	return newCoreWith(t, p, func(*Deps) {})
+	if p.ASR == "" {
+		p.ASR = OpenAI
+		p.ASRAPIs = []prefs.Service{{ID: OpenAI, URL: "http://127.0.0.1:9", Model: "gpt-transcribe"}}
+	}
+	return p
 }
 
 func newCoreWith(t *testing.T, p prefs.Prefs, with func(*Deps)) (*Core, *fake) {

@@ -1,16 +1,25 @@
 package core
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"tomoru/internal/asr"
+	"tomoru/internal/engine"
 	"tomoru/internal/lang"
 	"tomoru/internal/prefs"
 	"tomoru/internal/scene"
 	"tomoru/internal/translate"
+	"tomoru/internal/usage"
 )
 
 func sceneEngineCore(t *testing.T) (*Core, *fake, *fakeModels) {
@@ -67,34 +76,240 @@ func TestSceneEngineOverride(t *testing.T) {
 	}
 }
 
-func TestSceneEngineFallsBack(t *testing.T) {
-	c, f, m := sceneEngineCore(t)
-	m.ready["local-2b"], m.ready["sensevoice-small"] = true, true
-	id := c.AddScene("FF7")
-	c.SetScene(id)
-	c.SetSceneEngine(id, MT, "local-2b")
-	c.SetSceneEngine(id, ASR, "sensevoice-small")
-	if !slices.Equal(c.SourceLangs(), c.spoken("sensevoice-small")) || !slices.Equal(c.SceneSourceLangs(id), c.SourceLangs()) {
-		t.Errorf("languages of the scene's recognition: %v", c.SourceLangs())
+const said = "クラウド"
+
+var speech = bytes.Repeat([]byte{1, 2}, 16000)
+
+func defaultCloud(t *testing.T, c *Core) *atomic.Int32 {
+	t.Helper()
+	var got atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		if b, _ := io.ReadAll(r.Body); bytes.Contains(b, []byte(said)) || bytes.Contains(b, speech[:8]) {
+			got.Add(1)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c.SetEngine(prefs.EndpointEngine(c.SaveEndpoint(prefs.Endpoint{Name: "Default", URL: srv.URL, Model: "m"}, "")))
+	c.SaveAPI(prefs.Service{ID: OpenAI, URL: srv.URL, Model: "gpt-transcribe"}, "")
+	if !c.Use(ASR, OpenAI) {
+		t.Fatal("no default recognition")
 	}
+	return &got
+}
+
+func say(t *testing.T, f *fake) {
+	t.Helper()
+	if len(f.sessions) == 0 || f.sessions[len(f.sessions)-1].stopped {
+		return
+	}
+	cfg := f.sessions[len(f.sessions)-1].cfg
+	if tr := cfg.Translator; tr != nil {
+		tr.Translate(context.Background(), translate.Request{Src: "ja", Tgt: "en", Text: said}, nil)
+	}
+	if cfg.Recognize != nil {
+		if r, err := cfg.Recognize("ja", func(engine.Event) {}); err == nil {
+			voice, pcm := r.(asr.VoiceHearer), base64.StdEncoding.EncodeToString(speech)
+			voice.Voice(engine.Event{Type: engine.EventVoice, On: true})
+			r.Audio(engine.Event{Type: engine.EventAudio, PCM: pcm})
+			voice.Voice(engine.Event{Type: engine.EventVoice, T: 1})
+			r.Stop()
+			<-r.Done()
+		}
+	}
+}
+
+func TestSceneEngineCannotRun(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		kind Kind
+		id   string
+		want error
+	}{
+		{"translation model missing", MT, "local-2b", ErrModelMissing},
+		{"recognition model missing", ASR, "sensevoice-small", ErrASRMissing},
+		{"served recognition model missing", ASR, "qwen3-asr-0.6b", ErrASRMissing},
+		{"API deleted", MT, prefs.EndpointEngine("gone"), ErrNoEndpoint},
+		{"translation key missing", MT, HyMTCloud, ErrMTCloudKey},
+		{"recognition key missing", ASR, QwenCloud, ErrASRCloudKey},
+		{"translation no longer offered", MT, "hy-mt2-7b", ErrNoEngine},
+		{"unknown translation", MT, "local-900b", ErrNoEngine},
+		{"unknown recognition", ASR, "hearsay", ErrNoEngine},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, f, _ := sceneEngineCore(t)
+			sent := defaultCloud(t, c)
+			id := c.AddScene("FF7")
+			c.UpdateScene(id, func(sc *scene.Scene) {
+				if tc.kind == ASR {
+					sc.ASR = tc.id
+				} else {
+					sc.MT = tc.id
+				}
+			})
+			told := func(when string) {
+				t.Helper()
+				if c.Running {
+					f.flush(t, 1)
+				}
+				if c.Running || !errors.Is(c.Err, tc.want) || c.Active(tc.kind) != tc.id {
+					t.Errorf("%s: running %v, err %v, uses %q", when, c.Running, c.Err, c.Active(tc.kind))
+				}
+				var failed EngineError
+				if errors.As(c.Err, &failed); tc.want != ErrNoEndpoint && failed.ID != tc.id {
+					t.Errorf("%s: blames %q, not %q", when, failed.ID, tc.id)
+				}
+			}
+			c.AddTerm(id, scene.Term{Src: said, Tgt: "Cloud"})
+			c.SetScene(id)
+			c.Start()
+			told("start")
+			say(t, f)
+			c.SetScene("")
+			c.Start()
+			f.flush(t, 1)
+			if !c.Running || c.runEngines.ASR != OpenAI || c.runEngines.MT != c.Prefs.MT {
+				t.Fatalf("a scene with none of its own: running %v, err %v, ran %+v", c.Running, c.Err, c.runEngines)
+			}
+			c.SetScene(id)
+			told("switching")
+			say(t, f)
+			if tc.kind == MT {
+				c.LookUpText(said)
+				if c.Lookup.Running || !errors.Is(c.Lookup.Err, tc.want) || c.Lookup.Via != tc.id {
+					t.Errorf("selection: %+v", c.Lookup)
+				}
+				c.deps.HistoryDir = t.TempDir()
+				c.Retranslate([]string{keepSession(t, c.deps.HistoryDir, id, time.Now(), said)}, id)
+				f.until(t, func() bool { return c.Retranslating.Finished })
+				if r := c.Retranslating; !errors.Is(r.Err, tc.want) {
+					t.Errorf("retranslating: %+v", r)
+				}
+			}
+			if n := sent.Load(); n != 0 {
+				t.Errorf("the default was sent it %d times", n)
+			}
+		})
+	}
+}
+
+func TestSceneModelDeletedWhileRunning(t *testing.T) {
+	for id, want := range map[string]error{"local-2b": ErrModelMissing, "sensevoice-small": ErrASRMissing} {
+		t.Run(id, func(t *testing.T) {
+			c, f, m := sceneEngineCore(t)
+			sent := defaultCloud(t, c)
+			m.ready["local-2b"], m.ready["sensevoice-small"] = true, true
+			sc := c.AddScene("FF7")
+			c.SetScene(sc)
+			c.SetSceneEngine(sc, MT, "local-2b")
+			c.SetSceneEngine(sc, ASR, "sensevoice-small")
+			if !slices.Equal(c.SourceLangs(), c.spoken("sensevoice-small")) || !slices.Equal(c.SceneSourceLangs(sc), c.SourceLangs()) {
+				t.Errorf("languages of the scene's recognition: %v", c.SourceLangs())
+			}
+			c.Start()
+			f.flush(t, 1)
+			own := usage.Engines{ASR: "sensevoice-small", MT: "local-2b"}
+			if c.runEngines != own {
+				t.Fatalf("ran %+v", c.runEngines)
+			}
+			c.DeleteModel(id)
+			say(t, f)
+			if c.Running || !errors.Is(c.Err, want) || !f.sessions[0].stopped || len(f.sessions) != 1 {
+				t.Errorf("deleted: running %v, err %v, %d sessions", c.Running, c.Err, len(f.sessions))
+			}
+			if c.SceneEngine(sc, MT) != "local-2b" || c.SceneEngine(sc, ASR) != "sensevoice-small" {
+				t.Errorf("the choice changed: %q, %q", c.SceneEngine(sc, MT), c.SceneEngine(sc, ASR))
+			}
+			c.Download(id)
+			c.Start()
+			f.flush(t, 1)
+			if !c.Running || c.Err != nil || c.runEngines != own {
+				t.Errorf("downloaded again: running %v, err %v, ran %+v", c.Running, c.Err, c.runEngines)
+			}
+			if n := sent.Load(); n != 0 {
+				t.Errorf("the default was sent it %d times", n)
+			}
+		})
+	}
+}
+
+func TestSceneEngineFailureFreesModels(t *testing.T) {
+	c, f, m, srv, _ := engineCore(t)
+	asrSrv := &fakeServer{}
+	c.deps.ASRServer, c.EngineService.asrServer = asrSrv, asrSrv
+	m.ready["qwen3-asr-1.7b"], m.ready["local-2b"] = true, true
+	c.Choose(ASR, "qwen3-asr-1.7b")
+	c.SetEngine("local-2b")
+	id := c.AddScene("FF7")
+	for _, tc := range []struct {
+		engine string
+		want   error
+	}{{"local-9b", ErrModelMissing}, {HyMTCloud, ErrMTCloudKey}} {
+		c.UpdateScene(id, func(sc *scene.Scene) { sc.MT = tc.engine })
+		c.SetScene("")
+		c.Start()
+		f.flush(t, 1)
+		mt, asr := srv.releases, asrSrv.releases
+		c.SetScene(id)
+		if c.Running || !errors.Is(c.Err, tc.want) || srv.releases == mt || asrSrv.releases == asr {
+			t.Errorf("%s: running %v, err %v, translation's server freed %d times, recognition's %d", tc.engine, c.Running, c.Err, srv.releases-mt, asrSrv.releases-asr)
+		}
+	}
+	c.SaveAPI(prefs.Service{ID: HyMTCloud}, "sk-1")
+	c.EngineService.deleteKey(apiKey(HyMTCloud))
+	c.SetScene("")
 	c.Start()
 	f.flush(t, 1)
-	if c.runEngines.ASR != "sensevoice-small" || c.runEngines.MT != "local-2b" {
-		t.Fatalf("ran %+v", c.runEngines)
-	}
-	c.DeleteModel("local-2b")
+	c.SetScene(id)
+	mt, asr := srv.releases, asrSrv.releases
 	f.flush(t, 1)
-	if !c.Running || c.Err != nil || c.runEngines.MT != "cloud" || c.Prefs.MT != "cloud" || c.SceneEngine(id, MT) != "local-2b" {
-		t.Errorf("model deleted: running %v, err %v, ran %+v, scene %q", c.Running, c.Err, c.runEngines, c.SceneEngine(id, MT))
+	if c.Running || !errors.Is(c.Err, ErrMTCloudKey) || srv.releases == mt || asrSrv.releases == asr {
+		t.Errorf("key gone from the keychain: running %v, err %v, translation's server freed %d times, recognition's %d", c.Running, c.Err, srv.releases-mt, asrSrv.releases-asr)
 	}
-	c.DeleteModel("sensevoice-small")
-	f.flush(t, 1)
-	if !c.Running || c.Err != nil || c.runEngines.ASR != c.Prefs.ASR {
-		t.Errorf("recognition deleted: running %v, err %v, ran %+v", c.Running, c.Err, c.runEngines)
+}
+
+func TestSceneEngineErrorStaysWithItsScene(t *testing.T) {
+	c, f, _ := sceneEngineCore(t)
+	mine := c.SaveEndpoint(prefs.Endpoint{Name: "Mine", URL: "http://127.0.0.1:9/v1", Model: "m"}, "")
+	broken, fine := c.AddScene("FF7"), c.AddScene("VTuber")
+	c.UpdateScene(broken, func(sc *scene.Scene) { sc.MT = prefs.EndpointEngine("gone") })
+	c.UpdateScene(fine, func(sc *scene.Scene) { sc.MT = prefs.EndpointEngine(mine) })
+	c.SetScene(broken)
+	c.Start()
+	if !errors.Is(c.Err, ErrNoEndpoint) {
+		t.Fatalf("err %v", c.Err)
 	}
+	c.SetScene(fine)
+	if c.Err != nil {
+		t.Errorf("another scene shows %v", c.Err)
+	}
+	c.DeleteEndpoint(mine)()
+	if c.Running || len(f.sessions) != 0 {
+		t.Error("undoing a deletion started translating")
+	}
+}
+
+func TestSceneEngineShortOfMemory(t *testing.T) {
+	c, f, m := sceneEngineCore(t)
 	m.ready["local-2b"] = true
-	if c.Active(MT) != "local-2b" {
-		t.Errorf("downloaded again: %q", c.Active(MT))
+	id := c.AddScene("FF7")
+	c.SetSceneEngine(id, MT, "local-2b")
+	c.SetScene(id)
+	c.Start()
+	f.flush(t, 1)
+	c.deps.GPU = func() (uint64, bool) { return 1 << 30, true }
+	e, _ := c.Engine(MT, "local-2b")
+	if c.Usable(e) || !c.Startable(e) {
+		t.Fatalf("usable %v, startable %v", c.Usable(e), c.Startable(e))
+	}
+	c.Changed()
+	if len(f.sessions) != 1 || !c.Running || c.runEngines.MT != "local-2b" {
+		t.Errorf("a notice moved the session: %d sessions, running %v, ran %q", len(f.sessions), c.Running, c.runEngines.MT)
+	}
+	f.pause(t, c)
+	c.Start()
+	f.flush(t, 1)
+	if !c.Running || c.Err != nil || c.runEngines.MT != "local-2b" {
+		t.Errorf("started: running %v, err %v, ran %q", c.Running, c.Err, c.runEngines.MT)
 	}
 }
 
@@ -108,14 +323,13 @@ func TestSceneEndpointDeleted(t *testing.T) {
 	f.flush(t, 1)
 	eid, _ := prefs.EndpointOf(ep)
 	undo := c.DeleteEndpoint(eid)
-	f.flush(t, 1)
-	if !c.Running || c.Err != nil || c.runEngines.MT != "cloud" || len(f.sessions) != 2 {
-		t.Fatalf("endpoint deleted: running %v, err %v, ran %q, %d sessions", c.Running, c.Err, c.runEngines.MT, len(f.sessions))
+	if c.Running || !errors.Is(c.Err, ErrNoEndpoint) || c.SceneEngine(id, MT) != ep || len(f.sessions) != 1 {
+		t.Fatalf("endpoint deleted: running %v, err %v, scene %q, %d sessions", c.Running, c.Err, c.SceneEngine(id, MT), len(f.sessions))
 	}
 	undo()
 	f.flush(t, 1)
-	if c.runEngines.MT != ep || len(f.sessions) != 3 {
-		t.Errorf("undone: ran %q, %d sessions", c.runEngines.MT, len(f.sessions))
+	if !c.Running || c.runEngines.MT != ep || len(f.sessions) != 2 {
+		t.Errorf("undone: running %v, ran %q, %d sessions", c.Running, c.runEngines.MT, len(f.sessions))
 	}
 }
 
@@ -134,7 +348,7 @@ func TestUsableEngines(t *testing.T) {
 	}
 }
 
-func TestSceneRecognitionGoneFitsLanguage(t *testing.T) {
+func TestSceneRecognitionGoneKeepsLanguage(t *testing.T) {
 	c, f, _ := sceneEngineCore(t)
 	id := c.AddScene("VTuber")
 	c.SetSceneEngine(id, ASR, "sensevoice-small")
@@ -145,13 +359,9 @@ func TestSceneRecognitionGoneFitsLanguage(t *testing.T) {
 	}
 	c.Prefs.Scene, c.Prefs.Src, c.Prefs.Tgt = id, lang.Auto, "zh"
 	c.loadScenes()
-	if c.Active(ASR) != c.Prefs.ASR {
-		t.Fatalf("the scene's model is gone: %q", c.Active(ASR))
-	}
 	c.Start()
-	f.flush(t, 1)
-	if src := f.sessions[0].cfg.Src; src == lang.Auto || !slices.Contains(c.spoken(c.Prefs.ASR), src) {
-		t.Errorf("the default heard %q", src)
+	if !errors.Is(c.Err, ErrASRMissing) || c.Prefs.Src != lang.Auto || len(f.sessions) != 0 {
+		t.Errorf("the scene's model is gone: err %v, hears %q, %d sessions", c.Err, c.Prefs.Src, len(f.sessions))
 	}
 }
 
@@ -164,24 +374,22 @@ func TestSceneModelDownloadedAgain(t *testing.T) {
 	delete(m.ready, "local-2b")
 	c.SetScene(a)
 	c.Start()
-	f.flush(t, 1)
-	if c.runEngines.MT != "cloud" || c.serving() != "" {
-		t.Fatalf("missing: ran %q, serving %q", c.runEngines.MT, c.serving())
+	if !errors.Is(c.Err, ErrModelMissing) || c.Running || c.serving() != "" {
+		t.Fatalf("missing: running %v, err %v, serving %q", c.Running, c.Err, c.serving())
 	}
 	m.ready["local-2b"] = true
 	c.SetScene(b)
+	c.Start()
 	f.flush(t, 1)
-	if len(f.sessions) != 2 || c.runEngines.MT != "local-2b" || c.serving() != "local-2b" {
-		t.Fatalf("switched after downloading: %d sessions, ran %q, serving %q", len(f.sessions), c.runEngines.MT, c.serving())
+	if len(f.sessions) != 1 || c.runEngines.MT != "local-2b" || c.serving() != "local-2b" {
+		t.Fatalf("started after downloading: %d sessions, ran %q, serving %q", len(f.sessions), c.runEngines.MT, c.serving())
 	}
 	delete(m.ready, "local-2b")
 	c.Changed()
-	f.flush(t, 1)
 	m.ready["local-2b"] = true
 	c.Changed()
-	f.flush(t, 1)
-	if len(f.sessions) != 4 || c.runEngines.MT != "local-2b" {
-		t.Errorf("downloaded while running: %d sessions, ran %q", len(f.sessions), c.runEngines.MT)
+	if len(f.sessions) != 1 || !c.Running || c.runEngines.MT != "local-2b" {
+		t.Errorf("a notice moved the session: %d sessions, running %v, ran %q", len(f.sessions), c.Running, c.runEngines.MT)
 	}
 }
 
@@ -234,22 +442,29 @@ func TestSceneServiceKeyRemovedWhileOpen(t *testing.T) {
 	c, f, _ := sceneEngineCore(t)
 	sec := c.deps.Secrets.(fakeSecrets)
 	c.SaveAPI(prefs.Service{ID: QwenCloud}, "sk-1")
+	c.SaveAPI(prefs.Service{ID: HyMTCloud}, "sk-2")
 	id := c.AddScene("Stream")
 	c.SetSceneEngine(id, ASR, QwenCloud)
-	if c.SceneActive(id, ASR) != QwenCloud {
-		t.Fatalf("key saved: %q", c.SceneActive(id, ASR))
-	}
-	clear(sec)
+	c.SetSceneEngine(id, MT, HyMTCloud)
 	c.SetScene(id)
+	delete(sec, apiKey(QwenCloud))
 	c.Start()
 	f.flush(t, 1)
-	if c.runEngines.ASR != c.Prefs.ASR || c.Active(ASR) != c.Prefs.ASR {
-		t.Errorf("started without the key: ran %q", c.runEngines.ASR)
+	if c.Running || !errors.Is(c.Err, ErrASRCloudKey) || len(f.sessions) != 0 {
+		t.Errorf("started without the recognition key: running %v, err %v", c.Running, c.Err)
 	}
 	c.SaveAPI(prefs.Service{ID: QwenCloud}, "sk-1")
+	delete(sec, apiKey(HyMTCloud))
+	c.Start()
 	f.flush(t, 1)
-	if c.Active(ASR) != QwenCloud || c.runEngines.ASR != QwenCloud {
-		t.Fatalf("key saved again: %q, ran %q", c.Active(ASR), c.runEngines.ASR)
+	if c.Running || !errors.Is(c.Err, ErrMTCloudKey) || len(f.sessions) != 0 {
+		t.Errorf("started without the translation key: running %v, err %v", c.Running, c.Err)
+	}
+	c.SaveAPI(prefs.Service{ID: HyMTCloud}, "sk-2")
+	c.Start()
+	f.flush(t, 1)
+	if !c.Running || c.runEngines.ASR != QwenCloud || c.runEngines.MT != HyMTCloud {
+		t.Fatalf("keys saved again: running %v, err %v, ran %+v", c.Running, c.Err, c.runEngines)
 	}
 	clear(sec)
 	c.EngineService.keysAt = c.EngineService.keysAt.Add(-RefreshEvery - time.Second)
@@ -274,23 +489,8 @@ func TestDeletingDefaultKeepsSceneServer(t *testing.T) {
 		t.Errorf("stopped %d times, %d sessions, running %v, default %q", srv.stops-stops, len(f.sessions), c.Running, c.Prefs.MT)
 	}
 	c.DeleteModel("local-9b")
-	f.flush(t, 1)
-	if srv.stops == stops || c.runEngines.MT != "cloud" {
-		t.Errorf("the scene's own deleted: %d stops, ran %q", srv.stops-stops, c.runEngines.MT)
-	}
-}
-
-func TestSceneServiceKeyGone(t *testing.T) {
-	c, _, _ := sceneEngineCore(t)
-	c.Prefs.ASRAPIs = []prefs.Service{{ID: QwenCloud, Key: true}}
-	id := c.AddScene("Stream")
-	c.UpdateScene(id, func(sc *scene.Scene) { sc.ASR = QwenCloud })
-	if slices.ContainsFunc(c.UsableEngines(ASR), func(e Engine) bool { return e.ID == QwenCloud }) || c.SceneActive(id, ASR) != c.Prefs.ASR {
-		t.Fatalf("no key in the keychain: %q", c.SceneActive(id, ASR))
-	}
-	c.SaveAPI(prefs.Service{ID: QwenCloud}, "sk-1")
-	if c.SceneActive(id, ASR) != QwenCloud {
-		t.Errorf("key saved: %q", c.SceneActive(id, ASR))
+	if srv.stops == stops || c.Running || !errors.Is(c.Err, ErrModelMissing) {
+		t.Errorf("the scene's own deleted: %d stops, running %v, err %v", srv.stops-stops, c.Running, c.Err)
 	}
 }
 

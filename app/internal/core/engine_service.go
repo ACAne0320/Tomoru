@@ -215,7 +215,10 @@ func (s *EngineService) translator(id string, endpoints []prefs.Endpoint, apis [
 			return nil, true, ErrModelsMoving
 		}
 		if s.models == nil || s.server == nil || s.models.Status(id).State != models.Ready {
-			return nil, true, ErrModelMissing
+			if m.Legacy {
+				return nil, true, EngineError{id, ErrNoEngine}
+			}
+			return nil, true, EngineError{id, ErrModelMissing}
 		}
 		path, format := s.models.Path(id), modelFormat(m)
 		return func(ctx context.Context) (translate.Translator, error) {
@@ -237,19 +240,25 @@ func (s *EngineService) translator(id string, endpoints []prefs.Endpoint, apis [
 	}
 	if svc, ok := MTServiceByID(id); ok {
 		if !hasKey(id, apis) {
-			return nil, false, ErrMTCloudKey
+			return nil, false, EngineError{id, ErrMTCloudKey}
 		}
 		i := slices.IndexFunc(apis, func(a prefs.Service) bool { return a.ID == id })
 		e := svc.endpoint(apis[i])
 		return func(context.Context) (translate.Translator, error) {
+			key := s.readKey(apiKey(id))
+			if len(key) == 0 {
+				return nil, EngineError{id, ErrMTCloudKey}
+			}
 			stop()
-			return provider.Endpoint(e.URL, e.Model, string(s.readKey(apiKey(id))), svc.Format), nil
+			return provider.Endpoint(e.URL, e.Model, string(key), svc.Format), nil
 		}, false, nil
 	}
-	tr := translate.Cloud()
-	if size, ok := CloudSizeByID(id); ok {
-		tr.Model = size.Model
+	size, ok := CloudSizeByID(id)
+	if !ok {
+		return nil, false, EngineError{id, ErrNoEngine}
 	}
+	tr := translate.Cloud()
+	tr.Model = size.Model
 	return func(context.Context) (translate.Translator, error) { stop(); return tr, nil }, false, nil
 }
 
@@ -278,7 +287,7 @@ func (s *EngineService) imageEndpoint(id, serving string, endpoints []prefs.Endp
 			return fail(ErrModelBusy), id
 		}
 		if m.Projector == "" || s.models == nil || s.server == nil || s.models.Status(id).State != models.Ready {
-			return fail(ErrModelMissing), id
+			return fail(EngineError{id, ErrModelMissing}), id
 		}
 		path, format := s.models.Path(id), modelFormat(m)
 		return func(ctx context.Context) (*translate.Endpoint, error) {

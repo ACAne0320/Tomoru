@@ -76,9 +76,9 @@ func TestErrorTaller(t *testing.T) {
 func TestPanelError(t *testing.T) {
 	nav := &coretest.Nav{}
 	k := coretest.New()
-	k.Err = core.ErrMTCloudKey
+	k.Err = core.EngineError{ID: core.HyMTCloud, Err: core.ErrMTCloudKey}
 	tt := ui.NewTester(New(k, nav).View, Width, fittedHeight(k, nav))
-	if !tt.HasText(locales.ErrMtCloudKey()) {
+	if !tt.HasText(locales.ErrCloudKey(locales.EngineHyMtCloud())) {
 		t.Errorf("no error: %q", tt.Texts())
 	}
 	if err := tt.Click(locales.OpenEngines()); err != nil || !slices.Equal(nav.Went, []string{"settings engines"}) {

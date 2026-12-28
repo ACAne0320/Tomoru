@@ -33,11 +33,14 @@ func (c *Core) SetScene(id string) {
 		return
 	}
 	c.closeHistory()
-	names := c.hints().Names
+	names, was := c.hints().Names, c.inEffect()
 	src, tgt := c.SceneService.selectScene(c.Prefs.Scene, id, c.Prefs.Src, c.Prefs.Tgt)
 	before := [2]string{c.Prefs.Src, c.Prefs.Tgt}
 	c.Prefs.Scene, c.Prefs.Src, c.Prefs.Tgt = id, src, tgt
 	c.fitLangs()
+	if !c.Running && c.inEffect() != was {
+		c.Err = nil
+	}
 	spec, _ := asr.ByID(c.Active(ASR))
 	if before != [2]string{c.Prefs.Src, c.Prefs.Tgt} || c.inEffect() != c.runningEngines() || spec.TakesScene && !slices.Equal(names, c.hints().Names) {
 		c.RestartIfRunning()
@@ -148,9 +151,7 @@ func (c *Core) SceneEngine(id string, k Kind) string {
 
 func (c *Core) SceneActive(id string, k Kind) string {
 	if chosen := c.SceneEngine(id, k); chosen != "" {
-		if e, ok := c.Engine(k, chosen); ok && c.Usable(e) {
-			return e.ID
-		}
+		return chosen
 	}
 	return c.InUse(k)
 }

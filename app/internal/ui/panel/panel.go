@@ -81,7 +81,7 @@ func (p *Panel) body(c *ui.Context) {
 	k := p.core
 	if err := shared.ErrorText(k.Err); err != "" {
 		kit.CompactNoticeCard(c, err, func() {
-			shared.FixButton(c, k, k.Err, func() { p.nav.ShowSettingsPage(shared.PageEngines) })
+			shared.FixButton(c, k, k.Err, p.nav.ShowSettingsPage)
 		})
 	}
 	kit.ListCard(c).Children(func() {

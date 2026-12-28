@@ -2393,18 +2393,20 @@ func (msgs Messages) StatusLoadingModel() string {
 	return Catalog.Format(msgs.locale, "statusLoadingModel", nil)
 }
 
-// ErrModelMissing says "The on-device model isn't downloaded. Download it in Settings › Speech & translation."
+// ErrModelMissing says "{name} isn't downloaded. Download it in Settings › Speech & translation."
 // in the language the app shows.
 //
-// Why translating could not start.
-func ErrModelMissing() string { return In(i18n.Locale()).ErrModelMissing() }
+// Why listening, translating or a picture could not start: the on-device
+// model chosen, by name, is not downloaded.
+func ErrModelMissing(name string) string { return In(i18n.Locale()).ErrModelMissing(name) }
 
-// ErrModelMissing says "The on-device model isn't downloaded. Download it in Settings › Speech & translation."
+// ErrModelMissing says "{name} isn't downloaded. Download it in Settings › Speech & translation."
 // in the language of msgs.
 //
-// Why translating could not start.
-func (msgs Messages) ErrModelMissing() string {
-	return Catalog.Format(msgs.locale, "errModelMissing", nil)
+// Why listening, translating or a picture could not start: the on-device
+// model chosen, by name, is not downloaded.
+func (msgs Messages) ErrModelMissing(name string) string {
+	return Catalog.Format(msgs.locale, "errModelMissing", map[string]any{"name": name})
 }
 
 // ErrLocal says "Couldn't run the on-device translation model."
@@ -2419,6 +2421,22 @@ func ErrLocal() string { return In(i18n.Locale()).ErrLocal() }
 // Why translating stopped.
 func (msgs Messages) ErrLocal() string {
 	return Catalog.Format(msgs.locale, "errLocal", nil)
+}
+
+// ErrNoEngine says "This version of Tomoru doesn't have {name}."
+// in the language the app shows.
+//
+// Why listening or translating could not start: the engine chosen, by name,
+// is one this version doesn't have.
+func ErrNoEngine(name string) string { return In(i18n.Locale()).ErrNoEngine(name) }
+
+// ErrNoEngine says "This version of Tomoru doesn't have {name}."
+// in the language of msgs.
+//
+// Why listening or translating could not start: the engine chosen, by name,
+// is one this version doesn't have.
+func (msgs Messages) ErrNoEngine(name string) string {
+	return Catalog.Format(msgs.locale, "errNoEngine", map[string]any{"name": name})
 }
 
 // ErrNoEndpoint says "The translation API chosen was deleted."
@@ -3535,22 +3553,6 @@ func (msgs Messages) ModelRunsOnCpu() string {
 	return Catalog.Format(msgs.locale, "modelRunsOnCpu", nil)
 }
 
-// ErrAsrModelMissing says "The speech recognition model isn't downloaded. Download it in Settings › Speech & translation."
-// in the language the app shows.
-//
-// Where the subtitles show, when translating can't start: the recognition
-// model chosen isn't downloaded.
-func ErrAsrModelMissing() string { return In(i18n.Locale()).ErrAsrModelMissing() }
-
-// ErrAsrModelMissing says "The speech recognition model isn't downloaded. Download it in Settings › Speech & translation."
-// in the language of msgs.
-//
-// Where the subtitles show, when translating can't start: the recognition
-// model chosen isn't downloaded.
-func (msgs Messages) ErrAsrModelMissing() string {
-	return Catalog.Format(msgs.locale, "errAsrModelMissing", nil)
-}
-
 // ErrAsrLocal says "Couldn't run the on-device speech recognition model."
 // in the language the app shows.
 //
@@ -3761,22 +3763,6 @@ func AsrOpenAiRedecodes() string { return In(i18n.Locale()).AsrOpenAiRedecodes()
 // costs more on a billed service.
 func (msgs Messages) AsrOpenAiRedecodes() string {
 	return Catalog.Format(msgs.locale, "asrOpenAiRedecodes", nil)
-}
-
-// ErrAsrCloudKey says "Cloud recognition has no API key. Set it up in Settings › Speech & translation."
-// in the language the app shows.
-//
-// Where the subtitles show, when translating can't start: the cloud
-// recognition chosen has no API key.
-func ErrAsrCloudKey() string { return In(i18n.Locale()).ErrAsrCloudKey() }
-
-// ErrAsrCloudKey says "Cloud recognition has no API key. Set it up in Settings › Speech & translation."
-// in the language of msgs.
-//
-// Where the subtitles show, when translating can't start: the cloud
-// recognition chosen has no API key.
-func (msgs Messages) ErrAsrCloudKey() string {
-	return Catalog.Format(msgs.locale, "errAsrCloudKey", nil)
 }
 
 // ErrAsrCloudAuth says "Model Studio refused the API key. Check it in Settings › Speech & translation."
@@ -5463,7 +5449,7 @@ func (msgs Messages) SceneEngineDefault(name string) string {
 	return Catalog.Format(msgs.locale, "sceneEngineDefault", map[string]any{"name": name})
 }
 
-// SceneEngineUnavailable says "{name} can't be used now, so the default is used."
+// SceneEngineUnavailable says "{name} can't be used now."
 // in the language the app shows.
 //
 // Under a scene's recognition or translation picker, when the one it chose
@@ -5472,7 +5458,7 @@ func SceneEngineUnavailable(name string) string {
 	return In(i18n.Locale()).SceneEngineUnavailable(name)
 }
 
-// SceneEngineUnavailable says "{name} can't be used now, so the default is used."
+// SceneEngineUnavailable says "{name} can't be used now."
 // in the language of msgs.
 //
 // Under a scene's recognition or translation picker, when the one it chose
@@ -6717,6 +6703,22 @@ func (msgs Messages) HomeOpenStats() string {
 	return Catalog.Format(msgs.locale, "homeOpenStats", nil)
 }
 
+// OpenScenes says "Open Scenes"
+// in the language the app shows.
+//
+// Home page and menu bar panel: the button by an error that goes to the
+// Scenes page, where it is fixed. Name the page as the sidebar does.
+func OpenScenes() string { return In(i18n.Locale()).OpenScenes() }
+
+// OpenScenes says "Open Scenes"
+// in the language of msgs.
+//
+// Home page and menu bar panel: the button by an error that goes to the
+// Scenes page, where it is fixed. Name the page as the sidebar does.
+func (msgs Messages) OpenScenes() string {
+	return Catalog.Format(msgs.locale, "openScenes", nil)
+}
+
 // OpenEngines says "Open Speech & translation"
 // in the language the app shows.
 //
@@ -7517,20 +7519,20 @@ func (msgs Messages) MtHyMtIntro() string {
 	return Catalog.Format(msgs.locale, "mtHyMtIntro", nil)
 }
 
-// ErrMtCloudKey says "Cloud translation has no API key. Set it up in Settings › Speech & translation."
+// ErrCloudKey says "{name} has no API key. Set it up in Settings › Speech & translation."
 // in the language the app shows.
 //
-// Where the subtitles show, when a cloud translation service is chosen
-// without its API key.
-func ErrMtCloudKey() string { return In(i18n.Locale()).ErrMtCloudKey() }
+// Why listening or translating could not start: the cloud service chosen,
+// by name, has no API key.
+func ErrCloudKey(name string) string { return In(i18n.Locale()).ErrCloudKey(name) }
 
-// ErrMtCloudKey says "Cloud translation has no API key. Set it up in Settings › Speech & translation."
+// ErrCloudKey says "{name} has no API key. Set it up in Settings › Speech & translation."
 // in the language of msgs.
 //
-// Where the subtitles show, when a cloud translation service is chosen
-// without its API key.
-func (msgs Messages) ErrMtCloudKey() string {
-	return Catalog.Format(msgs.locale, "errMtCloudKey", nil)
+// Why listening or translating could not start: the cloud service chosen,
+// by name, has no API key.
+func (msgs Messages) ErrCloudKey(name string) string {
+	return Catalog.Format(msgs.locale, "errCloudKey", map[string]any{"name": name})
 }
 
 // AsrCloudConsole says "Alibaba Cloud Model Studio console"
