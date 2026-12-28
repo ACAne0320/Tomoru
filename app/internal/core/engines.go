@@ -24,7 +24,7 @@ var ErrNoEngine = errors.New("this version of Tomoru has no such engine")
 
 var ErrNoEndpoint = errors.New("the translation API is gone")
 
-var ErrNoVision = errors.New("the API chosen for pictures reads none")
+var ErrNoVision = errors.New("the engine chosen for pictures reads none")
 
 var ErrModelBusy = errors.New("another on-device model is translating the subtitles")
 

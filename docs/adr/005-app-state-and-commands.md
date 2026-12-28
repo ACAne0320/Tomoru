@@ -23,6 +23,8 @@ general rules; this records only what they leave out.
    `prefs.Load` (`app/internal/prefs/prefs.go`) doesn't reset an `MT` that names a missing API
    either. It stays chosen for pictures too: a picture then fails with `ErrNoEndpoint`, and one
    sent to an API found to read none with `ErrNoVision`, never going to the cloud instead (#128).
+   An unknown engine fails with `ErrNoEngine` and any other that reads no pictures with
+   `ErrNoVision` (#293).
    Undo puts back the API and its key, and starts translating again where deleting stopped it.
 4. `Core.Start` (`app/internal/core/session.go`) reads the cloud recognizer's key in the session's
    background `Prepare`, with the translator's, not on the main thread: the credential store may

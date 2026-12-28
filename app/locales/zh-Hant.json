@@ -166,7 +166,7 @@
   "errLocal": "本機翻譯模型沒能執行起來。",
   "errNoEngine": "這個版本的 Tomoru 沒有 {name}。",
   "errNoEndpoint": "選取的翻譯介面已被刪除。",
-  "errNoVision": "選來翻譯圖片的介面不能讀圖片。",
+  "errNoVision": "選來翻譯圖片的引擎不能讀圖片。",
   "errProxyInvalid": "偏好設定裡的代理位址無效。",
   "needsMemory": "需要 {gb} GB 記憶體",
   "needsVram": "需要 {gb} GB 顯示記憶體",

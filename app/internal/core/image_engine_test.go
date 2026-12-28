@@ -332,3 +332,32 @@ func picture() []byte {
 	png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 8, 8)))
 	return b.Bytes()
 }
+
+func TestImageEngineUnusable(t *testing.T) {
+	for id, want := range map[string]error{
+		"local-99b":   ErrNoEngine,
+		HyMTCloud:     ErrNoVision,
+		"hy-mt3-7b":   ErrNoVision,
+		"hy-mt2-1.8b": ErrNoVision,
+	} {
+		t.Run(id, func(t *testing.T) {
+			c, f, m, _, _ := engineCore(t)
+			var sent atomic.Int32
+			cloud := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { sent.Add(1) }))
+			defer cloud.Close()
+			c.EngineService.imageCloud = func() *translate.Endpoint {
+				return &translate.Endpoint{URL: cloud.URL, Model: "m", Format: translate.Index}
+			}
+			m.ready["hy-mt3-7b"] = true
+			c.Prefs.Onboarded, c.Prefs.ImageMT = true, id
+			im := translatePicture(t, c, f)
+			if !errors.Is(im.Err, want) || im.Via != id || sent.Load() != 0 {
+				t.Errorf("with %q: %v, %d pictures sent to the cloud", im.Via, im.Err, sent.Load())
+			}
+			var failed EngineError
+			if errors.As(im.Err, &failed); want == ErrNoEngine && failed.ID != id {
+				t.Errorf("blames %q", failed.ID)
+			}
+		})
+	}
+}

@@ -85,6 +85,10 @@ they read none and those prompted as Hy-MT, a format whose models read none (`Fo
 - **Gone**: a model deleted, an API deleted or found to read none, while chosen for pictures, stays
   chosen; a picture then fails and the card says why (`ErrModelMissing`, `ErrNoEndpoint`,
   `ErrNoVision`), until another engine is chosen. A deleted API shows as "Deleted API" in the menu.
+  It is the same for one that `settings.json` names but can't be used for pictures: an ID this version
+  doesn't know (`ErrNoEngine`), as after going back to an older version, or an engine that reads no
+  pictures, as Hy-MT (`ErrNoVision`). Before #293 those went to Index-Translate in the cloud. The
+  card's footer then names no engine.
 - **Only the one chosen** (`EngineService.imageEndpoint`): a picture never goes to another engine.
   When the chosen one can't translate it (its model missing, the models moving, the API failing),
   the card says why.
