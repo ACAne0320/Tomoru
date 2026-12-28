@@ -1357,7 +1357,7 @@
       }
     }
   },
-  "damagedKept": "Some of your data couldn't be read, so Tomoru started without it. It's kept in {files}.",
+  "damagedKept": "Couldn't read some of your data. It's kept in {files}.",
   "@damagedKept": {
     "description": "On Home and the first page of the guide, once: settings, scenes or statistics were damaged when the app started, and the damaged files were kept under these names, beside the originals.",
     "placeholders": {
@@ -1367,7 +1367,7 @@
       }
     }
   },
-  "damagedStuck": "Couldn't read {files}. Tomoru won't save anything there until you restart it.",
+  "damagedStuck": "Couldn't read {files}. Nothing is saved there until you reopen Tomoru.",
   "@damagedStuck": {
     "description": "As damagedKept, when a file could neither be read nor kept under another name, as while another program holds it.",
     "placeholders": {

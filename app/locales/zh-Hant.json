@@ -283,7 +283,7 @@
   "noHistory": "去播放一段影片或音訊，翻譯過的字幕會出現在這裡。",
   "historySceneEmpty": "這個場景還沒有字幕紀錄",
   "historySaveFailed": "無法保存新字幕：{reason}",
-  "damagedKept": "有些資料讀不出來，Tomoru 沒有載入它們。原來的內容留在 {files} 裡。",
+  "damagedKept": "有些資料讀不出來，留在了 {files} 裡。",
   "damagedStuck": "讀不了 {files}。重新打開 Tomoru 之前，不會往裡面儲存任何內容。",
   "historySearch": "搜尋字幕",
   "historyMatches": "{n} 句符合",

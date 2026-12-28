@@ -9,6 +9,9 @@
   ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
 - When a model download stops partway, its Continue button no longer sticks out of the card.
   ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
+- When the settings, scenes or statistics file is damaged, Tomoru keeps it beside the new one, as
+  `settings.damaged.json` for example, and tells you once where it is. Before, it was overwritten.
+  ([#287](https://github.com/ACAne0320/Tomoru/issues/287))
 
 ## 0.3.2
 
