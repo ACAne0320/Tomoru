@@ -281,12 +281,14 @@ func (s *EngineService) imageEndpoint(id, serving string, endpoints []prefs.Endp
 	}
 	if m, ok := models.ByID(id); ok {
 		switch {
+		case !readsPictures(id, endpoints):
+			return fail(ErrNoVision), id
 		case s.models != nil && s.models.Moving().Active:
 			return fail(ErrModelsMoving), id
 		case serving != "" && serving != id:
 			return fail(ErrModelBusy), id
 		}
-		if m.Projector == "" || s.models == nil || s.server == nil || s.models.Status(id).State != models.Ready {
+		if s.models == nil || s.server == nil || s.models.Status(id).State != models.Ready {
 			return fail(EngineError{id, ErrModelMissing}), id
 		}
 		path, format := s.models.Path(id), modelFormat(m)
@@ -309,9 +311,12 @@ func (s *EngineService) imageEndpoint(id, serving string, endpoints []prefs.Endp
 		}
 		return fail(ErrNoEndpoint), id
 	}
+	if _, ok := MTServiceByID(id); ok {
+		return fail(ErrNoVision), id
+	}
 	size, ok := CloudSizeByID(id)
 	if !ok {
-		size, _ = CloudSizeByID("cloud")
+		return fail(EngineError{id, ErrNoEngine}), id
 	}
 	return func(context.Context) (*translate.Endpoint, error) {
 		e := s.imageCloud()

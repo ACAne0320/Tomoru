@@ -166,7 +166,7 @@
   "errLocal": "オンデバイスの翻訳モデルを実行できませんでした。",
   "errNoEngine": "このバージョンの Tomoru には {name} がありません。",
   "errNoEndpoint": "選択した翻訳 API は削除されています。",
-  "errNoVision": "画像用に選んだ API は画像を読めません。",
+  "errNoVision": "画像用に選んだエンジンは画像を読めません。",
   "errProxyInvalid": "環境設定のプロキシのアドレスが正しくありません。",
   "needsMemory": "メモリ {gb} GB が必要",
   "needsVram": "VRAM {gb} GB が必要",

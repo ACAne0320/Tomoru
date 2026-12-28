@@ -27,10 +27,10 @@ Watching foreign streams, raw anime or VTuber clips, playing games, or sitting i
 listens to what your computer plays, recognizes the speech and shows live bilingual subtitles on
 your screen.
 
-<img alt="Tomoru over a MyGO!!!!! short: Rāna eats dango on a bench as Tomori tells her about the rabbit people see in the moon. What they say shows in Japanese, each line over its English translation in amber, above the video's own Japanese captions." src=".github/assets/en/demo.webp">
+<img alt="Tomoru over an English video essay on Frieren: as the narrator talks about the rules of composition, each sentence shows in English over its Japanese translation in light blue, and the translation starts before the sentence ends." src=".github/assets/en/demo.webp">
 
-> The video is [MyGO!!!!!メンバーの日常「十五夜」](https://www.youtube.com/watch?v=aX1HB-XOxQk); the live
-> bilingual subtitles are Tomoru's.
+> The video is [When Frieren broke a rule to make a better story](https://www.youtube.com/watch?v=0GSZpZGZK44) by
+> pey talks anime; the live bilingual subtitles are Tomoru's.
 
 - **Subtitles for anything**: videos, streams, games, meetings. Listen to all of your computer's
   sound, or just one app's (say, a stream in the browser while you play a game). Drag the subtitles
@@ -53,6 +53,13 @@ your screen.
   Plasma or X11, you can also turn on selection translation: select text in a browser, a PDF or a
   game wiki, and click the button that appears next to it.
 - In English, Simplified and Traditional Chinese, Japanese and Korean, light and dark.
+
+In a meeting, turn on meeting mode: every sentence stays in a panel with its translation, so you can
+scroll back to what you missed.
+
+<img alt="Meeting mode beside a call: Tomoru and Rubi plan a game's release in Japanese, and the panel adds each sentence with its English translation under the earlier ones." src=".github/assets/en/meeting.webp">
+
+> The call is staged with synthetic voices; the panel shows what Tomoru heard and translated.
 
 ## Download
 

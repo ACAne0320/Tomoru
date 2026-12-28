@@ -737,9 +737,9 @@
   "@errNoEndpoint": {
     "description": "Why translating could not start."
   },
-  "errNoVision": "The API chosen for pictures can't read them.",
+  "errNoVision": "The engine chosen for pictures can't read them.",
   "@errNoVision": {
-    "description": "Why a picture was not translated: the user's API chosen for pictures was found to read none."
+    "description": "Why a picture was not translated: the engine chosen for pictures reads none."
   },
   "errProxyInvalid": "The proxy address in Preferences is invalid.",
   "@errProxyInvalid": {
