@@ -403,6 +403,7 @@
   "imageTranslating": "正在翻译…",
   "imageNoText": "没有得到译文，图片里可能没有文字。",
   "imageFailed": "没能翻译这张图片，请稍后再试。",
+  "imageFailedEngine": "没能翻译这张图片。",
   "imageNote": "由 Index-Translate 云端翻译",
   "imageNoteLocal": "由 Index-Translate 在本机翻译",
   "imageNoteEndpoint": "由「{name}」翻译",

@@ -199,9 +199,12 @@ func (d *Card) translation(c *ui.Context) {
 			case via.Cloud && (errors.As(im.Err, &ne) && ne.Timeout() || errors.Is(im.Err, translate.ErrStalled)):
 				why = locales.TranslationFailedCloud()
 			}
-			if via.Endpoint != nil && !errors.Is(im.Err, core.ErrNoEndpoint) {
+			switch {
+			case via.Endpoint != nil && !errors.Is(im.Err, core.ErrNoEndpoint):
 				kit.Warning(c, locales.ImageEndpointFailed(shared.EngineName(via)))
-			} else {
+			case shared.ErrorFix(im.Err) == shared.FixEngines:
+				kit.Warning(c, locales.ImageFailedEngine())
+			default:
 				kit.Warning(c, locales.ImageFailed())
 			}
 			kit.Caption(c, why).MaxLines(2)

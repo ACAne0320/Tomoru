@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/png"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -144,6 +145,44 @@ func TestCard(t *testing.T) {
 
 	if err := tt.Click(locales.Close()); err != nil || !closed {
 		t.Errorf("close: %v, closed %v", err, closed)
+	}
+}
+
+func TestFailed(t *testing.T) {
+	k := coretest.New()
+	tt := ui.NewTester(New(k, func() {}, func() {}).View, Width, Height)
+	var b bytes.Buffer
+	png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 600, 120)))
+	engine, passing := locales.ImageFailedEngine(), locales.ImageFailed()
+	for _, tc := range []struct {
+		via  string
+		err  error
+		want string
+		why  string
+	}{
+		{"local-2b", core.EngineError{ID: "local-2b", Err: core.ErrModelMissing}, engine, ""},
+		{"local-99b", core.EngineError{ID: "local-99b", Err: core.ErrNoEngine}, engine, ""},
+		{"custom:gone", core.ErrNoEndpoint, engine, ""},
+		{core.HyMTCloud, core.ErrNoVision, engine, ""},
+		{"local-2b", core.ErrModelBusy, passing, ""},
+		{"local-2b", core.ErrModelsMoving, passing, ""},
+		{"local-2b", core.LocalError{Err: errors.New("exit status 1")}, passing, ""},
+		{"cloud", errors.New("503 Service Unavailable"), passing, "503 Service Unavailable"},
+		{"cloud", translate.ErrStalled, passing, locales.TranslationFailedCloud()},
+	} {
+		k.Image = core.ImageView{PNG: b.Bytes(), Via: tc.via, Err: tc.err}
+		tt.Frame()
+		other := engine
+		if tc.want == engine {
+			other = passing
+		}
+		why := tc.why
+		if why == "" {
+			why = shared.ErrorText(tc.err)
+		}
+		if texts := tt.Texts(); !slices.Contains(texts, tc.want) || slices.Contains(texts, other) || !tt.HasText(why) || !tt.HasText(locales.Retry()) {
+			t.Errorf("%v: %q", tc.err, tt.Texts())
+		}
 	}
 }
 

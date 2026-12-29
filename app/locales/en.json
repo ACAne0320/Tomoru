@@ -2077,6 +2077,10 @@
   "@imageFailed": {
     "description": "The picture's card, when translating it failed; the error is under it."
   },
+  "imageFailedEngine": "Couldn't translate this picture.",
+  "@imageFailedEngine": {
+    "description": "The picture's card, when the engine chosen for pictures can't be used until the user changes something in Settings, such as downloading its model; the reason is under it."
+  },
   "imageNote": "Powered by Index-Translate, in the cloud",
   "@imageNote": {
     "description": "The picture's card, at its foot: what translates the picture. \"Index-Translate\" is a link to its page."
