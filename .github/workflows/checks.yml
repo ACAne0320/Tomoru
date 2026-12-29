@@ -46,11 +46,15 @@ jobs:
             engine/shared/go.sum
             engine/windows/go.sum
             engine/linux/go.sum
-      - name: Keep the linters check.sh builds
+            scripts/check.sh
+            .golangci.yml
+      - name: Keep the linters check.sh builds, and what they found in the dependencies
         uses: actions/cache@v4
         with:
-          path: ~/.cache/tomoru-tools
-          key: tomoru-tools-${{ runner.os }}-${{ hashFiles('scripts/check.sh') }}
+          path: |
+            ~/.cache/tomoru-tools
+            ~/.cache/golangci-lint
+          key: tomoru-lint-${{ runner.os }}-${{ hashFiles('scripts/check.sh', '.golangci.yml', '**/go.sum') }}
       - run: scripts/check.sh go
 
   text:
