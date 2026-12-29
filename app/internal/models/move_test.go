@@ -202,7 +202,7 @@ func TestMoveHolds(t *testing.T) {
 	defer srv.Close()
 	redirect(m, srv)
 	m.Delete("b")
-	inside, release := make(chan struct{}), make(chan struct{})
+	inside, release := make(chan struct{}, 1), make(chan struct{})
 	m.rename = func(a, b string) error {
 		select {
 		case inside <- struct{}{}:
