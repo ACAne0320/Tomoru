@@ -271,10 +271,12 @@ func (g *Guide) checks(c *ui.Context, saying bool) {
 	})
 }
 
+const markSize = 18
+
 func check(c *ui.Context, done, busy, failed bool, name, detail string) {
 	pal := kit.Colors(c)
 	ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Start).Children(func() {
-		mark(c, 18, done, busy, failed).Margin(1, 0, 0, 0)
+		mark(c, markSize, done, busy, failed).Margin(1, 0, 0, 0)
 		ui.Column(c).Grow(1).Children(func() {
 			ui.Text(c, name).FontSize(kit.TextBody).FontWeight(kit.WeightBold).TextColor(pal.Ink)
 			if detail != "" {

@@ -35,6 +35,8 @@
   ([#291](https://github.com/ACAne0320/Tomoru/issues/291))
 - When the engine chosen for pictures can't be used, for example because its model isn't downloaded,
   the picture's card no longer says to try again in a moment.
+- When the sample picture in the first-run guide can't be translated, the guide says why, as the
+  picture's card does.
 - Learn names on Home opens its dialog. Before, nothing showed until you went to History or Scenes.
   ([#300](https://github.com/ACAne0320/Tomoru/issues/300))
 

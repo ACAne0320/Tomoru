@@ -19,6 +19,7 @@ import (
 	"tomoru/internal/live"
 	"tomoru/internal/models"
 	"tomoru/internal/prefs"
+	"tomoru/internal/translate"
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
@@ -178,6 +179,41 @@ func TestSelect(t *testing.T) {
 	tt.Frame()
 	if shown(tt) != 2 || tt.HasText(locales.GuideSelectHere()) || !shared.Windows && tt.HasText(locales.GuideSelectAllow()) {
 		t.Errorf("card closed: %q", tt.Texts())
+	}
+}
+
+func TestSelectFailed(t *testing.T) {
+	k := coretest.NewWith(func(d *core.Deps) {
+		d.Select = func(context.Context) ([]byte, image.Rectangle, error) {
+			return nil, image.Rectangle{}, context.Canceled
+		}
+	})
+	k.Prefs.GuidePage, k.Screen = stepPages[stepPicture], core.PermissionGranted
+	tt := ui.NewTester(New(k, &coretest.Nav{}).View, ContentWidth, ContentHeight)
+	k.Press(core.PictureShortcut)
+	firsts := []string{locales.ImageFailed(), locales.ImageFailedEngine(), locales.ImageNoText()}
+	gone := core.EngineError{ID: "local-99b", Err: core.ErrNoEngine}
+	for _, tc := range []struct {
+		via       string
+		err       error
+		want, why string
+	}{
+		{"local-99b", gone, locales.ImageFailedEngine(), shared.ErrorText(gone)},
+		{"custom:gone", core.ErrNoEndpoint, locales.ImageFailedEngine(), locales.ErrNoEndpoint()},
+		{"cloud", errors.New("503 Service Unavailable"), locales.ImageFailed(), "503 Service Unavailable"},
+		{"cloud", translate.ErrEmpty, locales.ImageNoText(), ""},
+	} {
+		k.Image = core.ImageView{PNG: assets.SamplePicture("ja"), Via: tc.via, Err: tc.err}
+		tt.Frame()
+		texts := tt.Texts()
+		for _, first := range firsts {
+			if slices.Contains(texts, first) != (first == tc.want) {
+				t.Errorf("%v: %q", tc.err, texts)
+			}
+		}
+		if tc.why != "" && !slices.Contains(texts, tc.why) || tc.why == "" && slices.Contains(texts, tc.err.Error()) {
+			t.Errorf("%v: no reason, or one too many: %q", tc.err, texts)
+		}
 	}
 }
 
