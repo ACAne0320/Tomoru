@@ -203,8 +203,10 @@ const galleryW, galleryH = 760, 2800
 func TestGallery(t *testing.T) {
 	g := &gallery{on: true, seg2: 1, bar: 5, bin: 6, day: -1}
 	tt := ui.NewTester(g.view, galleryW, galleryH)
-	tt.SetScale(2)
 	dir := os.Getenv("TOMORU_GALLERY")
+	if dir != "" {
+		tt.SetScale(2)
+	}
 	save := func(name string, img image.Image) {
 		if dir == "" {
 			return
@@ -301,8 +303,10 @@ func TestEmptyGallery(t *testing.T) {
 		})
 	}
 	tt := ui.NewTester(view, 1000, 640)
-	tt.SetScale(2)
 	dir := os.Getenv("TOMORU_GALLERY")
+	if dir != "" {
+		tt.SetScale(2)
+	}
 	for _, dark := range []bool{false, true} {
 		tt.SetDark(dark)
 		tt.Advance(time.Second)
