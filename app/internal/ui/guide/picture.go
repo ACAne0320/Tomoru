@@ -105,19 +105,22 @@ func (g *Guide) pictureChecks(c *ui.Context, keys string, works bool) {
 		if !works {
 			return
 		}
-		done := g.sampleTranslation != ""
+		done, why := g.sampleTranslation != "", ""
 		switch {
 		case im.Running:
 			detail = locales.ImageTranslating()
 		case done:
 			detail = ""
 		case im.Err != nil:
-			detail = locales.ImageFailed()
+			detail, why = shared.ImageError(k, im)
 		default:
 			detail = shared.MacOr(locales.GuideSelectAllow(), "")
 		}
 		ui.Column(c.Key("select")).Transition(kit.Rise(0)).Children(func() {
 			check(c, done, im.Running && !done, im.Err != nil && !done, locales.GuideSelectFrame(), detail)
+			if why != "" {
+				kit.Caption(c, why).MaxLines(3).Margin(kit.Space(1), 0, 0, markSize+kit.Space(3))
+			}
 		})
 		if !done {
 			return

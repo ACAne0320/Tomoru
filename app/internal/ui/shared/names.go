@@ -3,6 +3,7 @@ package shared
 import (
 	"errors"
 	"fmt"
+	"net"
 	"slices"
 	"strings"
 
@@ -21,6 +22,7 @@ import (
 	"tomoru/internal/prefs"
 	"tomoru/internal/proxy"
 	"tomoru/internal/scene"
+	"tomoru/internal/translate"
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
 	"tomoru/locales"
@@ -174,6 +176,28 @@ func TranslationError(err error) string {
 		return ErrorText(err)
 	}
 	return err.Error()
+}
+
+func ImageError(k *core.Core, im core.ImageView) (failed, why string) {
+	if errors.Is(im.Err, translate.ErrEmpty) {
+		return locales.ImageNoText(), ""
+	}
+	via, _ := k.Engine(core.MT, im.Via)
+	why = im.Err.Error()
+	var ne net.Error
+	switch {
+	case errors.Is(im.Err, core.ErrModelMissing) || errors.Is(im.Err, core.ErrModelsMoving) || errors.Is(im.Err, core.ErrModelBusy) || errors.Is(im.Err, core.ErrNoEngine) || errors.Is(im.Err, core.ErrNoEndpoint) || errors.Is(im.Err, core.ErrNoVision) || errors.As(im.Err, new(core.LocalError)):
+		why = ErrorText(im.Err)
+	case via.Cloud && (errors.As(im.Err, &ne) && ne.Timeout() || errors.Is(im.Err, translate.ErrStalled)):
+		why = locales.TranslationFailedCloud()
+	}
+	switch {
+	case via.Endpoint != nil && !errors.Is(im.Err, core.ErrNoEndpoint):
+		return locales.ImageEndpointFailed(EngineName(via)), why
+	case ErrorFix(im.Err) == FixEngines:
+		return locales.ImageFailedEngine(), why
+	}
+	return locales.ImageFailed(), why
 }
 
 func failedEngine(err error) string {

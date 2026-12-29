@@ -1,16 +1,13 @@
 package imagecard
 
 import (
-	"errors"
 	"math"
-	"net"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 
 	"tomoru/internal/core"
-	"tomoru/internal/translate"
 	"tomoru/internal/ui/assets"
 	"tomoru/internal/ui/kit"
 	"tomoru/internal/ui/shared"
@@ -186,28 +183,11 @@ func (d *Card) translation(c *ui.Context) {
 	}
 	ui.Row(c).Gap(kit.Space(3)).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Grow(1).Gap(kit.Space(1)).Children(func() {
-			if errors.Is(im.Err, translate.ErrEmpty) {
-				kit.Warning(c, locales.ImageNoText())
-				return
+			failed, why := shared.ImageError(k, im)
+			kit.Warning(c, failed)
+			if why != "" {
+				kit.Caption(c, why).MaxLines(2)
 			}
-			via, _ := k.Engine(core.MT, im.Via)
-			why := im.Err.Error()
-			var ne net.Error
-			switch {
-			case errors.Is(im.Err, core.ErrModelMissing) || errors.Is(im.Err, core.ErrModelsMoving) || errors.Is(im.Err, core.ErrModelBusy) || errors.Is(im.Err, core.ErrNoEngine) || errors.Is(im.Err, core.ErrNoEndpoint) || errors.Is(im.Err, core.ErrNoVision) || errors.As(im.Err, new(core.LocalError)):
-				why = shared.ErrorText(im.Err)
-			case via.Cloud && (errors.As(im.Err, &ne) && ne.Timeout() || errors.Is(im.Err, translate.ErrStalled)):
-				why = locales.TranslationFailedCloud()
-			}
-			switch {
-			case via.Endpoint != nil && !errors.Is(im.Err, core.ErrNoEndpoint):
-				kit.Warning(c, locales.ImageEndpointFailed(shared.EngineName(via)))
-			case shared.ErrorFix(im.Err) == shared.FixEngines:
-				kit.Warning(c, locales.ImageFailedEngine())
-			default:
-				kit.Warning(c, locales.ImageFailed())
-			}
-			kit.Caption(c, why).MaxLines(2)
 		})
 		if kit.Button(c, kit.Plain, kit.Small, assets.Reset, locales.Retry()).Clicked() {
 			k.TranslateImage(im.PNG)
