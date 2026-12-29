@@ -96,6 +96,8 @@ scripts/test.sh --race      # 开启 Go 的 race detector
 
 两者都不构建要发布的包，那是发布时的事（`go tool mygo build`，见 [发布指南](release_zh.md)）。测试不使用缓存。本地 ASR 使用 cgo，`test.sh go` 需要本机 C 编译器。
 
+不在 CI 里时，两者都用 `-trimpath` 构建，一个 git worktree 构建和检查过的结果，下一个可以直接用；不加的话 Go 的缓存 key 里带着目录，每个新 worktree 都要从头来。
+
 CI 在 Checks 和 Tests 两个 workflow 里运行同样的脚本，触发于推送到 `main` 和 pull request。每个 job 只在它关心的路径有改动时运行（`.github/paths.yml`），只改文档时只跑文本检查；被跳过的 job 算作通过。Go 在 Linux 上跑，测试用 `Pacific/Chatham` 时区；UI 和 Swift 在 `macos-26` 上跑（[官方镜像列表](https://github.com/actions/runner-images/blob/main/README.md)）。Titles workflow 用 `scripts/commit-title.sh` 检查 pull request 标题和推送的提交，并检查 `app/` 或 `engine/` 里的 `feat`、`fix` 在 `app/CHANGELOG.md` 加了条目，或带 `no-changelog` 标签。
 
 CI 的缓存按 key 只保存一次，之后不再更新。Checks 的 Go job 把 `scripts/check.sh` 和 `.golangci.yml` 算进 key，不和 Tests 的 Go job 共用：后者先跑完，存下的缓存里没有 vet 和 linter 要用的东西。

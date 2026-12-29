@@ -33,6 +33,7 @@ if [ "$swift" = 1 ] && [ "$(uname -s)" != Darwin ]; then
     exit 2
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+[ -n "${CI:-}" ] || export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
 
 if [ "$go" = 1 ]; then
     (
