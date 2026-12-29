@@ -60,7 +60,9 @@ jobs:
         if: needs.changes.outputs.ui == 'true'
         with:
           go-version-file: app/go.mod
-          cache-dependency-path: app/go.sum
+          cache-dependency-path: |
+            app/go.sum
+            scripts/test.sh
       - name: Run scripts/test.sh
         env:
           UI: ${{ needs.changes.outputs.ui }}

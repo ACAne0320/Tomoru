@@ -136,6 +136,11 @@ Each takes the parts to run; with none it runs all this platform can (`ui` and `
 | | `ui` | The app's UI tests |
 | | `swift` | The Swift protocol checker against `protocol/fixtures.json`, and `HearerContract.swift`, which feeds synthetic PCM to the production hearer to check the silence limit and continuous timestamps without starting capture or a model |
 
+With `--race`, the `ui` part leaves the race detector out of the packages MyGo draws with
+(`raster`, `scene`, `svg` and `text` under its `internal/`): the tests draw every frame in
+software, and watching each pixel took most of their time. The app's code and MyGo's `ui` package,
+which holds the app's pointers, stay watched.
+
 Neither builds what is shipped: that is the release's (`go tool mygo build`, see the
 [release guide](release.md)). Tests run uncached. Local ASR uses cgo, so `test.sh go` needs a C
 compiler.

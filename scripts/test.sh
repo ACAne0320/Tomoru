@@ -16,7 +16,8 @@ for arg in "$@"; do
             echo "go: the Go modules' tests but the UI's, anywhere."
             echo "ui: the app's UI tests (macOS and Windows)."
             echo "swift: the Swift engine's protocol and hearer contracts (macOS)."
-            echo "With none, all, ui and swift on macOS only. --race turns on Go's race detector."
+            echo "With none, all, ui and swift on macOS only. --race turns on Go's race detector,"
+            echo "but not inside the packages MyGo draws with."
             exit 0 ;;
         *) echo "Unknown option: $arg" >&2; exit 2 ;;
     esac
@@ -48,7 +49,13 @@ if [ "$go" = 1 ]; then
 fi
 
 if [ "$ui" = 1 ]; then
-    (cd "$root/app" && go test -count=1 $race ./internal/ui/...)
+    undetected=
+    if [ -n "$race" ]; then
+        for drawing in raster scene svg text; do
+            undetected="$undetected -gcflags=github.com/egoist/mygo/internal/$drawing=-race=false"
+        done
+    fi
+    (cd "$root/app" && go test -count=1 $race $undetected ./internal/ui/...)
 fi
 
 if [ "$swift" = 1 ]; then
