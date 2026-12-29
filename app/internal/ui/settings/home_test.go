@@ -277,3 +277,35 @@ func TestHomeRecent(t *testing.T) {
 		t.Errorf("a session kept: %q", tt.Texts())
 	}
 }
+
+func TestHomeLearnNames(t *testing.T) {
+	k := coretest.NewWith(func(d *core.Deps) { d.HistoryDir = t.TempDir() })
+	k.History = core.HistoryView{Loaded: true, Records: []history.Record{
+		{Path: "/h/a.jsonl", Head: history.Head{Src: "en", Tgt: "zh", Start: time.Now()}, Lines: 3},
+	}}
+	s := New(k, &coretest.Nav{})
+	tt := ui.NewTester(s.View, Width, 1000)
+	for _, step := range []struct{ click, want string }{
+		{locales.LearnNames(), locales.LearnNoEndpoint()},
+		{locales.AddEndpoint(), locales.AddEndpointTitle()},
+		{locales.Cancel(), locales.LearnNoEndpoint()},
+	} {
+		if err := tt.Click(step.click); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !tt.HasText(step.want) {
+			t.Fatalf("after %q: %q", step.click, tt.Texts())
+		}
+	}
+	if s.Tab != "home" {
+		t.Errorf("went to %q", s.Tab)
+	}
+	if err := tt.Click(locales.Cancel()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if tt.HasText(locales.LearnNoEndpoint()) {
+		t.Errorf("still open: %q", tt.Texts())
+	}
+}
