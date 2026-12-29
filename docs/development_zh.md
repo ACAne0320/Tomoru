@@ -94,6 +94,8 @@ scripts/test.sh --race      # 开启 Go 的 race detector
 | | `ui` | app 的 UI 测试 |
 | | `swift` | Swift 协议验证器（对照 `protocol/fixtures.json`），以及 `HearerContract.swift`：向生产收听器输入合成 PCM，验证静音限额和时间连续性，不启动采集或模型 |
 
+带 `--race` 时，`ui` 部分不检测 MyGo 用来绘制的包（它 `internal/` 下的 `raster`、`scene`、`svg` 和 `text`）：测试用软件绘制每一帧，逐像素检测占了大部分时间。app 的代码和持有 app 指针的 MyGo `ui` 包仍然检测。
+
 两者都不构建要发布的包，那是发布时的事（`go tool mygo build`，见 [发布指南](release_zh.md)）。测试不使用缓存。本地 ASR 使用 cgo，`test.sh go` 需要本机 C 编译器。
 
 CI 在 Checks 和 Tests 两个 workflow 里运行同样的脚本，触发于推送到 `main` 和 pull request。每个 job 只在它关心的路径有改动时运行（`.github/paths.yml`），只改文档时只跑文本检查；被跳过的 job 算作通过。Go 在 Linux 上跑，测试用 `Pacific/Chatham` 时区；UI 和 Swift 在 `macos-26` 上跑（[官方镜像列表](https://github.com/actions/runner-images/blob/main/README.md)）。Titles workflow 用 `scripts/commit-title.sh` 检查 pull request 标题和推送的提交，并检查 `app/` 或 `engine/` 里的 `feat`、`fix` 在 `app/CHANGELOG.md` 加了条目，或带 `no-changelog` 标签。
