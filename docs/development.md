@@ -148,6 +148,10 @@ in the `Pacific/Chatham` time zone; the UI and Swift on `macos-26`
 checks pull request titles and pushed commits with `scripts/commit-title.sh`, and that a `feat` or
 `fix` in `app/` or `engine/` adds its item to `app/CHANGELOG.md` or carries the `no-changelog` label.
 
+A cache in CI is saved once under its key and never updated. The Go job of Checks hashes
+`scripts/check.sh` and `.golangci.yml` into its keys, so it does not share one with the Go job of
+Tests, which finishes first and would save a cache with nothing built for vet or the linters.
+
 To test only what you changed:
 
 ```sh
