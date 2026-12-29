@@ -403,6 +403,7 @@
   "imageTranslating": "翻訳しています…",
   "imageNoText": "訳文が返ってきませんでした。画像に文字がないのかもしれません。",
   "imageFailed": "この画像を翻訳できませんでした。しばらくしてからもう一度お試しください。",
+  "imageFailedEngine": "この画像を翻訳できませんでした。",
   "imageNote": "Index-Translate のクラウドで翻訳",
   "imageNoteLocal": "Index-Translate がこのパソコンで翻訳",
   "imageNoteEndpoint": "「{name}」で翻訳",

@@ -6001,6 +6001,24 @@ func (msgs Messages) ImageFailed() string {
 	return Catalog.Format(msgs.locale, "imageFailed", nil)
 }
 
+// ImageFailedEngine says "Couldn't translate this picture."
+// in the language the app shows.
+//
+// The picture's card, when the engine chosen for pictures can't be used
+// until the user changes something in Settings, such as downloading its
+// model; the reason is under it.
+func ImageFailedEngine() string { return In(i18n.Locale()).ImageFailedEngine() }
+
+// ImageFailedEngine says "Couldn't translate this picture."
+// in the language of msgs.
+//
+// The picture's card, when the engine chosen for pictures can't be used
+// until the user changes something in Settings, such as downloading its
+// model; the reason is under it.
+func (msgs Messages) ImageFailedEngine() string {
+	return Catalog.Format(msgs.locale, "imageFailedEngine", nil)
+}
+
 // ImageNote says "Powered by Index-Translate, in the cloud"
 // in the language the app shows.
 //
