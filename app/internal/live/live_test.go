@@ -576,12 +576,7 @@ func TestSpeakersOfStreamedLines(t *testing.T) {
 		}
 		s.handle(engine.Event{Type: engine.EventResult, Final: true, Start: start, End: end, Tokens: []engine.Token{{Text: said, Start: &start, End: &end}}})
 	}
-	mu.Lock()
-	many := last.ManyVoices
-	mu.Unlock()
-	if !many {
-		t.Error("two voices are not noted")
-	}
+	waitFor(t, &mu, func() bool { return last.ManyVoices })
 	for deadline := time.Now().Add(2 * time.Second); ; {
 		tr.mu.Lock()
 		one, okOne := tr.seen["こんばんは。"]
