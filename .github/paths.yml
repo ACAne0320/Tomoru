@@ -1,12 +1,14 @@
 go:
-  - app/**
+  - app/!(CHANGELOG.md|comments.txt)
+  - app/*/**
   - engine/asr/**
   - engine/shared/**
   - engine/windows/**
   - engine/linux/**
   - protocol/**
 ui:
-  - app/**
+  - app/!(CHANGELOG.md|comments.txt)
+  - app/*/**
 swift:
   - engine/mac/**
   - protocol/**
@@ -26,6 +28,7 @@ ci:
   - .github/workflows/checks.yml
   - .github/workflows/tests.yml
 comments:
+  - app/comments.txt
   - "**/*.go"
   - "**/*.swift"
   - "**/*.c"
