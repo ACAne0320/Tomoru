@@ -66,7 +66,7 @@ func statsCore(t *testing.T, l usage.Ledger) *core.Core {
 func TestStats(t *testing.T) {
 	s := New(statsCore(t, usage.Ledger{}), &coretest.Nav{})
 	s.Tab = "stats"
-	tt := ui.NewTester(s.View, Width, Height)
+	tt := stillTester(s.View, Width, Height)
 	tt.Frame()
 	if !tt.HasText(locales.StatsEmpty()) {
 		t.Errorf("none yet: %q", tt.Texts())
@@ -74,7 +74,7 @@ func TestStats(t *testing.T) {
 
 	s = New(statsCore(t, sampleLedger(time.Now())), &coretest.Nav{})
 	s.Tab = "stats"
-	tt = ui.NewTester(s.View, Width, 2000)
+	tt = stillTester(s.View, Width, 2000)
 	tt.Frame()
 	has := func(what string, want ...string) {
 		t.Helper()
@@ -224,7 +224,7 @@ func TestStatsGallery(t *testing.T) {
 	s := New(statsCore(t, sampleLedger(time.Now())), &coretest.Nav{})
 	s.Tab = "stats"
 	s.statsEdit.span, s.statsEdit.bar = 1, 27
-	tt := ui.NewTester(s.View, Width, 1500)
+	tt := stillTester(s.View, Width, 1500)
 	tt.SetScale(2)
 	for kind, name := range []string{"asr", "mt"} {
 		s.statsEdit.kind = kind
@@ -255,7 +255,7 @@ func TestStatsPicturesAndSelections(t *testing.T) {
 	l.Add(usage.DayOf(now), usage.Engines{MT: "cloud", For: usage.ForSelections}, took)
 	s := New(statsCore(t, l), &coretest.Nav{})
 	s.Tab = "stats"
-	tt := ui.NewTester(s.View, Width, 1400)
+	tt := stillTester(s.View, Width, 1400)
 	if tt.HasText(locales.EngineUnknown()) {
 		t.Errorf("a recognizer's row for the pictures: %q", tt.Texts())
 	}
@@ -294,7 +294,7 @@ func TestStatsUntranslated(t *testing.T) {
 	l.Add(usage.DayOf(now), usage.Engines{ASR: "apple", Untranslated: true}, usage.Counts{RunSeconds: 1800, Lines: 50})
 	s := New(statsCore(t, l), &coretest.Nav{})
 	s.Tab = "stats"
-	tt := ui.NewTester(s.View, Width, 1400)
+	tt := stillTester(s.View, Width, 1400)
 	if err := tt.Click(locales.EnginesAsr()); err != nil {
 		t.Fatal(err)
 	}

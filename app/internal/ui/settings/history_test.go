@@ -12,7 +12,7 @@ import (
 func TestHistoryGlyphsFollowTheLanguage(t *testing.T) {
 	const s = "直接、海の骨"
 	draw := func(view func(c *ui.Context)) []byte {
-		tt := ui.NewTester(view, 200, 60)
+		tt := stillTester(view, 200, 60)
 		tt.SetLocale("zh-Hans")
 		tt.SetScale(2)
 		tt.Frame()
