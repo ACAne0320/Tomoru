@@ -77,8 +77,6 @@ func (s *Settings) scenes(c *ui.Context) {
 	kit.Card(c).Gap(kit.Space(4)).Children(func() {
 		s.sceneDetail(c, sc)
 	})
-	s.learnDialog(c)
-	s.endpointDialog(c)
 }
 
 func (s *Settings) sceneDetail(c *ui.Context, sc *scene.Scene) {

@@ -41,7 +41,6 @@ func (s *Settings) engines(c *ui.Context) {
 		})
 	})
 	s.pictures(c)
-	s.endpointDialog(c)
 	if dir := k.ModelsDir(); dir != "" {
 		kit.Group(c, locales.StorageTitle(), nil, kit.RowsCard, func() {
 			s.modelsFolder(c, dir)

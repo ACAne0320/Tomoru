@@ -120,8 +120,9 @@ The list and contents are read in the background.
 
 ## Learning names
 
-- **Where**: the History page in Settings. Learn from one record, or from all the records shown
-  by the filter (all of one scene's, say). Never triggered while watching.
+- **Where**: a record on the History page or under Recent on Home, or Learn from History in a scene,
+  for all of its records. The dialog opens on the page the button is on (`Settings.View` draws it
+  for every page, #300). Never triggered while watching.
 - **Input**:
   - the scene's name and description;
   - the current glossary, and suggestions the user didn't take (marked "don't suggest again");
