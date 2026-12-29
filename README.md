@@ -19,70 +19,49 @@
   <a href="https://awesomemygo.dev/apps/tomoru"><img alt="Listed on Awesome MyGo" src="https://awesomemygo.dev/badge.svg"></a>
 </p>
 
-<p align="center"><a href="#download">Download</a> · <a href="README_zh.md">中文</a> · <a href="app/CHANGELOG.md">Changelog</a><br>
-</p>
-<p align="center">Built with <a href="https://github.com/egoist/mygo">MyGo</a> · translation by <a href="https://github.com/bilibili/Index-Translate">Index-Translate</a> and <a href="https://github.com/Tencent-Hunyuan/Hy-MT3">Hy-MT3</a> · speech recognition by <a href="https://github.com/QwenAudio/SenseVoice">SenseVoice</a>, <a href="https://github.com/QwenLM/Qwen3-ASR">Qwen-ASR</a>, <a href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0">Cohere Transcribe</a> and <a href="https://developer.apple.com/documentation/speech/speechanalyzer">Apple</a></p>
+<p align="center"><a href="#download">Download</a> · <a href="https://tomoru.acane.dev/en/">Website</a> · <a href="README_zh.md">中文</a> · <a href="app/CHANGELOG.md">Changelog</a></p>
 
-Watching foreign streams, raw anime or VTuber clips, playing games, or sitting in a meeting? Tomoru
-listens to what your computer plays, recognizes the speech and shows live bilingual subtitles on
-your screen.
+Live streams, raw anime, games, or meetings—if your computer plays it, Tomoru lights up your screen with live bilingual subtitles.
 
 <img alt="Tomoru over an English video essay on Frieren: as the narrator talks about the rules of composition, each sentence shows in English over its Japanese translation in light blue, and the translation starts before the sentence ends." src=".github/assets/en/demo.webp">
 
-> The video is [When Frieren broke a rule to make a better story](https://www.youtube.com/watch?v=0GSZpZGZK44) by
-> pey talks anime; the live bilingual subtitles are Tomoru's.
+> Video: [When Frieren broke a rule to make a better story](https://www.youtube.com/watch?v=0GSZpZGZK44) by pey talks anime
 
-- **Subtitles for anything**: videos, streams, games, meetings. Listen to all of your computer's
-  sound, or just one app's (say, a stream in the browser while you play a game). Drag the subtitles
-  anywhere, onto another screen too, resize and lock them so clicks pass through, and hide them
-  from screen recordings.
-- **On your computer or in the cloud, your call**: speech recognition and translation can both run
-  fully offline on your computer, or use cloud services. Pick local, and your audio and text never
-  leave your computer; pick the cloud, and data goes only to the service you chose.
-- **Translate ahead**: no waiting for the speaker to finish. You see the gist of the first half
-  right away, then the full translation once the sentence ends, so you're never stuck waiting on a
-  stream.
-- **Scenes and glossaries**: speech recognition often mishears names and moves as similar words
-  (*ニンフィア / Sylveon* heard as *インフィア*, *メテオ / Meteor* as *メデオ*), and translators often
-  take names literally (*クラウド / Cloud* translated as "cloud"). Make a scene for the anime,
-  streamers or games you watch: names stay consistent, misheard originals get fixed too, and with
-  your own chat API, Tomoru can learn new names from your subtitle history.
-- **Translate text on screen too**: unvoiced game dialogue, signs in a video, stream chat. Press
-  `⌥⇧S` (`Alt+Shift+S` on Windows and Linux) and select part of the screen, or take a screenshot first and
-  press the shortcut, and the translation shows up. On macOS, Windows, and Linux with GNOME, KDE
-  Plasma or X11, you can also turn on selection translation: select text in a browser, a PDF or a
-  game wiki, and click the button that appears next to it.
-- In English, Simplified and Traditional Chinese, Japanese and Korean, light and dark.
+- **Subtitles for anything**: All system audio or one app (a browser stream while you game). Drag across screens, click through, hidden from recordings.
+- **Local or cloud**: Run offline or in the cloud—data goes only where you choose.
+- **Translate ahead**: See the gist mid-sentence before the full line lands.
+- **Scenes & glossaries**: Per-anime or game wordlists keep *Cloud* from becoming "cloud" and fix misheard names like *Sylveon*. Bring a chat API to learn new ones.
+- **Screen & selection**: Press `⌥⇧S` (`Alt+Shift+S` on Win/Linux) for unvoiced dialogue, signs, or chat; opt-in selection translation too.
+- English, Chinese, Japanese & Korean; light and dark.
 
-In a meeting, turn on meeting mode: every sentence stays in a panel with its translation, so you can
-scroll back to what you missed.
+In a call, **meeting mode** keeps a scrollable bilingual transcript.
 
 <img alt="Meeting mode beside a call: Tomoru and Rubi plan a game's release in Japanese, and the panel adds each sentence with its English translation under the earlier ones." src=".github/assets/en/meeting.webp">
 
-> The call is staged with synthetic voices; the panel shows what Tomoru heard and translated.
+> Staged with synthetic voices; live by Tomoru.
 
 ## Download
 
 | Platform | Requirements |
 |---|---|
-| macOS | macOS 26 or later, Apple silicon |
-| Windows | Windows 10/11, x64 or arm64 |
-| Linux | x64, Ubuntu 22.04 or newer; arm64, Ubuntu 24.04 or newer (GNOME or KDE) |
+| macOS | macOS 26+, Apple silicon |
+| Windows | Windows 10/11, x64 / arm64 |
+| Linux | Ubuntu 22.04+ (x64) / 24.04+ (arm64), GNOME or KDE |
 
 ### Install from Releases
 
-Download the latest installer from [Releases](https://github.com/ACAne0320/Tomoru/releases). Tomoru updates itself after installation.
+Grab from [Releases](https://github.com/ACAne0320/Tomoru/releases) (auto-updates):
 
-- **macOS**: Open the `.dmg` and drag Tomoru to Applications. On first launch, allow it in System Settings › Privacy & Security › **Open Anyway** (not yet notarized by Apple).
-- **Windows**: Run the setup installer. When SmartScreen warns, click **More info**, then **Run anyway**.
-- **Linux**: Use the terminal command below for auto-updates across distributions. A `.deb` package is also in Releases (without auto-updates).
+- **macOS**: Drag to Applications; if blocked, allow in Privacy & Security › **Open Anyway**.
+- **Windows**: Run setup; on SmartScreen, click **More info** › **Run anyway**.
+- **Linux**: Use the terminal command below (auto-updates); `.deb` in Releases does not.
 
 ### Install from terminal
 
-Downloads, verifies, and installs the latest version (no first-launch warning on macOS or Windows; auto-updates on Linux):
+Verified install (no first-launch warnings; auto-updates on Linux):
 
 ```sh
-# macOS and Linux
+# macOS / Linux
 curl -fsSL https://github.com/ACAne0320/Tomoru/releases/latest/download/install.sh | sh
 ```
 
@@ -93,71 +72,47 @@ irm https://github.com/ACAne0320/Tomoru/releases/latest/download/install.ps1 | i
 
 ## Privacy
 
-- **No microphone**: Tomoru listens only to what your computer plays, never your microphone.
-- **Local or cloud, your choice**: Local engines keep audio and text on your computer. Cloud engines send data only to the service you pick.
-- **Nothing saved unless you want it**: Subtitle history is off by default and stays on your computer when turned on. Screen and selection translations are not saved.
-- **Selection translation is opt-in**: Off by default, never touches your clipboard, and translates text only when you click the button.
+- **No microphone**: System audio only.
+- **Local or cloud**: Local stays on-device; cloud talks only to your chosen service.
+- **Nothing saved by default**: History is off by default (local when on); screen and selection translations are never saved.
+- **Opt-in selection**: Off by default, never touches clipboard, translates only on click.
 
-For details on permissions, audio capture, and how each feature handles data, see [docs/privacy.md](docs/privacy.md).
+See [docs/privacy.md](docs/privacy.md).
 
 ## Making bilingual videos
 
-Tomoru is for watching. If you make videos with bilingual subtitles and care about getting them
-right, try [OpenBBQ](https://github.com/ACAne0320/OpenBBQ), another project of mine: give an AI
-agent a video link or file, and you get bilingual subtitles you can edit (ASS) and the video with
-them burned in. Names it learns from one creator's videos carry over to their next ones, and you
-can polish every line in its review view or in Aegisub before you publish.
+Making bilingual videos? Try my other project, [OpenBBQ](https://github.com/ACAne0320/OpenBBQ)—give an AI agent a link or file for editable ASS subtitles and a burned-in video, keeping names across a creator's uploads.
 
 ## Development
 
-To build from source, run checks, or explore the codebase, see the
-[development guide](docs/development.md) and [architecture](docs/architecture.md).
-
-Want to contribute? See [CONTRIBUTING](CONTRIBUTING.md). Report security issues as
-[SECURITY](SECURITY.md) says.
+See [development](docs/development.md), [architecture](docs/architecture.md), [CONTRIBUTING](CONTRIBUTING.md), and [SECURITY](SECURITY.md).
 
 ## Credits
 
-| For | Project | By |
-|---|---|---|
-| Translation (the free cloud API, 2B / 9B / 35B; the on-device 2B / 9B models) | [Index-Translate](https://github.com/bilibili/Index-Translate) | [bilibili's Index team](https://huggingface.co/IndexTeam) |
-| Translation (the on-device 1.8B / 7B models) | [Hy-MT3](https://github.com/Tencent-Hunyuan/Hy-MT3) | [Tencent Hunyuan](https://github.com/Tencent-Hunyuan) |
-| Speech recognition | [SenseVoice](https://github.com/QwenAudio/SenseVoice) | [Alibaba's Qwen Audio team](https://github.com/QwenAudio) |
-| Speech recognition | [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR) | [Alibaba's Qwen team](https://github.com/QwenLM) |
-| Speech recognition | [Cohere Transcribe](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | [Cohere Labs](https://cohere.com/research) |
-| Speech recognition on macOS | [Apple speech recognition](https://developer.apple.com/documentation/speech/speechanalyzer) | [Apple](https://www.apple.com) |
-| UI framework | [MyGo](https://github.com/egoist/mygo) | [EGOIST](https://github.com/egoist) |
-| Running on-device recognition | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | [k2-fsa](https://github.com/k2-fsa) |
-| Running on-device translation, Qwen3-ASR and Cohere Transcribe | [llama.cpp](https://github.com/ggml-org/llama.cpp) | [ggml-org](https://github.com/ggml-org) |
-| Voice activity detection | [Silero VAD](https://github.com/snakers4/silero-vad), converted to Core ML by [FluidInference](https://huggingface.co/FluidInference/silero-vad-coreml) | [Silero](https://silero.ai) |
-| Icons | [Kubai Icons](https://icons.kubai.design) | [Kubai087](https://github.com/kubai087) |
-| Icons | [Lucide](https://lucide.dev) | [Lucide contributors](https://github.com/lucide-icons) |
-| Live2D modeling guide for the website | [build-live2d](https://github.com/stvlynn/build-live2d) | [stvlynn](https://github.com/stvlynn) |
+| For | Project |
+|---|---|
+| Translation | [Index-Translate](https://github.com/bilibili/Index-Translate), [Hy-MT3](https://github.com/Tencent-Hunyuan/Hy-MT3) |
+| Speech | [SenseVoice](https://github.com/QwenAudio/SenseVoice), [Qwen3-ASR](https://github.com/QwenLM/Qwen3-ASR), [Cohere Transcribe](https://huggingface.co/CohereLabs/cohere-transcribe-2.0), [Apple](https://developer.apple.com/documentation/speech/speechanalyzer) |
+| UI | [MyGo](https://github.com/egoist/mygo) |
+| Runtime | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [llama.cpp](https://github.com/ggml-org/llama.cpp) |
+| VAD | [Silero VAD](https://github.com/snakers4/silero-vad) ([Core ML](https://huggingface.co/FluidInference/silero-vad-coreml)) |
+| Icons | [Kubai Icons](https://icons.kubai.design), [Lucide](https://lucide.dev) |
+| Live2D | [build-live2d](https://github.com/stvlynn/build-live2d) |
 
-The free cloud translation model is Index-Translate's. If you like it, give it a star on
-[GitHub](https://github.com/bilibili/Index-Translate)!
+Free cloud translation is powered by Index-Translate—give it a [star](https://github.com/bilibili/Index-Translate)! Notices in [third-party licenses](docs/third-party-licenses.md).
 
-The [third-party license inventory](docs/third-party-licenses.md) has each project's version,
-license and notices.
+Special thanks:
 
-Special thanks to:
-
-- [LINUX DO](https://linux.do) for supporting open-source software
-- [Appinn](https://www.appinn.com) for supporting open-source software
-- [Awesome MyGo](https://awesomemygo.dev/apps/tomoru) for listing Tomoru in its showcase
-- [Ruanyifeng's Weekly (Issue 420)](https://www.ruanyifeng.com/blog/2026/11/weekly-issue-420.html) for featuring Tomoru
+- [LINUX DO](https://linux.do) & [Appinn](https://www.appinn.com) for supporting open source
+- [Awesome MyGo](https://awesomemygo.dev/apps/tomoru) & [Ruanyifeng Weekly #420](https://www.ruanyifeng.com/blog/2026/11/weekly-issue-420.html) for featuring Tomoru
 
 ## Tomoru and Rubi
 
 <p align="center"><img src=".github/assets/mascot.webp" width="200" alt="Tomoru, a girl with an indigo bob and amber tips, looks up happily at Rubi, a penguin holding a paper lantern on her head"></p>
 
-The app is named after its mascot, Tomoru (ともる), a girl who carries a paper lantern: 灯る means
-"to light up". The penguin on her head is Rubi (ルビ), named after the small readings printed over
-hard words (furigana). They doze in the menu bar while nothing is translated, and wake up when it
-starts.
+**Tomoru** (灯る, "to light up"), carrying a paper lantern, and **Rubi** (ルビ, furigana) on her head. They doze in your menu bar until subtitles start.
 
-> I-it's not a nod to MyGO!!!!!'s [Tomorin](https://en.wikipedia.org/wiki/Tomori_Takamatsu) or
-> anything!
+> I-it's not a nod to MyGO!!!!!'s [Tomorin](https://en.wikipedia.org/wiki/Tomori_Takamatsu) or anything!
 
 ## Contributors
 
@@ -181,5 +136,4 @@ starts.
 
 ## License
 
-The code is licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)). The
-name, icons and mascot are not: see [TRADEMARKS](TRADEMARKS.md).
+Code under [GPL-3.0-or-later](LICENSE); name, icons, and mascot under [TRADEMARKS](TRADEMARKS.md).
