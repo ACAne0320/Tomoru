@@ -39,7 +39,7 @@ func TestPages(t *testing.T) {
 	} {
 		s := New(coretest.New(), &coretest.Nav{})
 		s.Tab = tab
-		tt := stillTester(s.View, Width, 1200)
+		tt := ui.NewTester(s.View, Width, 1200)
 		if !tt.HasText(want) {
 			t.Errorf("%s: no %q in %q", tab, want, tt.Texts())
 		}
@@ -51,7 +51,7 @@ func TestResetStyle(t *testing.T) {
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
 	k.Prefs.TgtSize = 40
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(locales.ResetStyle()); err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestCustomColor(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1600)
+	tt := ui.NewTester(s.View, Width, 1600)
 	if tt.HasText(locales.SrcColor()) {
 		t.Error("custom colors with a scheme chosen")
 	}
@@ -96,7 +96,7 @@ func TestScheme(t *testing.T) {
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
 	k.Prefs.Edge = prefs.EdgeOutline
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(locales.SchemeSakura()); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestStyleTellsOverlay(t *testing.T) {
 	k.OnChange(func() { changes++ })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	for range 10 {
 		tt.Advance(time.Second)
 	}
@@ -131,7 +131,7 @@ func TestShortcut(t *testing.T) {
 	nav := &coretest.Nav{}
 	s := New(k, nav)
 	s.Tab = "general"
-	tt := stillTester(s.View, Width, 900)
+	tt := ui.NewTester(s.View, Width, 900)
 	record := func() {
 		t.Helper()
 		r, ok := tt.Find(kit.ShortcutKeys(k.Prefs.Shortcut)[0])
@@ -195,7 +195,7 @@ func enginesPage(t *testing.T, m *coretest.Models) (*core.Core, *Settings, *ui.T
 	})
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
-	return k, s, stillTester(s.View, Width, 1800)
+	return k, s, ui.NewTester(s.View, Width, 1800)
 }
 
 func inUseName(k *core.Core, kind core.Kind) string {
@@ -375,7 +375,7 @@ func TestTooLarge(t *testing.T) {
 	})
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
-	tt := stillTester(s.View, Width, 1800)
+	tt := ui.NewTester(s.View, Width, 1800)
 	choose(t, tt, k, core.MT, "Index-Translate")
 	if !tt.HasText(locales.TooLarge(16, 8)) {
 		t.Errorf("not said: %q", tt.Texts())
@@ -448,7 +448,7 @@ func TestDiscardChanges(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "scenes"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	open := func() {
 		t.Helper()
 		s.editAPI(&s.learnAPI, prefs.Endpoint{})
@@ -742,7 +742,7 @@ func TestImageEngine(t *testing.T) {
 	k.SaveEndpoint(prefs.Endpoint{Name: "Qwen-VL", URL: "https://dashscope.aliyuncs.com", Model: "qwen-vl"}, "")
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
-	tt := stillTester(s.View, Width, 1800)
+	tt := ui.NewTester(s.View, Width, 1800)
 	for _, want := range []string{locales.ImageTitle(), locales.Engine(), locales.ImageShortcutRow()} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
@@ -768,7 +768,7 @@ func TestScenes(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "scenes"
-	tt := stillTester(s.View, Width, 1200)
+	tt := ui.NewTester(s.View, Width, 1200)
 	for _, want := range []string{locales.TabScenes(), locales.SceneGeneral(), locales.SceneInUse(), locales.NoScenes(), locales.NoTermsYet()} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
@@ -852,7 +852,7 @@ func TestHistory(t *testing.T) {
 		{Path: "/h/ff7.jsonl", Head: history.Head{Scene: id, Src: "ja", Tgt: "zh", Start: start, App: "Safari"}, Lines: 2},
 	}}
 	s.Tab = "history"
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	for _, want := range []string{locales.KeepHistory(), "FF7", shared.LangName("ja") + " → " + shared.LangName("zh"), locales.HistoryLines(2), "Old (" + locales.DeletedScene() + ")", shared.LangName("en") + " → " + shared.LangName("zh"), locales.HistoryLines(5)} {
 		if !hasTextContaining(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
@@ -902,7 +902,7 @@ func TestHistorySearch(t *testing.T) {
 		{Path: "/h/ff7.jsonl", Head: history.Head{Scene: ff7, Src: "ja", Tgt: "en", Start: start}, Lines: 2},
 	}}
 	s.Tab = "history"
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	if err := tt.Click(locales.HistorySearch()); err != nil {
 		t.Fatal(err)
 	}
@@ -953,7 +953,7 @@ func TestHistoryEmpty(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.HistoryDir = t.TempDir() })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "history"
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	k.History = core.HistoryView{Loaded: true}
 	tt.Frame()
 	if !tt.HasText(locales.HistoryOff()) {
@@ -989,7 +989,7 @@ func TestHistoryEmpty(t *testing.T) {
 func TestHistorySaveFailed(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.HistoryDir = t.TempDir() })
 	s := New(k, &coretest.Nav{})
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	want := locales.HistorySaveFailed("open 20261224-151906.jsonl: Access is denied.")
 	k.History = core.HistoryView{Loaded: true, SaveErr: errors.New("open 20261224-151906.jsonl: Access is denied.")}
 	for _, tab := range []shared.Page{shared.PageHome, shared.PageHistory} {
@@ -1036,7 +1036,7 @@ func TestLearn(t *testing.T) {
 	s := New(k, &coretest.Nav{})
 	s.Tab = "scenes"
 	s.sceneEdit = sceneEdit{scene: id}
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	if err := tt.Click(locales.LearnFromRecords()); err != nil {
 		t.Fatalf("%v: %q", err, tt.Texts())
 	}
@@ -1107,7 +1107,7 @@ func TestLearnGeneral(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "scenes"
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	s.learnFrom([]string{"/h/a.jsonl"}, "")
 	k.Learning = core.Learning{Finished: true, Paths: []string{"/h/a.jsonl"}, Suggestions: []learn.Suggestion{
 		{Src: "Faker", Tgt: "Faker", Heard: []string{"Baker"}, Count: 3, Example: "Baker is back"},
@@ -1132,7 +1132,7 @@ func TestGeneralGlossary(t *testing.T) {
 	s := New(k, &coretest.Nav{})
 	s.Tab = "scenes"
 	s.sceneEdit = sceneEdit{scene: ""}
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	if !tt.HasText(locales.TermSrc()) || tt.HasText(locales.TermHeard()) {
 		t.Errorf("texts %q", tt.Texts())
 	}
@@ -1149,7 +1149,7 @@ func TestOrder(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(locales.OrderTgtFirst()); err != nil {
 		t.Fatal(err)
 	}
@@ -1175,7 +1175,7 @@ func TestOriginalOnly(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(locales.DisplaySrc()); err != nil {
 		t.Fatal(err)
 	}
@@ -1213,7 +1213,7 @@ func TestSizeOff(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	click := func() {
 		r, ok := tt.Find(strconv.Itoa(int(k.Prefs.SrcSize)))
 		if !ok {
@@ -1279,7 +1279,7 @@ func TestPageOpensAtItsTop(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "scenes"
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	top, _ := tt.Find(locales.NewScene())
 	if err := tt.Click(locales.TabEngines()); err != nil {
 		t.Fatal(err)
@@ -1301,7 +1301,7 @@ func TestRerunGuide(t *testing.T) {
 	nav := &coretest.Nav{}
 	s := New(k, nav)
 	s.Tab = "about"
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	if err := tt.Click(locales.AboutRerun()); err != nil {
 		t.Fatal(err)
 	}
@@ -1318,7 +1318,7 @@ func TestProxy(t *testing.T) {
 	k.SystemProxy = "127.0.0.1:7897"
 	s := New(k, &coretest.Nav{})
 	s.Tab = "general"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	tt.Frame()
 	if !tt.HasText(locales.ProxySystem("127.0.0.1:7897")) || k.Prefs.NoProxy || len(got) == 0 || got[0] != "false " {
 		t.Fatalf("at first: %v, %q", got, tt.Texts())
@@ -1345,7 +1345,7 @@ func TestModelsFolder(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.Models = m })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
-	tt := stillTester(s.View, Width, 1800)
+	tt := ui.NewTester(s.View, Width, 1800)
 	tt.Frame()
 	if !tt.HasText(locales.ModelsFolder()) || !tt.HasText("/models") {
 		t.Fatalf("no folder: texts %q", tt.Texts())
@@ -1378,7 +1378,7 @@ func TestModelsFolder(t *testing.T) {
 func TestAboutLinks(t *testing.T) {
 	s := New(coretest.New(), &coretest.Nav{})
 	s.Tab = "about"
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	for _, l := range []string{"Tomoru", locales.AboutWebsite(), "GitHub"} {
 		if err := tt.Click(l); err != nil {
 			t.Fatal(err)
@@ -1395,7 +1395,7 @@ func TestFeedback(t *testing.T) {
 	})
 	s := New(k, &coretest.Nav{})
 	s.Tab = "about"
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	if err := tt.Click(locales.FeedbackOpen()); err != nil {
 		t.Fatal(err)
 	}
@@ -1530,7 +1530,7 @@ func TestHyMT2TooLarge(t *testing.T) {
 	})
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
-	tt := stillTester(s.View, Width, 1800)
+	tt := ui.NewTester(s.View, Width, 1800)
 	if got := metaOf(s, core.MT, "Hy-MT"); got != locales.SizesDownloaded(3, "Hy-MT2 7B") {
 		t.Errorf("Hy-MT2 7B downloaded, too large: %q", got)
 	}
@@ -1598,7 +1598,7 @@ func TestHyMTNotForPictures(t *testing.T) {
 	k.Prefs.ImageMT = "hy-mt2-7b"
 	s := New(k, &coretest.Nav{})
 	s.Tab = "engines"
-	tt := stillTester(s.View, Width, 1800)
+	tt := ui.NewTester(s.View, Width, 1800)
 	if _, ok := tt.Find("Hy-MT2 7B"); !ok {
 		t.Errorf("picture's engine: %q", tt.Texts())
 	}
@@ -1616,7 +1616,7 @@ func TestSelectionTranslate(t *testing.T) {
 	nav := &coretest.Nav{}
 	s := New(k, nav)
 	s.Tab = "engines"
-	tt := stillTester(s.View, Width, 2000)
+	tt := ui.NewTester(s.View, Width, 2000)
 	if !tt.HasText(locales.SelectionTitle()) || !tt.HasText(locales.SelectionDesc()) || tt.HasText(locales.SelectionAccess()) {
 		t.Fatalf("off: %q", tt.Texts())
 	}
@@ -1653,7 +1653,7 @@ func TestPointerExtension(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = shared.PageSubtitles
-	tt := stillTester(s.View, Width, 2000)
+	tt := ui.NewTester(s.View, Width, 2000)
 	if tt.HasText(locales.ExtensionName()) {
 		t.Fatalf("offered the extension with nothing to set up: %q", tt.Texts())
 	}
@@ -1694,7 +1694,7 @@ func TestLearnIntoNewSceneKeepsEngine(t *testing.T) {
 	}
 	s := New(k, &coretest.Nav{})
 	s.Tab = "scenes"
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	s.learnFrom([]string{records[0].Path}, "")
 	k.Learning = core.Learning{Finished: true, Suggestions: []learn.Suggestion{{Src: "クラウド", Tgt: "Cloud", Count: 1, Example: "クラウドだ"}}}
 	tt.Frame()

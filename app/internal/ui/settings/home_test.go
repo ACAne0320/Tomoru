@@ -24,7 +24,7 @@ import (
 func TestHome(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	for _, want := range []string{locales.HomeIdle(), locales.StatsActivity(), locales.StatToday(), locales.Source(), locales.SpokenLanguage(), locales.TranslateInto()} {
 		if _, ok := tt.Find(want); !ok {
 			t.Errorf("no %q: %q", want, tt.Texts())
@@ -61,7 +61,7 @@ func TestHomeClock(t *testing.T) {
 			return tt.Now()
 		}
 	})
-	tt = stillTester(New(k, &coretest.Nav{}).View, Width, Height)
+	tt = ui.NewTester(New(k, &coretest.Nav{}).View, Width, Height)
 	k.Start()
 	if !k.Running {
 		t.Fatalf("not running: %v", k.Err)
@@ -83,7 +83,7 @@ func TestHomeError(t *testing.T) {
 	k := coretest.New()
 	k.Err = core.EngineError{ID: core.HyMTCloud, Err: core.ErrMTCloudKey}
 	s := New(k, &coretest.Nav{})
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	if !tt.HasText(locales.ErrCloudKey(locales.EngineHyMtCloud())) {
 		t.Errorf("no error: %q", tt.Texts())
 	}
@@ -109,7 +109,7 @@ func TestHomeSwap(t *testing.T) {
 	k := coretest.New()
 	k.Err = nil
 	s := New(k, &coretest.Nav{})
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	if !tt.HasText(locales.Source()) {
 		t.Errorf("no %q in %q", locales.Source(), tt.Texts())
 	}
@@ -126,7 +126,7 @@ func TestAppearance(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "general"
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	if err := tt.Click(locales.AppearanceDark()); err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestHomeScenes(t *testing.T) {
 	id := k.AddScene("Vtube")
 	k.UpdateScene(id, func(s *scene.Scene) { s.Src, s.Tgt = "en", "zh" })
 	s := New(k, &coretest.Nav{})
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	if err := tt.Click(locales.SceneGeneral()); err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestActivityDays(t *testing.T) {
 
 func TestActivityTip(t *testing.T) {
 	s := New(statsCore(t, sampleLedger(time.Now())), &coretest.Nav{})
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	tt.Frame()
 	none := "\n" + locales.HistoryLines(0)
 	shown := func() int {
@@ -247,7 +247,7 @@ func TestHomeRecentListsOnce(t *testing.T) {
 		d.HistoryDir = t.TempDir()
 		d.Post = func(fn func()) { posted <- fn }
 	})
-	tt := stillTester(New(k, &coretest.Nav{}).View, Width, 1000)
+	tt := ui.NewTester(New(k, &coretest.Nav{}).View, Width, 1000)
 	for !k.History.Loaded {
 		select {
 		case fn := <-posted:
@@ -265,7 +265,7 @@ func TestHomeRecentListsOnce(t *testing.T) {
 func TestHomeRecent(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.HistoryDir = t.TempDir() })
 	k.History = core.HistoryView{Loaded: true}
-	tt := stillTester(New(k, &coretest.Nav{}).View, Width, 1000)
+	tt := ui.NewTester(New(k, &coretest.Nav{}).View, Width, 1000)
 	if tt.HasText(locales.HomeRecent()) {
 		t.Error("recent sessions with none kept")
 	}
@@ -284,7 +284,7 @@ func TestHomeLearnNames(t *testing.T) {
 		{Path: "/h/a.jsonl", Head: history.Head{Src: "en", Tgt: "zh", Start: time.Now()}, Lines: 3},
 	}}
 	s := New(k, &coretest.Nav{})
-	tt := stillTester(s.View, Width, 1000)
+	tt := ui.NewTester(s.View, Width, 1000)
 	for _, step := range []struct{ click, want string }{
 		{locales.LearnNames(), locales.LearnNoEndpoint()},
 		{locales.AddEndpoint(), locales.AddEndpointTitle()},

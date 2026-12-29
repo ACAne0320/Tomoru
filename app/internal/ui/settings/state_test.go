@@ -24,7 +24,7 @@ func TestNativePreferenceMenusPersist(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.PrefsPath = path })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(shared.FontName(k.Preferences().Font)); err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestSystemFont(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.PrefsPath = path })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	families := ui.FontFamilies()
 	if len(families) < 2 {
 		t.Skip("no fonts to list")
@@ -103,7 +103,7 @@ func TestFontSampleLang(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	for _, c := range []struct {
 		display  prefs.Display
 		tgtFirst bool
@@ -139,7 +139,7 @@ func TestHideAfter(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.PrefsPath = path })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "subtitles"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(locales.HideWaitMore()); err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestPauseAfter(t *testing.T) {
 	k := coretest.NewWith(func(d *core.Deps) { d.PrefsPath = path })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "general"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(locales.PauseWaitMore()); err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func TestPauseAfterTyped(t *testing.T) {
 	k := coretest.New()
 	s := New(k, &coretest.Nav{})
 	s.Tab = "general"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	tt.Frame()
 	less, _ := tt.Find(locales.PauseWaitLess())
 	more, _ := tt.Find(locales.PauseWaitMore())
@@ -232,7 +232,7 @@ func TestInactiveSceneLanguageMenuPersists(t *testing.T) {
 	original := k.Preferences().Src
 	s := New(k, &coretest.Nav{})
 	s.Tab, s.sceneEdit.scene = "scenes", id
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(locales.SpokenLanguage()); err != nil {
 		t.Fatal(err)
 	}
@@ -263,7 +263,7 @@ func TestUILanguageBackToSystem(t *testing.T) {
 	k.UpdatePrefs(func(p *prefs.Prefs) { p.UILang = "ja" })
 	s := New(k, &coretest.Nav{})
 	s.Tab = "general"
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	if err := tt.Click(i18n.Autonym("ja")); err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +289,7 @@ func TestSceneEngines(t *testing.T) {
 	}
 	s := New(k, &coretest.Nav{})
 	s.Tab, s.sceneEdit.scene = "scenes", id
-	tt := stillTester(s.View, Width, 1400)
+	tt := ui.NewTester(s.View, Width, 1400)
 	auto := locales.SceneEngineDefault(name(core.MT, k.InUse(core.MT)))
 	if err := tt.Click(auto); err != nil {
 		t.Fatalf("%v: %q", err, tt.Texts())
@@ -336,7 +336,7 @@ func TestDamagedFilesShownOnHomeOnce(t *testing.T) {
 	want := locales.DamagedKept("scenes.damaged.json, stats.damaged.json")
 	s := New(k, &coretest.Nav{})
 	s.Tab = shared.PageAbout
-	tt := stillTester(s.View, Width, Height)
+	tt := ui.NewTester(s.View, Width, Height)
 	if tt.HasText(want) {
 		t.Error("shown on About")
 	}
@@ -347,7 +347,7 @@ func TestDamagedFilesShownOnHomeOnce(t *testing.T) {
 			t.Fatalf("no notice in %q", tt.Texts())
 		}
 	}
-	if tt = stillTester(New(k, &coretest.Nav{}).View, Width, Height); tt.HasText(want) {
+	if tt = ui.NewTester(New(k, &coretest.Nav{}).View, Width, Height); tt.HasText(want) {
 		t.Error("shown again in a later window")
 	}
 }

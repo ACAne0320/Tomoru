@@ -70,7 +70,7 @@ func speakersPage(t *testing.T, outdated bool, net transport) (*ui.Tester, *mode
 	m := models.NewManagerContext(t.Context(), dir, models.HuggingFaceFirst, nil, models.WithClient(&http.Client{Transport: net}))
 	t.Cleanup(m.Close)
 	s := speakersSettings(m)
-	tt := stillTester(s.View, Width, 1900)
+	tt := ui.NewTester(s.View, Width, 1900)
 	tt.Frame()
 	return tt, m
 }
@@ -149,7 +149,7 @@ func TestSpeakersUpdateFits(t *testing.T) {
 	s := speakersSettings(&coretest.Models{St: st})
 	for _, lang := range []string{"en", "ja", "ko", "zh-Hans", "zh-Hant"} {
 		i18n.SetLocaleFunc(func() string { return lang })
-		tt := stillTester(s.View, MinWidth, 1900)
+		tt := ui.NewTester(s.View, MinWidth, 1900)
 		tt.Frame()
 		note, ok := tt.Find(locales.SpeakersNeedUpdate(shared.Size(20 << 20)))
 		button, found := tt.Find(locales.DownloadResume())
