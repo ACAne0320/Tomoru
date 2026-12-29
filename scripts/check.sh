@@ -15,7 +15,8 @@ for arg in "$@"; do
             echo "    Linux (the Linux engine on Linux only), layering and design rules. The linters are built"
             echo "    once into ~/.cache/tomoru-tools."
             echo "swift: type-checks the Swift engine (macOS), warnings as errors."
-            echo "text: docs in pairs and true to the code, UI strings used and generated, no media or keys."
+            echo "text: docs in pairs and true to the code, UI strings used and generated, no media or keys,"
+            echo "    no new comments."
             echo "go runs text too. With none, all, swift only on macOS."
             exit 0 ;;
         *) echo "Unknown option: $arg" >&2; exit 2 ;;
@@ -40,6 +41,7 @@ check_text() {
     (
         cd "$root/app"
         go test -count=1 text_test.go
+        go test -count=1 comments_test.go
         before=$(cat locales/*_gen.go | cksum)
         go tool mygo generate >/dev/null
         if [ "$(cat locales/*_gen.go | cksum)" != "$before" ]; then
@@ -114,7 +116,7 @@ if [ "$go" = 1 ]; then
             analyze
         done
         unset GOOS GOARCH CGO_ENABLED
-        go test -count=1 layers_test.go design_test.go comments_test.go
+        go test -count=1 layers_test.go design_test.go
     )
     check_text
     for m in engine/asr engine/shared engine/windows engine/linux; do

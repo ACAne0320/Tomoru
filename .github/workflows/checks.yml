@@ -18,9 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      go: ${{ steps.paths.outputs.go == 'true' || steps.paths.outputs.comments == 'true' || steps.paths.outputs.licenses == 'true' || steps.paths.outputs.ci == 'true' }}
+      go: ${{ steps.paths.outputs.go == 'true' || steps.paths.outputs.licenses == 'true' || steps.paths.outputs.ci == 'true' }}
       swift: ${{ steps.paths.outputs.swift == 'true' || steps.paths.outputs.ci == 'true' }}
-      text: ${{ steps.paths.outputs.text == 'true' }}
+      text: ${{ steps.paths.outputs.text == 'true' || steps.paths.outputs.comments == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v4
