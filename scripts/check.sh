@@ -26,6 +26,7 @@ if [ "$go$swift$text" = 000 ]; then
     [ "$(uname -s)" = Darwin ] && swift=1
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+[ -n "${CI:-}" ] || export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
 
 tool() {
     dir="${TOMORU_TOOLS:-$HOME/.cache/tomoru-tools}/$1-$3"

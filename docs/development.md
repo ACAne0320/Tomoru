@@ -140,6 +140,10 @@ Neither builds what is shipped: that is the release's (`go tool mygo build`, see
 [release guide](release.md)). Tests run uncached. Local ASR uses cgo, so `test.sh go` needs a C
 compiler.
 
+Outside CI both build with `-trimpath`, so what one git worktree built and linted is found again
+in the next: without it Go's cache keeps the directory in its keys, and each new worktree starts
+over.
+
 CI runs the same scripts, in the Checks and Tests workflows, on pushes to `main` and on pull
 requests. A job runs only when a path it looks at changed (`.github/paths.yml`), so a change to
 docs alone runs only the text checks; a skipped job counts as passing. Go runs on Linux, its tests
