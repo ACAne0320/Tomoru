@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	_ "tomoru/internal/core/coretest/offline"
 )
 
 func TestMain(m *testing.M) {

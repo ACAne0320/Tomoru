@@ -36,7 +36,7 @@
 
 ### 检查与测试
 
-16. `test.sh` 的 `go` 部分不包括 `internal/ui/...` 和 `core/coretest`，因为它们需要桌面会话；评测不需要界面，保留。
+16. `test.sh` 的 `go` 部分不包括 `internal/ui/...` 和 `core/coretest`，因为它们需要桌面会话；评测不需要界面，保留。`core` 和界面的测试都引入 `core/coretest/offline`，它只允许连本机：以前测试里点“重试”会真的请求翻译服务。
 17. `unstyled`（`app/design_test.go`）只减不增：列表里的文件不存在了，或者已经改用 kit 的 token，测试就失败，也不能有新文件加入。
 18. `TestDependencies`（`app/design_test.go`）保留 `golang.org/x/sys`，用于模型所需的剩余磁盘空间，以及 Windows 上的内存和任务栏主题。
 19. 目录缺少某条消息时 `TestComplete`（`app/locales/catalog_test.go`）失败，因为 `mygo i18n check` 只警告，应用会显示英文。
