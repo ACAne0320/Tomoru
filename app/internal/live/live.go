@@ -538,6 +538,9 @@ func (s *Session) handle(ev engine.Event) {
 			s.unconfirmed = ev
 			acts = s.seg.Volatile(volatileParts(ev), ev.End, ev.Speaker)
 		}
+	case engine.EventHungUp:
+		s.commit(append(s.confirmPreview(), s.seg.Flush()...), lat)
+		acts = s.seg.Final(nil)
 	default:
 		return
 	}

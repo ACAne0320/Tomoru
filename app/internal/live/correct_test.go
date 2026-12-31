@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -139,6 +140,28 @@ func TestEndingBeforeTheFinalKeepsTheTranslation(t *testing.T) {
 				t.Errorf("%+v", l)
 			}
 		})
+	}
+}
+
+func TestHangingUpKeepsWhatWasHeard(t *testing.T) {
+	var got lifecycleLog
+	s := correcting(upper{}, &got)
+	t.Cleanup(func() { s.Stop(); s.wait() })
+	rough(s, 1, "it under mines us. Hello world")
+	s.handle(engine.Event{Type: engine.EventHungUp})
+	waitFor(t, &got.mu, func() bool { return got.completed() == 2 })
+	rough(s, 20, "another one. ")
+	settled(s, 20, "Another one. ")
+	waitFor(t, &got.mu, func() bool { return got.completed() == 3 })
+	got.mu.Lock()
+	defer got.mu.Unlock()
+	checkLifecycle(t, got.events, 3)
+	var said []string
+	for _, l := range got.state.Lines {
+		said = append(said, l.Src)
+	}
+	if want := []string{"it under mines us.", "Hello world", "Another one."}; !slices.Equal(said, want) || got.state.Pending != "" {
+		t.Errorf("%q, pending %q", said, got.state.Pending)
 	}
 }
 

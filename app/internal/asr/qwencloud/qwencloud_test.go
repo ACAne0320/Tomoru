@@ -205,7 +205,7 @@ func TestIdle(t *testing.T) {
 	wait("called again", func() bool { return len(calls) == 2 && calls[1] == 2*lead+15*3200 })
 	wait("result", func() bool {
 		for _, ev := range evs {
-			if ev.Type == "result" && len(ev.Tokens) > 0 {
+			if ev.Type == "result" {
 				return true
 			}
 		}
@@ -213,19 +213,14 @@ func TestIdle(t *testing.T) {
 	})
 	mu.Lock()
 	defer mu.Unlock()
-	voices := 0
+	voices, hungUp := 0, 0
 	for _, ev := range evs {
 		switch ev.Type {
+		case engine.EventHungUp:
+			hungUp++
 		case "voice":
 			voices++
 		case "result":
-			if len(ev.Tokens) == 0 {
-				ended := ev.Final && voices == 1
-				if !ended {
-					t.Errorf("an empty result but as it hangs up: %+v", ev)
-				}
-				continue
-			}
 			if ev.Start != 11 || ev.End != 11.2 || *ev.Tokens[0].Start != 11 {
 				t.Errorf("result %+v", ev)
 			}
@@ -233,6 +228,9 @@ func TestIdle(t *testing.T) {
 	}
 	if voices != 2 {
 		t.Errorf("%d voice events", voices)
+	}
+	if hungUp != 1 {
+		t.Errorf("hung up %d times", hungUp)
 	}
 }
 

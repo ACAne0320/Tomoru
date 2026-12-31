@@ -70,7 +70,8 @@ don't already say so.
    completes it only when settled, since the history writes a line once, as it completes. A line
    whose words changed, or that became a question, is translated again, after new sentences (`nextQueued`), and shows the old
    translation until then; if that fails, it keeps it. Pausing, closing and a final with no words
-   settle lines as they are.
+   settle lines as they are. So does hanging up on silence (`engine.EventHungUp`), which first
+   commits the words still pending, since no final will come for them.
 
 ## Consequences
 

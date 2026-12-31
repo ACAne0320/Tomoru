@@ -292,7 +292,7 @@ func (s *Session) run() error {
 		}
 		log.Println("qwencloud: hung up, nothing heard")
 		if FinalsCorrect(s.cfg.Model) {
-			s.emit(engine.Event{Type: engine.EventResult, Final: true})
+			s.emit(engine.Event{Type: engine.EventHungUp})
 		}
 		first = nil
 		for first == nil {
