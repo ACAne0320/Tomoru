@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 
 	"tomoru/internal/core"
+	_ "tomoru/internal/core/coretest/offline"
 	"tomoru/internal/engine"
 	"tomoru/internal/live"
 	"tomoru/internal/models"

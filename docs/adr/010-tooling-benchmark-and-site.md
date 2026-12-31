@@ -69,7 +69,9 @@ and `site/README.md` already say is not repeated here.
 ### Checks and tests
 
 16. `test.sh`'s `go` part leaves out `internal/ui/...` and `core/coretest` because they need a
-    desktop session; the benchmark is headless and stays in.
+    desktop session; the benchmark is headless and stays in. The tests of `core` and the UI
+    import `core/coretest/offline`, which refuses any address but this machine's: Retry in a test
+    used to call the real translation service.
 17. `unstyled` (`app/design_test.go`) only shrinks: the test fails when a file on it is gone or
     draws with kit's tokens now, and no file joins it.
 18. `TestDependencies` (`app/design_test.go`) holds `golang.org/x/sys` for the models' free disk

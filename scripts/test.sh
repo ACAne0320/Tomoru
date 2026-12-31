@@ -39,7 +39,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 if [ "$go" = 1 ]; then
     (
         cd "$root/app"
-        packages=$(go list ./internal/... ./cmd/... | awk '!/^tomoru\/internal\/ui\// && !/^tomoru\/internal\/core\/coretest($|\/)/')
+        packages=$(go list ./internal/... ./cmd/... | awk '!/^tomoru\/internal\/ui\// && !/^tomoru\/internal\/core\/coretest$/')
         go test -count=1 $race $packages
     )
     for m in engine/asr engine/shared; do
