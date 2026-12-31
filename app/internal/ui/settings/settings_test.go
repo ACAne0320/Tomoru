@@ -509,10 +509,10 @@ func TestRecognitionCloud(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a := k.API(core.QwenCloud); k.Prefs.ASR != prefs.SystemASR() || !a.Key || a.Model != "qwen-audio-3.1-asr-flash-streaming" {
+	if a := k.API(core.QwenCloud); k.Prefs.ASR != prefs.SystemASR() || !a.Key || a.Model != "qwen-audio-4-asr-streaming" {
 		t.Errorf("after saving: in use %q, %+v", k.Prefs.ASR, a)
 	}
-	if !tt.HasText("qwen-audio-3.1-asr-flash-streaming") || !tt.HasText("dashscope.aliyuncs.com") || !tt.HasText(locales.KeySaved()) || tt.HasText(locales.AsrCloudIntro()) {
+	if !tt.HasText("qwen-audio-4-asr-streaming") || !tt.HasText("dashscope.aliyuncs.com") || !tt.HasText(locales.KeySaved()) || tt.HasText(locales.AsrCloudIntro()) {
 		t.Errorf("texts %q", tt.Texts())
 	}
 	if err := tt.Click(locales.Use()); err != nil {

@@ -23,7 +23,11 @@ type LineEvent struct {
 
 type activeLine struct {
 	Line
-	metadata any
+	metadata    any
+	seq         int
+	dialogue    bool
+	unsettled   bool
+	translating bool
 }
 
 type notification struct {
@@ -122,7 +126,9 @@ func (s *Session) stop(err error) {
 		slices.Sort(ids)
 		for _, id := range ids {
 			line := s.active[id]
-			line.Outcome, line.Err = Canceled, context.Canceled
+			if !line.Done() {
+				line.Outcome, line.Err = Canceled, context.Canceled
+			}
 			lineOf(&s.state, id, func(display *Line) { *display = line.Line })
 			s.emitLineLocked(LineCompleted, line.Line, line.metadata)
 			delete(s.active, id)
@@ -145,6 +151,7 @@ func (s *Session) Finish() {
 	if s.ctx.Err() == nil && !s.finishing.Load() {
 		acts := s.confirmPreview()
 		s.commit(append(acts, s.seg.Flush()...), usage.Latency{})
+		s.settleAll()
 	}
 	s.finishing.Store(true)
 	s.eventMu.Unlock()

@@ -139,6 +139,9 @@ func recordLine(r *Result, lines map[int]live.Line, t float64, l live.Line) {
 	if !seen {
 		r.Events = append(r.Events, Event{T: t, Line: l.ID, Src: l.Src, Lang: l.Lang, KeptDraft: l.Draft})
 	}
+	if seen && old.Src != l.Src {
+		r.Events = append(r.Events, Event{T: t, Line: l.ID, Src: l.Src, Lang: l.Lang})
+	}
 	if old.Tgt != l.Tgt || old.Outcome != l.Outcome || old.Err != l.Err {
 		tgt, why := l.Tgt, ""
 		if l.Err != nil {

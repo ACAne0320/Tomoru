@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### New
+
+- Qwen ASR in the cloud uses Qwen-Audio-4, which hears songs far better. Lines show at once, then
+  are corrected, with their translation, when it has heard the whole passage. If you already saved
+  a model under Model and address, choose 4 there.
+
 ### Fixed
 
 - Pressing Start right after Pause no longer cancels the translation of the last sentence. Tomoru

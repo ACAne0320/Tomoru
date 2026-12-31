@@ -24,7 +24,9 @@ import (
 	"tomoru/internal/models"
 )
 
-var Models = []string{"qwen-audio-3.1-asr-flash-streaming", "qwen-audio-3.0-asr-flash-streaming"}
+const streaming4 = "qwen-audio-4-asr-streaming"
+
+var Models = []string{streaming4, "qwen-audio-3.1-asr-flash-streaming", "qwen-audio-3.0-asr-flash-streaming"}
 
 var Langs = models.Qwen3ASRLangs
 
@@ -73,6 +75,8 @@ func (c Config) model() string {
 	}
 	return c.Model
 }
+
+func FinalsCorrect(model string) bool { return Config{Model: model}.model() == streaming4 }
 
 const silence = 300
 
@@ -287,6 +291,9 @@ func (s *Session) run() error {
 			return err
 		}
 		log.Println("qwencloud: hung up, nothing heard")
+		if FinalsCorrect(s.cfg.Model) {
+			s.emit(engine.Event{Type: engine.EventResult, Final: true})
+		}
 		first = nil
 		for first == nil {
 			select {
@@ -391,6 +398,9 @@ func connect(ctx context.Context, cfg Config, lang string) (*websocket.Conn, err
 	rand.Read(id)
 	task := hex.EncodeToString(id)
 	params := map[string]any{"format": "pcm", "sample_rate": 16000, "max_sentence_silence": silence, "heartbeat": true}
+	if FinalsCorrect(cfg.Model) {
+		params["intermediate_result_enabled"] = true
+	}
 	if lang != "" {
 		params["language_hints"] = []string{lang}
 	}
@@ -514,8 +524,9 @@ func (s *Session) read(c *websocket.Conn) error {
 		s.mu.Unlock()
 		at := func(ms float64) float64 { return batch.Round(t0 + ms/1000) }
 		if !sen.Final {
-			text := steady(prev, sen.Text, s.lang)
-			prev = sen.Text
+			cur := marksBehindWords(sen.Text)
+			text := steady(prev, cur, s.lang)
+			prev = cur
 			if text != "" {
 				s.emit(engine.Event{Type: engine.EventResult, Start: at(sen.Begin), End: batch.Round(heard), Tokens: []engine.Token{{Text: text}}})
 			}
@@ -534,6 +545,16 @@ func (s *Session) read(c *websocket.Conn) error {
 		}
 		s.emit(engine.Event{Type: engine.EventResult, Final: true, Start: at(sen.Begin), End: batch.Round(end), Tokens: toks})
 	}
+}
+
+func marksBehindWords(text string) string {
+	rs := []rune(text)
+	for i := 1; i+1 < len(rs); i++ {
+		if rs[i-1] == ' ' && strings.ContainsRune(".,!?", rs[i]) && unicode.IsLetter(rs[i+1]) {
+			rs[i-1], rs[i] = rs[i], ' '
+		}
+	}
+	return string(rs)
 }
 
 func steady(prev, cur, code string) string {
