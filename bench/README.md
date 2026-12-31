@@ -48,7 +48,7 @@ about ±0.3 s, so latencies are mainly for comparing configurations.
 
 | Metric | Meaning |
 |---|---|
-| Error rate % | Recognition error rate: by word for English, by character for Chinese, Japanese and Korean (English inside Chinese by word); (substitutions + deletions + insertions) ÷ reference length. Case, traditional/simplified characters and numbers (二十一 = 21) are normalized first, and punctuation and annotations such as [Music] or (laughs) removed |
+| Error rate % | Recognition error rate: by word for English, by character for Chinese, Japanese and Korean (English inside Chinese by word); (substitutions + deletions + insertions) ÷ reference length. Case, traditional/simplified characters and numbers (二十一 = 21, 2011 = 이천십일) are normalized first, and punctuation and annotations such as [Music] or (laughs) removed |
 | Missed % / Extra % | The missing and extra characters in the error rate |
 | Noise chars/min | Extra characters where voice detection says no one spoke in the 4 s before: music or noise recognized as words. Speech the subtitles left out (lines without subtitles in a trailer, say) doesn't count |
 | Shown p50 / p90 | From a word being spoken until it shows on screen **as it should be** (still-volatile gray text counts): the seconds within which half / 90% of words show |
@@ -64,6 +64,10 @@ about ±0.3 s, so latencies are mainly for comparing configurations.
 Translation only (`-mt-only`) gives the human subtitles' text to the translation model sentence by
 sentence; compared with the chrF of a normal run, it shows how much of the loss comes from
 recognition and segmenting.
+
+A line corrected after it was committed counts with its corrected text: the characters that changed
+show, and are final, at the correction, and its full translation is out when it last changed.
+Korean numbers have been normalized since 2026-12-31; Korean error rates scored before are higher.
 
 ## Files
 

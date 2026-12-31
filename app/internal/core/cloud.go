@@ -85,7 +85,7 @@ func (s ServiceInfo) Default() string { return s.Models[0].ID }
 func (s ServiceInfo) Labeled() bool { return s.Models[0].Label != "" }
 
 var modelLabels = map[string][]string{
-	QwenCloud: {"3.1", "3.0"},
+	QwenCloud: {"4", "3.1", "3.0"},
 	HyMTCloud: {"Plus", "Pro", "Lite"},
 }
 

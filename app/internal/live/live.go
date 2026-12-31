@@ -91,6 +91,7 @@ type Config struct {
 	Speakers                func() Speakers
 	CommitVolatileSentences bool
 	FinalsEndUtterances     bool
+	FinalsCorrect           bool
 	Finalizer               func(engine.Event) (through float64, ok bool)
 	Src, Tgt                string
 	App                     string
@@ -123,6 +124,7 @@ type Session struct {
 	proc     finalizer
 	procs    []stopper
 	queue    chan queued
+	again    chan queued
 	ctx      context.Context
 	cancel   context.CancelFunc
 
@@ -299,6 +301,7 @@ type queued struct {
 	seq      int
 	at       time.Time
 	dialogue bool
+	again    bool
 }
 
 func (s *Session) wall(t float64) time.Time {
@@ -403,8 +406,9 @@ func newStartingSession(cfg Config, onChange func(State)) *Session {
 	s := &Session{
 		cfg:         cfg,
 		onChange:    onChange,
-		seg:         segment.New(segment.Config{CommitVolatileSentences: cfg.CommitVolatileSentences, FinalsEndUtterances: cfg.FinalsEndUtterances}),
+		seg:         segment.New(segment.Config{CommitVolatileSentences: cfg.CommitVolatileSentences, FinalsEndUtterances: cfg.FinalsEndUtterances, FinalsCorrect: cfg.FinalsCorrect}),
 		queue:       make(chan queued, 64),
+		again:       make(chan queued, 64),
 		ends:        map[int]endPair{},
 		state:       State{Phase: PhaseStarting},
 		active:      make(map[int]activeLine),
@@ -534,6 +538,9 @@ func (s *Session) handle(ev engine.Event) {
 			s.unconfirmed = ev
 			acts = s.seg.Volatile(volatileParts(ev), ev.End, ev.Speaker)
 		}
+	case engine.EventHungUp:
+		s.commit(append(s.confirmPreview(), s.seg.Flush()...), lat)
+		acts = s.seg.Final(nil)
 	default:
 		return
 	}
@@ -572,6 +579,7 @@ func (s *Session) commit(acts []segment.Action, lat usage.Latency) {
 	for _, e := range s.seg.Ended() {
 		spoke = append(spoke, ended{e.Seq, s.wall(e.End)})
 	}
+	settled := s.seg.Settled()
 	pending, _ := s.terms(s.seg.Pending())
 	preview := s.cleanPreview(pending, s.unconfirmed.Preview)
 	var sent float64
@@ -585,7 +593,10 @@ func (s *Session) commit(acts []segment.Action, lat usage.Latency) {
 		st.Stats.Latency.FirstText.Merge(lat.FirstText)
 		st.Stats.Latency.Final.Merge(lat.Final)
 		st.Stats.AudioSeconds = max(st.Stats.AudioSeconds, sent)
-		for _, q := range added {
+		for _, c := range settled {
+			s.settleLocked(st, c.Seq, c.Text)
+		}
+		for i, q := range added {
 			s.next++
 			q.ID = s.next
 			if st.Draft != "" && draftCarries(s.draft.shownText, s.draft.shownLang, q.Src, q.Lang) {
@@ -605,24 +616,20 @@ func (s *Session) commit(acts []segment.Action, lat usage.Latency) {
 				st.ManyVoices = true
 			}
 			q.dialogue = st.ManyVoices
-			s.active[q.ID] = activeLine{Line: q.Line, metadata: metadata}
+			x := activeLine{Line: q.Line, metadata: metadata, seq: q.seq, dialogue: q.dialogue, unsettled: segs[i].Unsettled}
+			s.active[q.ID] = x
 			s.emitLineLocked(LineCommitted, q.Line, metadata)
-			if s.cfg.Translator == nil || q.Lang == s.cfg.Tgt {
-				q.Outcome, q.AsSaid = Untranslated, s.cfg.Translator != nil
-				delete(s.active, q.ID)
-				s.emitLineLocked(LineCompleted, q.Line, metadata)
-			} else {
-				select {
-				case s.queue <- q:
-					s.waitEndLocked(q.seq)
-				default:
-					q.Outcome, q.Err = Skipped, ErrBehind
-					delete(s.active, q.ID)
-					s.emitLineLocked(LineCompleted, q.Line, metadata)
-				}
-			}
 			st.Lines = append(st.Lines, q.Line)
 			st.Stats.Lines++
+			if s.cfg.Translator == nil || q.Lang == s.cfg.Tgt {
+				x.Outcome, x.AsSaid = Untranslated, s.cfg.Translator != nil
+				s.endLineLocked(st, x)
+			} else if s.enqueueLocked(&x, q) {
+				s.waitEndLocked(q.seq)
+			} else {
+				x.Outcome, x.Err = Skipped, ErrBehind
+				s.endLineLocked(st, x)
+			}
 		}
 		for _, e := range spoke {
 			if !e.at.IsZero() {
@@ -774,7 +781,7 @@ func (s *Session) maybeDraftLocked(st *State) {
 	serial := false
 	if tr, ok := s.cfg.Translator.(serialTranslator); ok && tr.Serial() {
 		serial = true
-		if len(s.active) > 0 {
+		if s.translatingLocked() {
 			return
 		}
 	}
@@ -839,75 +846,105 @@ func (s *Session) maybeDraftLocked(st *State) {
 
 func (s *Session) translateLoop() {
 	for {
-		select {
-		case <-s.ctx.Done():
+		l, ok := s.nextQueued()
+		if !ok {
 			return
-		case l := <-s.queue:
-			if s.ctx.Err() != nil {
-				return
-			}
+		}
+		if !l.again {
 			s.update(func(st *State) { st.Stats.Latency.Queue.Add(time.Since(l.at)) })
-			_, terms := s.terms(l.Src)
-			r := translate.Request{Src: l.Lang, Tgt: s.cfg.Tgt, Text: l.Src, Terms: terms, About: s.about(), Dialogue: l.dialogue}
-			shown := false
-			first := func(st *State) {
-				if shown {
-					return
-				}
-				shown = true
-				st.Stats.Latency.FirstTranslation.Add(time.Since(l.at))
-				s.pairEndLocked(st, l.seq, time.Time{}, time.Now())
-			}
-			out, err := s.cfg.Translator.Translate(s.ctx, r, func(partial string) {
-				tgt := strings.TrimSpace(partial)
-				s.update(func(st *State) {
-					if tgt != "" {
-						first(st)
-					}
-					x, ok := s.active[l.ID]
-					if !ok || x.Tgt == tgt {
-						return
-					}
-					x.Tgt = tgt
-					s.active[l.ID] = x
-					lineOf(st, l.ID, func(line *Line) { *line = x.Line })
-					s.emitLineLocked(LineProgress, x.Line, x.metadata)
-				})
-			})
-			s.update(func(st *State) {
-				x, ok := s.active[l.ID]
-				if !ok {
-					return
-				}
-				if err != nil {
-					x.Outcome, x.Err = Failed, err
-				} else {
-					x.Outcome, x.Tgt = Translated, out
-				}
-				delete(s.active, l.ID)
-				lineOf(st, l.ID, func(line *Line) { *line = x.Line })
-				s.emitLineLocked(LineCompleted, x.Line, x.metadata)
-				switch {
-				case err == nil:
-					first(st)
-					st.Stats.Latency.Translation.Add(time.Since(l.at))
-					st.Stats.Chars += utf8.RuneCountInString(strings.Join(strings.Fields(out), ""))
-				case s.ctx.Err() == nil:
-					st.Stats.Failed++
-				}
-				if !shown {
-					delete(s.ends, l.seq)
-				}
-				if len(s.active) == 0 {
-					s.maybeDraftLocked(st)
-				}
-			})
-			s.logErr(err)
-			if s.finishing.Load() {
-				s.stopWhenDone()
-			}
+		}
+		s.translate(l)
+		if s.finishing.Load() {
+			s.stopWhenDone()
 		}
 	}
+}
+
+func (s *Session) nextQueued() (l queued, ok bool) {
+	select {
+	case l = <-s.queue:
+		return l, s.ctx.Err() == nil
+	default:
+	}
+	select {
+	case <-s.ctx.Done():
+	case l = <-s.queue:
+	case l = <-s.again:
+	}
+	return l, s.ctx.Err() == nil
+}
+
+func (s *Session) translate(l queued) {
+	s.mu.Lock()
+	asked, ok := s.active[l.ID]
+	s.mu.Unlock()
+	if !ok {
+		return
+	}
+	_, terms := s.terms(asked.Src)
+	r := translate.Request{Src: asked.Lang, Tgt: s.cfg.Tgt, Text: asked.Src, Terms: terms, About: s.about(), Dialogue: l.dialogue}
+	shown, replaces := l.again, asked.Outcome == Translated
+	first := func(st *State) {
+		if shown {
+			return
+		}
+		shown = true
+		st.Stats.Latency.FirstTranslation.Add(time.Since(l.at))
+		s.pairEndLocked(st, l.seq, time.Time{}, time.Now())
+	}
+	out, err := s.cfg.Translator.Translate(s.ctx, r, func(partial string) {
+		tgt := strings.TrimSpace(partial)
+		if replaces {
+			return
+		}
+		s.update(func(st *State) {
+			if tgt != "" {
+				first(st)
+			}
+			x, ok := s.active[l.ID]
+			if !ok || x.Tgt == tgt {
+				return
+			}
+			x.Tgt, x.Outcome, x.Err = tgt, Translating, nil
+			s.active[l.ID] = x
+			lineOf(st, l.ID, func(line *Line) { *line = x.Line })
+			s.emitLineLocked(LineProgress, x.Line, x.metadata)
+		})
+	})
+	s.update(func(st *State) {
+		x, ok := s.active[l.ID]
+		if !ok {
+			return
+		}
+		if err == nil {
+			x.Outcome, x.Tgt, x.Err = Translated, out, nil
+			first(st)
+			if !l.again {
+				st.Stats.Latency.Translation.Add(time.Since(l.at))
+				st.Stats.Chars += utf8.RuneCountInString(strings.Join(strings.Fields(out), ""))
+			}
+		}
+		if !shown {
+			delete(s.ends, l.seq)
+		}
+		if !sameWords(asked.Src, x.Src, x.Lang) &&
+			s.enqueueLocked(&x, queued{Line: x.Line, seq: x.seq, at: time.Now(), dialogue: x.dialogue, again: true}) {
+			s.keepLineLocked(st, x)
+			return
+		}
+		if err != nil && !replaces {
+			x.Outcome, x.Err = Failed, err
+			if s.ctx.Err() == nil {
+				st.Stats.Failed++
+			}
+		}
+		x.translating = false
+		s.endLineLocked(st, x)
+		if !s.translatingLocked() {
+			s.maybeDraftLocked(st)
+		}
+	})
+	s.logErr(err)
 }
 
 func (s *Session) logErr(err error) {

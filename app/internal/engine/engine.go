@@ -43,6 +43,7 @@ const (
 	EventSlow      EventType = "slow"
 	EventLag       EventType = "lag"
 	EventStall     EventType = "stall"
+	EventHungUp    EventType = "hung-up"
 )
 
 type State string

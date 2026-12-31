@@ -106,9 +106,9 @@ wasn't faster, so the CPU is used.
 Ruled out when choosing: `qwen-audio-3.1-asr-flash` over HTTP (0.9–11.7 s of latency, and only
 final results, unfit for live use); `paraformer-realtime-8k-v2` (usable for Chinese only).
 
-- Qwen ASR's streaming models on Alibaba Cloud Model Studio: `qwen-audio-3.1-asr-flash-streaming`
-  (default) or `3.0`, over WebSocket (`/api-ws/v1/inference`: run-task → binary PCM →
-  result-generated → finish-task). With the user's own API key, kept in the system keychain; the
+- Qwen ASR's streaming models on Alibaba Cloud Model Studio: `qwen-audio-4-asr-streaming`
+  (default), `qwen-audio-3.1-asr-flash-streaming` or `3.0`, over WebSocket (`/api-ws/v1/inference`:
+  run-task → binary PCM → result-generated → finish-task). With the user's own API key, kept in the system keychain; the
   host can be a workspace's own domain.
 - Implemented in Go in the app (`internal/asr/qwencloud`), with no tomoru-asr and no cgo. The engine
   only hears, with `--asr none`; the app sends the audio straight to the service, and the engine's
@@ -146,6 +146,26 @@ final results, unfit for live use); `paraformer-realtime-8k-v2` (usable for Chin
   service drops the first syllable (Japanese 「皆さん」 → 「なさん」; fine with 0.1 s of silence
   before).
 - Known: 3.0 once got a whole Japanese passage wrong.
+- `qwen-audio-4-asr-streaming` (measured 2026-12-31) takes the same protocol, at the default host
+  too. Its volatile results are a rough first pass, with words, spaces and capitals wrong ("under
+  mines"), and only its finals are good; in speech without pauses a final may take 40 s, so a
+  sentence committed on a volatile period has the first pass's mistakes. English marks come on
+  the wrong side of the space ("time .She"), which `marksBehindWords` puts right. Volatile results
+  are off by default in its documentation, so they are asked for.
+- So with 4 a sentence committed early takes its final's text when that comes, and is translated
+  again if its words changed (`FinalsCorrect`, [ADR 002](adr/002-live-session-and-segmenting.md)).
+  Same day, before and after: 13.7% → 12.0–12.7% on the quick set (Korean 19.9% → 13.8–14.0%), and
+  20.3% → 16.7% on two songs, a trailer and a podcast; translations are first seen as soon as
+  before. Just over half of the lines are corrected on the quick set, each up to a minute later, so
+  4 asks for about half as many translations again. 3.1 made 11.8–12.1% on 2026-10-31, without
+  corrections, and hasn't been run on the same day as 4.
+- 4 is the default since 2026-12-31: as good as 3.1 on speech, and far better on songs. Whoever
+  saved a model keeps it.
+- 4 hears songs far better: 12% on the Billie Eilish song's first 2 minutes.
+- Tried with 4 and left out: `vad_model: near_meeting_16k` with 500 ms of silence ends sentences
+  sooner (14.6% on the quick set, translations seen about 0.9 s sooner) but doesn't hear singing (91% on
+  that song); `speech_noise_threshold: 0.2` with 500 ms gave 15.4%, and 38% on the song;
+  `multi_threshold_mode_enabled` changed nothing.
 
 ## Other models (evaluated 2026-10-23)
 

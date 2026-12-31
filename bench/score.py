@@ -54,6 +54,24 @@ def han_number(run):
     return str(total + section + digit)
 
 
+def korean_number(run):
+    """Digits as they are read in Korean (2011 → 이천십일), to compare with numbers written out."""
+    run = run.replace(",", "")
+    if len(run) > 8 or run.startswith("0"):
+        return "".join("영일이삼사오육칠팔구"[int(c)] for c in run)
+
+    def under(n):
+        out = ""
+        for unit, name in ((1000, "천"), (100, "백"), (10, "십")):
+            digit, n = divmod(n, unit)
+            if digit:
+                out += ("" if digit == 1 else "일이삼사오육칠팔구"[digit - 1]) + name
+        return out + ("일이삼사오육칠팔구"[n - 1] if n else "")
+
+    high, low = divmod(int(run), 10000)
+    return (("" if high == 1 else under(high)) + "만" if high else "") + under(low)
+
+
 def norm(text, lang):
     t = unicodedata.normalize("NFKC", ANNOT.sub(" ", text)).lower()
     if lang.startswith("zh"):
@@ -61,6 +79,8 @@ def norm(text, lang):
     if lang.startswith(("zh", "ja")):
         t = re.sub(r"(?<=\d),(?=\d{3})", "", t)
         t = HANNUM.sub(lambda m: " " + han_number(m.group()) + " ", t)
+    if lang == "ko":
+        t = re.sub(r"\d{1,3}(?:,\d{3})+|\d+", lambda m: korean_number(m.group()), t)
     return t
 
 
@@ -173,6 +193,15 @@ def changes(events):
         yield e, n + 1 == len(events) or events[n + 1]["t"] != e["t"]
 
 
+def correct(line, src, toks, t):
+    """A committed line's text corrected at t: the characters it keeps keep their times."""
+    origin = [float(t)] * len(toks)
+    for op, i, j in align(line["toks"], toks):
+        if op == "=":
+            origin[j] = line["from"][i]
+    line.update(src=src, toks=toks, **{"from": origin})
+
+
 def score_case(case, run):
     """A case's numbers, and the samples its latencies pool."""
     lang, out = case["lang"], {"id": case["id"], "lang": case["lang"], "scene": case["scene"], "audio": case["audio"]}
@@ -208,7 +237,10 @@ def score_case(case, run):
         if "src" in e:
             lid = e["line"]
             toks = tokens(e["src"], lang)
-            lines[lid] = {"t": e["t"], "src": e["src"], "toks": toks, "ldraft": e.get("ldraft", ""), "first": None, "done": None,
+            if lid in lines:
+                correct(lines[lid], e["src"], toks, e["t"])
+                continue
+            lines[lid] = {"first_toks": toks, "from": list(range(len(toks))), "at": None, "t": e["t"], "src": e["src"], "toks": toks, "ldraft": e.get("ldraft", ""), "first": None, "done": None,
                           "tgt": "", "err": ""}
             order.append(lid)
             committed = committed + toks
@@ -217,18 +249,21 @@ def score_case(case, run):
             if l is not None:
                 if e["tgt"] and l["first"] is None:
                     l["first"] = e["t"]
+                if e["tgt"] != l["tgt"]:
+                    l["at"] = e["t"]
                 l["tgt"] = e["tgt"]
                 if e.get("done"):
-                    l["done"], l["err"] = e["t"], e.get("err", "")
+                    l["done"], l["err"] = l["at"] or e["t"], e.get("err", "")
         if "pending" in e:
             pending = e["pending"]
         if last_at_t:
-            snaps.append(Screen(e["t"], committed, tokens(pending, lang)))
+            now = [tok for lid in order for tok in lines[lid]["toks"]]
+            snaps.append((Screen(e["t"], committed, tokens(pending, lang)), now))
     final = committed + tokens(pending, lang)
 
     shown = [None] * len(final)
     frontier, prev_screen, erased = 0, [], 0
-    for t, com, pend in snaps:
+    for (t, com, pend), now in snaps:
         screen = com + pend
         k = len(com)
         while k < len(screen) and k < len(final) and screen[k] == final[k]:
@@ -236,8 +271,8 @@ def score_case(case, run):
         for x in range(frontier, k):
             shown[x] = t
         frontier = max(frontier, k)
-        erased += changed(prev_screen, screen)
-        prev_screen = screen
+        erased += changed(prev_screen, now + pend)
+        prev_screen = now + pend
     for x in range(len(final)):
         if shown[x] is None:
             shown[x] = end
@@ -245,6 +280,19 @@ def score_case(case, run):
     for lid in order:
         committed_at += [lines[lid]["t"]] * len(lines[lid]["toks"])
         owner += [lid] * len(lines[lid]["toks"])
+    if any(l["toks"] is not l["first_toks"] for l in lines.values()):
+        first_shown, base = shown, 0
+        shown, committed_at, owner = [], [], []
+        for lid in order:
+            l = lines[lid]
+            for x in l["from"]:
+                kept = isinstance(x, int)
+                shown.append(first_shown[base + x] if kept else x)
+                committed_at.append(l["t"] if kept else x)
+                owner.append(lid)
+            base += len(l["first_toks"])
+        shown += first_shown[base:]
+        final = [tok for lid in order for tok in lines[lid]["toks"]] + final[base:]
     committed_at += [None] * (len(final) - len(committed_at))
     owner += [None] * (len(final) - len(owner))
 

@@ -213,9 +213,11 @@ func TestIdle(t *testing.T) {
 	})
 	mu.Lock()
 	defer mu.Unlock()
-	voices := 0
+	voices, hungUp := 0, 0
 	for _, ev := range evs {
 		switch ev.Type {
+		case engine.EventHungUp:
+			hungUp++
 		case "voice":
 			voices++
 		case "result":
@@ -226,6 +228,9 @@ func TestIdle(t *testing.T) {
 	}
 	if voices != 2 {
 		t.Errorf("%d voice events", voices)
+	}
+	if hungUp != 1 {
+		t.Errorf("hung up %d times", hungUp)
 	}
 }
 
@@ -333,6 +338,49 @@ func TestSteady(t *testing.T) {
 	} {
 		if got := steady(c.prev, c.cur, c.lang); got != c.want {
 			t.Errorf("%s %q after %q: %q, want %q", c.lang, c.cur, c.prev, got, c.want)
+		}
+	}
+}
+
+func TestMarksBehindWords(t *testing.T) {
+	for text, want := range map[string]string{
+		"short amount of time .She got married": "short amount of time. She got married",
+		"a couple years ago ,a woman ,i know":   "a couple years ago, a woman, i know",
+		"it costs .5 or 1.5 dollars. Really":    "it costs .5 or 1.5 dollars. Really",
+		"벌칙입니다. 세 번의":                           "벌칙입니다. 세 번의",
+		"聞いたことはあるか。なんだか":                        "聞いたことはあるか。なんだか",
+	} {
+		if got := marksBehindWords(text); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+	if got := steady("of time", marksBehindWords("of time .She got"), "en"); got != "of time She got" {
+		t.Errorf("a new period: %q", got)
+	}
+	if got := steady(marksBehindWords("of time .She got"), marksBehindWords("of time .She got married"), "en"); got != "of time. She got married" {
+		t.Errorf("a period seen twice: %q", got)
+	}
+}
+
+func TestIntermediateResults(t *testing.T) {
+	for _, model := range Models {
+		srv, run, _ := fakeService(t, "sk-1")
+		if _, err := Test(context.Background(), Config{Host: srv.URL, Key: "sk-1", Model: model}); err != nil {
+			t.Fatal(err)
+		}
+		srv.Close()
+		p := (*run)[0]["payload"].(map[string]any)
+		_, asked := p["parameters"].(map[string]any)["intermediate_result_enabled"]
+		if p["model"] != model || asked != (model == "qwen-audio-4-asr-streaming") {
+			t.Errorf("%s: run-task %v", model, p)
+		}
+	}
+}
+
+func TestFinalsCorrect(t *testing.T) {
+	for model, want := range map[string]bool{"": true, "qwen-audio-3.1-asr-flash-streaming": false, "qwen-audio-4-asr-streaming": true} {
+		if got := FinalsCorrect(model); got != want {
+			t.Errorf("%q: %v", model, got)
 		}
 	}
 }

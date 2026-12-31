@@ -66,6 +66,10 @@ func (s Spec) NeedsKey(url string) bool {
 	return s.Key && (!s.SelfHosted || base == "" || base == s.URL)
 }
 
+func (s Spec) FinalsCorrect(model string) bool {
+	return s.ID == QwenCloud && qwencloud.FinalsCorrect(model)
+}
+
 type Tested struct {
 	Took      time.Duration
 	Redecodes bool

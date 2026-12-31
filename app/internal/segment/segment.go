@@ -21,6 +21,7 @@ type Segment struct {
 	Reason     Reason
 	Seq        int
 	Speaker    int
+	Unsettled  bool
 }
 
 type Reason string
@@ -37,6 +38,11 @@ type Ended struct {
 	End float64
 }
 
+type Settled struct {
+	Seq  int
+	Text string
+}
+
 type Action struct {
 	Commit *Segment
 }
@@ -44,6 +50,7 @@ type Action struct {
 type Config struct {
 	CommitVolatileSentences bool
 	FinalsEndUtterances     bool
+	FinalsCorrect           bool
 	TailWait                float64
 	MaxWidth                int
 }
@@ -58,6 +65,7 @@ type Segmenter struct {
 	volCommitted   string
 	volSegs        []volSeg
 	ended          []Ended
+	settled        []Settled
 	seq            int
 	lastSpeechEnd  float64
 	clock          float64
@@ -78,6 +86,12 @@ func (s *Segmenter) Ended() []Ended {
 	return e
 }
 
+func (s *Segmenter) Settled() []Settled {
+	out := s.settled
+	s.settled = nil
+	return out
+}
+
 func New(cfg Config) *Segmenter {
 	if cfg.TailWait == 0 {
 		cfg.TailWait = 0.6
@@ -96,7 +110,11 @@ func (s *Segmenter) Final(incoming []Token) []Action {
 			toks = append(toks, t)
 		}
 	}
-	if s.volCommitted != "" && len(toks) > 0 {
+	switch {
+	case s.volCommitted == "":
+	case s.cfg.FinalsCorrect:
+		toks = s.correct(toks)
+	case len(toks) > 0:
 		toks = s.reconcile(toks)
 	}
 	if len(toks) > 0 {
@@ -153,6 +171,95 @@ func (s *Segmenter) reconcile(toks []Token) []Token {
 	return s.finalsPastCommitted(toks, finalText)
 }
 
+func (s *Segmenter) correct(toks []Token) []Token {
+	finalText := joinTokens(toks)
+	if !hasSpeech(finalText) {
+		s.settle(s.volSegs)
+		s.volCommitted, s.volSegs = "", nil
+		return nil
+	}
+	pending := s.volPending()
+	allCommitted := !hasSpeech(pending)
+	s.dropRevised(finalText)
+	from := 0
+	for i, end := range s.partEnds(pending, finalText) {
+		v := s.volSegs[i]
+		to := max(from, boundary(toks, tokenCount(toks, end)))
+		if allCommitted && i == len(s.volSegs)-1 {
+			to = len(toks)
+		}
+		text := clean(joinTokens(toks[from:to]))
+		if !hasSpeech(text) {
+			text = ""
+		}
+		s.settled = append(s.settled, Settled{Seq: v.seq, Text: text})
+		if to > 0 {
+			s.ended = append(s.ended, Ended{Seq: v.seq, End: toks[to-1].End})
+			s.committedUntil = toks[to-1].End
+		}
+		from = to
+	}
+	s.volCommitted, s.volSegs = "", nil
+	return toks[from:]
+}
+
+func (s *Segmenter) partEnds(pending, finalText string) []int {
+	committed := []rune(s.volCommitted)
+	letters := make([]int, len(s.volSegs))
+	for i, v := range s.volSegs {
+		letters[i] = len(norm(string(committed[:min(v.end, len(committed))])))
+	}
+	return alignEnds(s.volCommitted+pending, letters, finalText)
+}
+
+const boundaryReach = 8
+
+func boundary(toks []Token, k int) int {
+	near := func(fits func(int) bool) (int, bool) {
+		if fits(k) {
+			return k, true
+		}
+		back, ahead := 0, 0
+		for d := 1; d <= len(toks); d++ {
+			if k+d <= len(toks) {
+				ahead += Letters(toks[k+d-1].Text)
+				if ahead <= boundaryReach && fits(k+d) {
+					return k + d, true
+				}
+			}
+			if k-d > 0 {
+				back += Letters(toks[k-d].Text)
+				if back <= boundaryReach && fits(k-d) {
+					return k - d, true
+				}
+			}
+		}
+		return k, false
+	}
+	if at, ok := near(func(i int) bool {
+		text := []rune(strings.TrimSpace(joinTokens(toks[:i])))
+		return len(text) > 0 && (isEnder(text[len(text)-1]) || isCloser(text[len(text)-1]))
+	}); ok {
+		return at
+	}
+	if !strings.Contains(strings.TrimSpace(joinTokens(toks)), " ") {
+		return k
+	}
+	at, _ := near(func(i int) bool {
+		return i == len(toks) || i > 0 && (strings.HasPrefix(toks[i].Text, " ") || strings.HasSuffix(toks[i-1].Text, " "))
+	})
+	return at
+}
+
+func (s *Segmenter) settle(segs []volSeg) {
+	if !s.cfg.FinalsCorrect {
+		return
+	}
+	for _, v := range segs {
+		s.settled = append(s.settled, Settled{Seq: v.seq})
+	}
+}
+
 func (s *Segmenter) dropRevised(finalText string) {
 	for !agrees(s.volCommitted, finalText) {
 		if len(s.volSegs) == 0 {
@@ -161,6 +268,7 @@ func (s *Segmenter) dropRevised(finalText string) {
 		}
 		cut := min(s.volSegs[0].end, len([]rune(s.volCommitted)))
 		s.volCommitted = string([]rune(s.volCommitted)[cut:])
+		s.settle(s.volSegs[:1])
 		s.volSegs = s.volSegs[1:]
 		for i := range s.volSegs {
 			s.volSegs[i].end -= cut
@@ -438,6 +546,7 @@ func (s *Segmenter) commit(full []rune, stableLen, cut int, reason Reason) *Segm
 	s.seq++
 	seg.Seq = s.seq
 	if !seg.Final {
+		seg.Unsettled = s.cfg.FinalsCorrect
 		s.volSegs = append(s.volSegs, volSeg{seq: seg.Seq, end: len([]rune(s.volCommitted))})
 	}
 	return seg
@@ -472,51 +581,106 @@ func alignEnd(a, h string) int {
 	return end
 }
 
-func align(a, h string) (end, cost int) {
-	x := norm(a)
-	hr := []rune(h)
-	type at struct {
-		r   rune
-		end int
-	}
-	var hs []at
-	for i, r := range hr {
+type letter struct {
+	r   rune
+	end int
+}
+
+func lettersOf(h []rune) []letter {
+	var hs []letter
+	for i, r := range h {
 		if isSpeech(r) {
-			hs = append(hs, at{unicode.ToLower(r), i + 1})
+			hs = append(hs, letter{unicode.ToLower(r), i + 1})
 		}
 	}
-	if len(x) == 0 || len(hs) == 0 {
-		return 0, len(x)
-	}
-	prev := make([]int, len(hs)+1)
-	for j := range prev {
-		prev[j] = j
-	}
-	cur := make([]int, len(hs)+1)
-	for _, xr := range x {
-		cur[0] = prev[0] + 1
-		for j := 1; j <= len(hs); j++ {
-			sub := prev[j-1]
-			if hs[j-1].r != xr {
-				sub++
-			}
-			cur[j] = min(prev[j]+1, cur[j-1]+1, sub)
+	return hs
+}
+
+func nextRow(prev, cur []int, xr rune, hs []letter) {
+	cur[0] = prev[0] + 1
+	for j := 1; j <= len(hs); j++ {
+		sub := prev[j-1]
+		if hs[j-1].r != xr {
+			sub++
 		}
-		prev, cur = cur, prev
+		cur[j] = min(prev[j]+1, cur[j-1]+1, sub)
 	}
-	best := 0
-	for j := range prev {
-		if prev[j] < prev[best] {
-			best = j
-		}
+}
+
+func firstRow(n int) []int {
+	row := make([]int, n)
+	for j := range row {
+		row[j] = j
 	}
-	if best > 0 {
-		end = hs[best-1].end
+	return row
+}
+
+func endAfter(hr []rune, hs []letter, j int) int {
+	end := 0
+	if j > 0 {
+		end = hs[j-1].end
 	}
 	for end < len(hr) && !isSpeech(hr[end]) {
 		end++
 	}
-	return end, prev[best]
+	return end
+}
+
+func align(a, h string) (end, cost int) {
+	x, hr := norm(a), []rune(h)
+	hs := lettersOf(hr)
+	if len(x) == 0 || len(hs) == 0 {
+		return 0, len(x)
+	}
+	prev, cur := firstRow(len(hs)+1), make([]int, len(hs)+1)
+	for _, xr := range x {
+		nextRow(prev, cur, xr, hs)
+		prev, cur = cur, prev
+	}
+	best := lowest(prev)
+	return endAfter(hr, hs, best), prev[best]
+}
+
+func lowest(row []int) int {
+	best := 0
+	for j := range row {
+		if row[j] < row[best] {
+			best = j
+		}
+	}
+	return best
+}
+
+func alignEnds(a string, letters []int, h string) []int {
+	x, hr := norm(a), []rune(h)
+	hs := lettersOf(hr)
+	rows := [][]int{firstRow(len(hs) + 1)}
+	for i, xr := range x {
+		rows = append(rows, make([]int, len(hs)+1))
+		nextRow(rows[i], rows[i+1], xr, hs)
+	}
+	at := make([]int, len(x)+1)
+	j := lowest(rows[len(x)])
+	for i := len(x); i > 0; {
+		at[i] = j
+		switch {
+		case j > 0 && hs[j-1].r == x[i-1] && rows[i][j] == rows[i-1][j-1]:
+			i, j = i-1, j-1
+		case j > 0 && rows[i][j] == rows[i][j-1]+1:
+			j--
+		case j > 0 && rows[i][j] == rows[i-1][j-1]+1:
+			i, j = i-1, j-1
+		default:
+			i--
+		}
+	}
+	ends := make([]int, len(letters))
+	for k, n := range letters {
+		if n > 0 {
+			ends[k] = endAfter(hr, hs, at[min(n, len(x))])
+		}
+	}
+	return ends
 }
 
 func tokenCount(toks []Token, cut int) int {

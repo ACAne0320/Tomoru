@@ -157,7 +157,7 @@ func main() {
 						log.Fatal(err)
 					}
 				}
-				cfg := live.Config{Engine: bin, Recognize: recognize, CommitVolatileSentences: spec.CommitVolatileSentences, FinalsEndUtterances: spec.FinalsEndUtterances, Translator: tr, Draft: *draft, About: func() string { return desc }}
+				cfg := live.Config{Engine: bin, Recognize: recognize, CommitVolatileSentences: spec.CommitVolatileSentences, FinalsEndUtterances: spec.FinalsEndUtterances, FinalsCorrect: spec.FinalsCorrect(env.Service.Model), Translator: tr, Draft: *draft, About: func() string { return desc }}
 				if *auto {
 					cfg.Src = lang.Auto
 				}

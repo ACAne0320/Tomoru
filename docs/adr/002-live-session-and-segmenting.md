@@ -60,6 +60,18 @@ don't already say so.
    last sentence's text: 0.6 s with Qwen3-ASR, up to 8 s on a dead connection (#282). It still waits
    for the recognizer and the engine to end, so two sessions never overlap. Pausing keeps `Stop`,
    which lets them end by themselves, off the UI thread.
+9. `FinalsCorrect` (`segment.Config`, `live.Config`): for a recognizer whose finals are much better
+   than its volatile text (Qwen-Audio-4), a sentence committed from volatile text is unsettled until
+   the utterance's final comes. `Segmenter.correct` gives each its part of the final:
+   `alignEnds` matches the whole passage at once, since a line matched by itself loses its place
+   after words the volatile text missed, and `boundary` moves the cut to a sentence's end or a
+   word's start within 8 letters. The
+   session (`app/internal/live/correct.go`) shows the line and its translation at once, but
+   completes it only when settled, since the history writes a line once, as it completes. A line
+   whose words changed, or that became a question, is translated again, after new sentences (`nextQueued`), and shows the old
+   translation until then; if that fails, it keeps it. Pausing, closing and a final with no words
+   settle lines as they are. So does hanging up on silence (`engine.EventHungUp`), which first
+   commits the words still pending, since no final will come for them.
 
 ## Consequences
 
@@ -69,6 +81,9 @@ its draft only until the live stream catches up in length, then takes over smoot
 
 ## Evidence
 
+- `app/internal/segment/correct_test.go`: `TestFinalsCorrect`, `TestBoundary`.
+- `app/internal/live/correct_test.go`: `TestCorrectionsCompleteEveryLineOnce`,
+  `TestNewSentencesGoBeforeCorrections`.
 - `app/internal/segment/segment_test.go`: `TestClean`, `TestAlignEnd`, `TestFirstSentenceEnd`,
   `TestFlush`.
 - `app/internal/live/lifecycle_test.go`: `TestFinishKeepsSentenceInProgress`,
