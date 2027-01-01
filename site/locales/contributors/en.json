@@ -16,6 +16,7 @@
   "next": "The next line could be yours: ",
   "nextLink": "open an issue",
   "credits": {
+    "chocomashimchocomashimaroaro0214-rgb-291": "Reported that an auto-hiding Windows taskbar wouldn't come back and pointed to the subtitle window",
     "benisakura-256": "Suggested a close button to hide the meeting panel while keeping meeting mode on",
     "benisakura-247": "Suggested a meeting mode with a scrollable panel to look back at earlier lines",
     "japanacglover-239": "Suggested raising the original text size limit beyond 36 for 2560x1440 screens",

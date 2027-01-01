@@ -1,50 +1,72 @@
 # Changelog
 
-## Unreleased
+## 0.3.3
+
+Pausing, pressing Start again and changing the language no longer lose words, cut off a
+translation or freeze the window. Scenes and pictures use only the engines you chose for them, and
+Tomoru says why when one can't run. Qwen ASR in the cloud moves to Qwen-Audio-4, and on Windows a
+taskbar that hides itself comes back again.
 
 ### New
 
 - Qwen ASR in the cloud uses Qwen-Audio-4, which hears songs far better. Lines show at once, then
-  are corrected, with their translation, when it has heard the whole passage. If you already saved
-  a model under Model and address, choose 4 there.
+  both the lines and their translation are corrected once the whole passage is heard. If you already
+  saved a model under Model and address, choose 4 there.
+  ([#314](https://github.com/ACAne0320/Tomoru/pull/314))
 
 ### Fixed
 
 - Pressing Start right after Pause no longer cancels the translation of the last sentence. Tomoru
   waits up to 3 seconds for it before listening again.
-  ([#260](https://github.com/ACAne0320/Tomoru/issues/260))
+  ([#260](https://github.com/ACAne0320/Tomoru/issues/260),
+  [#281](https://github.com/ACAne0320/Tomoru/pull/281))
 - Changing the language, engine, source or scene in the middle of a sentence no longer freezes
-  Tomoru's windows. ([#282](https://github.com/ACAne0320/Tomoru/issues/282))
+  Tomoru's windows.
+  ([#282](https://github.com/ACAne0320/Tomoru/issues/282),
+  [#294](https://github.com/ACAne0320/Tomoru/pull/294))
 - Pausing in the middle of a sentence keeps all the words on screen. The last few used to be missing
-  from the meeting panel and History. ([#288](https://github.com/ACAne0320/Tomoru/issues/288))
-- When the speaker runtime is out of date, Settings says so, that speakers aren't numbered until
-  it's updated, and how much is left to download. The update now also starts when Tomoru can't
-  check the GPU. ([#283](https://github.com/ACAne0320/Tomoru/issues/283))
+  from the meeting panel and History.
+  ([#288](https://github.com/ACAne0320/Tomoru/issues/288),
+  [#295](https://github.com/ACAne0320/Tomoru/pull/295))
+- When the speaker runtime is out of date, Settings says so, notes that speakers aren't numbered
+  until it's updated, and shows how much is left to download. The update now starts even when Tomoru
+  can't check the GPU.
+  ([#283](https://github.com/ACAne0320/Tomoru/issues/283),
+  [#285](https://github.com/ACAne0320/Tomoru/pull/285))
 - When a model download stops partway, its Continue button no longer sticks out of the card.
-  ([#279](https://github.com/ACAne0320/Tomoru/issues/279))
+  ([#279](https://github.com/ACAne0320/Tomoru/issues/279),
+  [#280](https://github.com/ACAne0320/Tomoru/pull/280))
 - A scene uses only the recognition and translation you chose for it. When one can't run, for
-  example because you deleted its model, Start now tells you instead of sending the sound or text
-  to the default engine.
-  ([#286](https://github.com/ACAne0320/Tomoru/issues/286))
+  example because you deleted its model, pressing Start now tells you instead of sending the sound
+  or text to the default engine.
+  ([#286](https://github.com/ACAne0320/Tomoru/issues/286),
+  [#289](https://github.com/ACAne0320/Tomoru/pull/289))
 - When the settings, scenes or statistics file is damaged, Tomoru keeps it beside the new one, as
   `settings.damaged.json` for example, and tells you once where it is. Before, it was overwritten.
-  ([#287](https://github.com/ACAne0320/Tomoru/issues/287))
-- "Retranslate with these names" keeps to the translation of the scene the lines were heard in.
-  Adding the names to a new scene could send lines from an on-device scene to the cloud.
-  ([#292](https://github.com/ACAne0320/Tomoru/issues/292))
+  ([#287](https://github.com/ACAne0320/Tomoru/issues/287),
+  [#290](https://github.com/ACAne0320/Tomoru/pull/290))
+- "Retranslate with these names" keeps to the translation engine of the scene the lines were heard
+  in. Before, adding the names to a new scene could send lines from an on-device scene to the cloud.
+  ([#292](https://github.com/ACAne0320/Tomoru/issues/292),
+  [#296](https://github.com/ACAne0320/Tomoru/pull/296))
 - When the engine chosen for pictures isn't in this version, or can't read pictures, the picture's
   card says so. Before, the picture went to Index-Translate in the cloud.
-  ([#293](https://github.com/ACAne0320/Tomoru/issues/293))
+  ([#293](https://github.com/ACAne0320/Tomoru/issues/293),
+  [#297](https://github.com/ACAne0320/Tomoru/pull/297))
 - On Windows, a taskbar that hides itself comes back again while Tomoru is open, and other windows
   no longer cover the taskbar after you change the display scale. Subtitles on the main screen also
   sit 40 px lower, where they were meant to be.
-  ([#291](https://github.com/ACAne0320/Tomoru/issues/291))
+  ([#291](https://github.com/ACAne0320/Tomoru/issues/291) by @chocomashimchocomashimaroaro0214-rgb,
+  [#298](https://github.com/ACAne0320/Tomoru/pull/298))
 - When the engine chosen for pictures can't be used, for example because its model isn't downloaded,
   the picture's card no longer says to try again in a moment.
+  ([#303](https://github.com/ACAne0320/Tomoru/pull/303))
 - When the sample picture in the first-run guide can't be translated, the guide says why, as the
   picture's card does.
+  ([#306](https://github.com/ACAne0320/Tomoru/pull/306))
 - Learn names on Home opens its dialog. Before, nothing showed until you went to History or Scenes.
-  ([#300](https://github.com/ACAne0320/Tomoru/issues/300))
+  ([#300](https://github.com/ACAne0320/Tomoru/issues/300),
+  [#301](https://github.com/ACAne0320/Tomoru/pull/301))
 
 ## 0.3.2
 
